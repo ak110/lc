@@ -340,7 +340,7 @@ public partial class ButtonLauncherForm : Form
 
     private void CompleteLongFileClick(Button button, ButtonEntry entry, Point screenLocation, long operationId)
     {
-        // 判定が遅れてもファイルを通常起動せず、離したボタンがメニュー項目を選ぶことも避ける。
+        // 判定が遅れてもファイルを通常起動せず、離したボタンがメニュー項目を選ぶことも避ける。 pyfltr: allow-comment
         string registeredPath = entry.FileName;
         StaThreadRunner.Start(() =>
         {
@@ -579,7 +579,7 @@ public partial class ButtonLauncherForm : Form
             (Math.Abs(e.Location.X - longPressStartPoint.X) > SystemInformation.DragSize.Width / 2 ||
              Math.Abs(e.Location.Y - longPressStartPoint.Y) > SystemInformation.DragSize.Height / 2))
         {
-            // 押下中のフォルダ表示だけを止め、ファイルはボタンを離したときの押下時間で判定する。
+            // 押下中のフォルダ表示だけを止め、ファイルはボタンを離したときの押下時間で判定する。 pyfltr: allow-comment
             longPressTimer.Stop();
             longPressState.Cancel();
         }

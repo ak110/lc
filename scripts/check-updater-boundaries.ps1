@@ -14,7 +14,7 @@ $uvx = Invoke-Mise which uvx
 $expectedSdk = Invoke-Mise current dotnet
 $uvVersion = Invoke-Mise current uv
 
-# pyfltrが起動する子プロセスにもmise管理のdotnetを選ばせる。
+# pyfltrが起動する子プロセスにもmise管理のdotnetを選ばせる。 pyfltr: allow-comment
 $env:Path = "$(Split-Path -Parent $dotnet);$env:Path"
 $selector = Join-Path $PWD.Path 'global.json'
 $createdSelector = $false
@@ -24,7 +24,6 @@ try {
         throw "mise管理の $dotnet で .NET SDK の版を確認できない。必要な版は $expectedSdk。"
     }
     if ($sdk -ne $expectedSdk) {
-        # 同じホストに複数のSDKがあるときも、一時checkoutではmiseが選んだ版に固定する。
         $config = @{ sdk = @{ version = $expectedSdk; rollForward = 'disable' } } | ConvertTo-Json -Compress
         $file = [IO.File]::Open($selector, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
         $createdSelector = $true

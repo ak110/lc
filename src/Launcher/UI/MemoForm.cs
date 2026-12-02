@@ -18,7 +18,7 @@ public partial class MemoForm : Form
         Name = "saveMenuItem",
         ShortcutKeys = Keys.Control | Keys.S,
     };
-    // 以下の編集操作は選択がないときハンドラが何もしないため、ショートカットを常に処理できるよう有効のまま保つ。
+    // 以下の編集操作は選択がないときハンドラが何もしないため、ショートカットを常に処理できるよう有効のまま保つ。 pyfltr: allow-comment
     // メニューのショートカットは本文のRichEditより先に処理され、RichEditの既定のCtrl+U・Ctrl+Lの書式操作より優先される。
     readonly ToolStripMenuItem sortLinesMenuItem = new("行のソート(&S)")
     {

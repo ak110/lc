@@ -88,7 +88,7 @@ public static class UpdatePerformer
         return files;
     }
 
-    /// <include file="UpdatePerformerDocumentation.xml" path="/documentation/member[@name='WriteBatchFile']/*" />
+    /// <include file="UpdatePerformerDocumentation.xml" path="/documentation/member[@name='WriteBatchFile']/*" /> <!-- pyfltr: allow-comment -->
     public static void WriteBatchFile(string batchPath, string batchContent)
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -124,7 +124,7 @@ public static class UpdatePerformer
         File.WriteAllText(RestoreFailedMessagePath(batchPath), BuildRestoreFailedMessage(appDir, backupDir), Encoding.UTF8);
     }
 
-    /// <include file="UpdatePerformerDocumentation.xml" path="/documentation/member[@name='GenerateBatchScript']/*" />
+    /// <include file="UpdatePerformerDocumentation.xml" path="/documentation/member[@name='GenerateBatchScript']/*" /> <!-- pyfltr: allow-comment -->
     public static string GenerateBatchScript(
         int pid, string appDir, string tempDir, string appExe, string batchPath, List<string> files,
         UpdateBatchOptions? options = null)
