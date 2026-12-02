@@ -36,7 +36,7 @@ public sealed class ReleaseWorkflowTests
         string launchCommit = fromTag ? tagCommit : source;
         env.Git("checkout", "--detach", launchCommit);
 
-        var result = env.Prepare("PATCH");
+        var result = env.Prepare("PATCH", fromTag ? "refs/tags/v1.2.4" : "refs/heads/master");
         result["version"].Should().Be("1.2.4");
         result["rerun"].Should().Be("true");
         result["ci_commit"].Should().Be(source);
@@ -74,6 +74,64 @@ public sealed class ReleaseWorkflowTests
         result.ExitCode.Should().NotBe(0);
         result.Error.Should().Contain("起動コミットと一致しません");
         env.Git("rev-parse", "HEAD").Should().Be(source);
+        env.Version.Should().Be("1.2.3");
+    }
+
+    [Theory]
+    [InlineData("", "refs/heads/master")]
+    [InlineData("not-a-sha", "refs/heads/master")]
+    [InlineData("stale", "refs/heads/master")]
+    [InlineData(null, "refs/heads/feature")]
+    [InlineData(null, "refs/tags/test")]
+    public void 起動検査_検収対象外では版数変更に進まない(string? expected, string reference)
+    {
+        using var env = new ReleaseEnvironment();
+        string source = env.Git("rev-parse", "HEAD");
+        env.Git("commit", "--allow-empty", "-m", "CI成功済みの後続コミット");
+        string eventSha = env.Git("rev-parse", "HEAD");
+        var result = env.RunDispatch(expected == "stale" ? source : expected ?? eventSha, eventSha, reference);
+        result.ExitCode.Should().NotBe(0);
+        env.Git("rev-parse", "HEAD").Should().Be(eventSha);
+        env.Version.Should().Be("1.2.3");
+        env.Git("tag").Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("refs/heads/master")]
+    [InlineData("refs/tags/v1.2.4")]
+    public void 起動検査_検収したコミットと許可refで成立する(string reference)
+    {
+        using var env = new ReleaseEnvironment();
+        string sha = env.Git("rev-parse", "HEAD");
+        env.RunDispatch(sha, sha, reference).ExitCode.Should().Be(0);
+    }
+
+    [Fact]
+    public void リリース準備_版数が一致しても既定ブランチ外のタグを拒否する()
+    {
+        using var env = new ReleaseEnvironment();
+        string source = env.Git("rev-parse", "HEAD");
+        string tag = env.CreateReleaseTag();
+        env.Git("update-ref", "refs/remotes/origin/master", source);
+        env.Git("checkout", "--detach", tag);
+
+        var result = env.RunPrepare("PATCH", reference: "refs/tags/v1.2.4");
+        result.ExitCode.Should().NotBe(0);
+        result.Error.Should().Contain("既定ブランチ上の版数更新を指していません");
+        env.Git("diff", "--name-only").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void リリース準備_版数更新以外を含む同版のタグを拒否する()
+    {
+        using var env = new ReleaseEnvironment();
+        string source = env.Git("rev-parse", "HEAD");
+        env.CreateReleaseTag(extraChange: true);
+        env.Git("checkout", "--detach", source);
+
+        var result = env.RunPrepare("PATCH");
+        result.ExitCode.Should().NotBe(0);
+        result.Error.Should().Contain("版数更新の2ファイルに限定されていません");
         env.Version.Should().Be("1.2.3");
     }
 
@@ -151,8 +209,9 @@ public sealed class ReleaseWorkflowTests
             Git("config", "core.hooksPath", Path.Combine(root, "no-hooks"));
             File.WriteAllText(Path.Combine(root, ".gitignore"), "*.ps1\ngithub-output.txt\npublished.json\n");
             File.WriteAllText(Path.Combine(root, "Directory.Build.props"), "<Project><PropertyGroup><Version>1.2.3</Version></PropertyGroup></Project>\n");
-            Git("add", ".gitignore");
-            Git("add", "Directory.Build.props");
+            Directory.CreateDirectory(Path.Combine(root, "docs", "public"));
+            WriteVersionJson("v1.2.3");
+            Git("add", ".gitignore", "Directory.Build.props", "docs/public/version.json");
             Git("commit", "--quiet", "-m", "初期状態");
         }
 
@@ -170,26 +229,49 @@ public sealed class ReleaseWorkflowTests
             return result.Output.Trim();
         }
 
-        public Dictionary<string, string> Prepare(string bump)
+        public Dictionary<string, string> Prepare(string bump, string reference = "refs/heads/master")
         {
-            var result = RunPrepare(bump);
+            var result = RunPrepare(bump, reference: reference);
             result.ExitCode.Should().Be(0, "{0}", result.Error);
             return File.ReadAllLines(Path.Combine(root, "github-output.txt"))
                 .Select(line => line.Split('=', 2)).ToDictionary(parts => parts[0], parts => parts[1]);
         }
 
-        public string CreateReleaseTag()
+        public string CreateReleaseTag(bool extraChange = false)
         {
             string propsPath = Path.Combine(root, "Directory.Build.props");
             File.WriteAllText(propsPath, File.ReadAllText(propsPath)
                 .Replace("<Version>1.2.3</Version>", "<Version>1.2.4</Version>", StringComparison.Ordinal));
-            Git("add", "Directory.Build.props");
+            WriteVersionJson("v1.2.4");
+            Git("add", "Directory.Build.props", "docs/public/version.json");
+            if (extraChange)
+            {
+                File.WriteAllText(Path.Combine(root, "extra.txt"), "版数以外の変更");
+                Git("add", "extra.txt");
+            }
             Git("commit", "-m", "release: v1.2.4");
+            Git("update-ref", "refs/remotes/origin/master", "HEAD");
             Git("tag", "-a", "v1.2.4", "-m", "v1.2.4");
             return Git("rev-parse", "HEAD");
         }
 
-        public ProcessResult RunPrepare(string bump, string? launchCommit = null)
+        void WriteVersionJson(string tag) =>
+            File.WriteAllText(Path.Combine(root, "docs", "public", "version.json"), JsonSerializer.Serialize(new
+            {
+                tag_name = tag,
+                download_url = $"https://github.com/ak110/lc/releases/download/{tag}/lc-{tag}.zip",
+            }));
+
+        public ProcessResult RunDispatch(string expected, string launchCommit, string reference) =>
+            RunWorkflowScript("dispatch.ps1", StepScript("Verify dispatch"), new Dictionary<string, string>
+            {
+                ["EXPECTED_SHA"] = expected,
+                ["GITHUB_SHA"] = launchCommit,
+                ["GITHUB_REF"] = reference,
+                ["RELEASE_BRANCH"] = "master",
+            });
+
+        public ProcessResult RunPrepare(string bump, string? launchCommit = null, string reference = "refs/heads/master")
         {
             string outputPath = Path.Combine(root, "github-output.txt");
             File.WriteAllText(outputPath, string.Empty);
@@ -198,6 +280,9 @@ public sealed class ReleaseWorkflowTests
                 ["RELEASE_BUMP"] = bump,
                 ["GITHUB_OUTPUT"] = outputPath,
                 ["GITHUB_SHA"] = launchCommit ?? Git("rev-parse", "HEAD"),
+                ["GITHUB_REF"] = reference,
+                ["RELEASE_BRANCH"] = "master",
+                ["GITHUB_REPOSITORY"] = "ak110/lc",
             });
         }
 
