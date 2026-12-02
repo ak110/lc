@@ -35,10 +35,12 @@ public sealed class TextLinesTests
         replaced.Should().Be("a\nb\nb\n");
     }
 
-    [Fact]
-    public void 行のソートは改行の位置と種類を保ち行の内容だけを並べ替える()
+    [Theory]
+    [InlineData(false, "a\r\nb\nc")]
+    [InlineData(true, "c\r\nb\na")]
+    public void 行のソートは改行の位置と種類を保ち行の内容だけを並べ替える(bool descending, string expected)
     {
-        string replaced = TextLines.ComputeSortReplacement("b\r\na\nc", 0, 6, out _, out _);
-        replaced.Should().Be("a\r\nb\nc");
+        string replaced = TextLines.ComputeSortReplacement("b\r\na\nc", 0, 6, out _, out _, descending);
+        replaced.Should().Be(expected);
     }
 }

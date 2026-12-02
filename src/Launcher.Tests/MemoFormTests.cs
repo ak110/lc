@@ -146,14 +146,24 @@ public sealed class MemoFormTests(ITestOutputHelper output)
             var editMenu = form.MainMenuStrip!.Items.OfType<ToolStripMenuItem>().Single(item => item.Name == "editMenu");
             editMenu.DropDownItems.OfType<ToolStripMenuItem>().Single(item => item.Name == "sortLinesMenuItem")
                 .ShortcutKeys.Should().Be(Keys.F9);
+            editMenu.DropDownItems.OfType<ToolStripMenuItem>().Single(item => item.Name == "sortLinesDescendingMenuItem")
+                .ShortcutKeys.Should().Be(Keys.Shift | Keys.F9);
 
             editor.Select(0, 0);
             UiAcceptance.PreProcessShortcut(editor, Keys.F9);
+            UiAcceptance.PreProcessShortcut(editor, Keys.Shift | Keys.F9);
             editor.Text.Should().Be("head\nc\nB\na\ntail");
 
             editor.Select(6, 4);
             UiAcceptance.PreProcessShortcut(editor, Keys.F9);
             editor.Text.Should().Be("head\nB\na\nc\ntail");
+            (editor.SelectionStart, editor.SelectionLength).Should().Be((5, 5));
+            editor.Undo();
+            editor.Text.Should().Be("head\nc\nB\na\ntail");
+
+            editor.Select(6, 4);
+            UiAcceptance.PreProcessShortcut(editor, Keys.Shift | Keys.F9);
+            editor.Text.Should().Be("head\nc\na\nB\ntail");
             (editor.SelectionStart, editor.SelectionLength).Should().Be((5, 5));
             editor.Undo();
             editor.Text.Should().Be("head\nc\nB\na\ntail");

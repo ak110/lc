@@ -18,12 +18,17 @@ public partial class MemoForm : Form
         Name = "saveMenuItem",
         ShortcutKeys = Keys.Control | Keys.S,
     };
-    // 編集操作の3項目は選択が無いときハンドラが何もしないため、ショートカットを常に処理できるよう有効のまま保つ。
+    // 以下の編集操作は選択がないときハンドラが何もしないため、ショートカットを常に処理できるよう有効のまま保つ。
     // メニューのショートカットは本文のRichEditより先に処理され、RichEditの既定のCtrl+U・Ctrl+Lの書式操作より優先される。
     readonly ToolStripMenuItem sortLinesMenuItem = new("行のソート(&S)")
     {
         Name = "sortLinesMenuItem",
         ShortcutKeys = Keys.F9,
+    };
+    readonly ToolStripMenuItem sortLinesDescendingMenuItem = new("行のソート（降順）")
+    {
+        Name = "sortLinesDescendingMenuItem",
+        ShortcutKeys = Keys.Shift | Keys.F9,
     };
     readonly ToolStripMenuItem upperCaseMenuItem = new("大文字に変換(&G)")
     {
@@ -179,11 +184,12 @@ public partial class MemoForm : Form
         replaceMenuItem.Click += (s, e) => OpenFindDialog(replaceMode: true);
         findNextMenuItem.Click += (s, e) => FindNextFromDialogOrOpen(reverse: false);
         findPrevMenuItem.Click += (s, e) => FindNextFromDialogOrOpen(reverse: true);
-        sortLinesMenuItem.Click += (s, e) => SortSelectedLines();
+        sortLinesMenuItem.Click += (s, e) => SortSelectedLines(descending: false);
+        sortLinesDescendingMenuItem.Click += (s, e) => SortSelectedLines(descending: true);
         upperCaseMenuItem.Click += (s, e) => ConvertSelectedCase(upper: true);
         lowerCaseMenuItem.Click += (s, e) => ConvertSelectedCase(upper: false);
         editMenu.DropDownItems.Add(new ToolStripSeparator());
-        editMenu.DropDownItems.AddRange([sortLinesMenuItem, upperCaseMenuItem, lowerCaseMenuItem]);
+        editMenu.DropDownItems.AddRange([sortLinesMenuItem, sortLinesDescendingMenuItem, upperCaseMenuItem, lowerCaseMenuItem]);
 
         editMenu.DropDownOpening += (s, e) => UpdateEditMenu();
 
@@ -256,13 +262,13 @@ public partial class MemoForm : Form
 
     #region 行・文字の変換
 
-    void SortSelectedLines()
+    void SortSelectedLines(bool descending)
     {
         var textBox = GetCurrentTextBox();
         if (textBox is null || textBox.SelectionLength == 0) return;
 
         string replaced = TextLines.ComputeSortReplacement(
-            textBox.Text, textBox.SelectionStart, textBox.SelectionLength, out int regionStart, out int regionLength);
+            textBox.Text, textBox.SelectionStart, textBox.SelectionLength, out int regionStart, out int regionLength, descending);
         textBox.Select(regionStart, regionLength);
         textBox.SelectedText = replaced;
         textBox.Select(regionStart, replaced.Length);

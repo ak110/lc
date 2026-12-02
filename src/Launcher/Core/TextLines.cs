@@ -18,7 +18,7 @@ public static class TextLines
         return (lineStart, regionEnd - lineStart);
     }
 
-    public static string ComputeSortReplacement(string text, int selStart, int selLength, out int regionStart, out int regionLength)
+    public static string ComputeSortReplacement(string text, int selStart, int selLength, out int regionStart, out int regionLength, bool descending = false)
     {
         (regionStart, regionLength) = ExpandToLines(text, selStart, selLength);
         string segment = text.Substring(regionStart, regionLength);
@@ -35,7 +35,9 @@ public static class TextLines
             if (i < separators.Length) separators[i] = hasCr ? "\r\n" : "\n";
         }
 
-        var sorted = contents.OrderBy(line => line, StringComparer.Ordinal).ToArray();
+        var sorted = descending
+            ? contents.OrderByDescending(line => line, StringComparer.Ordinal).ToArray()
+            : contents.OrderBy(line => line, StringComparer.Ordinal).ToArray();
         var sb = new System.Text.StringBuilder(segment.Length);
         for (int i = 0; i < sorted.Length; i++)
         {
