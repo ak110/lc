@@ -25,3 +25,8 @@ extend-exclude = [
     # miseが生成するnpmツールのlock（mise.lockが内容のdigestを持つ）。整形すると導入済みのバージョンを見失う。
     ".mise",
 ]
+
+[[tool.pyfltr.overrides]]
+when = "LC_UPDATER_BOUNDARIES_DIRECT"
+# 復旧境界の手元検査は、タスクがPATHへ置いたmise管理のdotnetを使う。
+dotnet-test-runner = "direct"

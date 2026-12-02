@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Core/**/*.cs;Infrastructure/Config*.cs;Infrastructure/LegacyConfigReader.cs;Infrastructure/IoFailureHandler.cs;Infrastructure/PathHelper.cs;Infrastructure/AppVersion.cs;Infrastructure/DiagnosticLog*.cs" />
+    <AdditionalFiles Include="Updater/UpdatePerformerDocumentation.xml" />
     <ProjectReference Include="../Launcher.Core/Launcher.Core.csproj" />
   </ItemGroup>
 </Project>

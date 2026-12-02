@@ -88,9 +88,7 @@ public static class UpdatePerformer
         return files;
     }
 
-    /// <summary>
-    /// 更新バッチをファイルへ書き込む。アセンブリ名が日本語のため CP932 (Shift_JIS) で書き込む。
-    /// </summary>
+    /// <include file="UpdatePerformerDocumentation.xml" path="/documentation/member[@name='WriteBatchFile']/*" />
     public static void WriteBatchFile(string batchPath, string batchContent)
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -126,14 +124,7 @@ public static class UpdatePerformer
         File.WriteAllText(RestoreFailedMessagePath(batchPath), BuildRestoreFailedMessage(appDir, backupDir), Encoding.UTF8);
     }
 
-    /// <summary>
-    /// 更新用バッチスクリプトを生成する。
-    /// 親プロセスの終了待機の後、配布ファイルの退避と、1件ずつのコピーと結果判定を行う。
-    /// 全件成功した場合だけ更新後のアプリを起動して退避物を削除する。途中で失敗した場合は変更したファイルだけを逆順に戻し、
-    /// 更新前のアプリを起動して通知する。戻せなかった場合は退避フォルダを残し、場所と手動復旧の手順を通知する。
-    /// DBCS トレイルバイト問題を避けるため、if() ブロック内に日本語を含めず goto で制御する。
-    /// 終了コードを判定するコマンドの直前には <c>ver</c> を置き、前のコマンドの ERRORLEVEL を持ち越さない。
-    /// </summary>
+    /// <include file="UpdatePerformerDocumentation.xml" path="/documentation/member[@name='GenerateBatchScript']/*" />
     public static string GenerateBatchScript(
         int pid, string appDir, string tempDir, string appExe, string batchPath, List<string> files,
         UpdateBatchOptions? options = null)

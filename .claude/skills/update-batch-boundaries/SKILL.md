@@ -1,9 +1,11 @@
 ---
-verified-digest: de9daafd532dddbaf2d539dd34f19e698b4f875dfe5f4eda98b026927a2d5c85
+verified-digest: b297ff824ab0af95d630125f7f0b2568757fb58038cc1c5b75237730cb5c5fab
 name: update-batch-boundaries
 description: 自己更新バッチの配布ファイルの退避・コピー・復旧を変えた時に、失敗と中断の位置を網羅するWindows上の検査を実行する。
 verifies:
   - src/Launcher/Updater/UpdatePerformer.cs
+  - src/Launcher.Tests/UpdatePerformerTests.cs
+  - scripts/check-updater-boundaries.ps1
 ---
 
 # 自己更新バッチの復旧境界を確かめる
@@ -22,17 +24,16 @@ verifies:
 
 ## 再実行
 
-対象コード・テスト・このスキルの変更時は、Windows CIの `Updater boundaries` が実行する。
-手元で確かめる場合はWindowsの一時checkoutを使い、アプリを起動せずにPowerShellで次を実行する。
+Windows CIの `Updater boundaries` は、対象コード・テスト・このスキル・CI定義の変更で起動する。CIは手元用のタスクを使わない。
+手元用の起動手順（`mise.toml` の `check-updater-boundaries`、`scripts/check-updater-boundaries.ps1`、`pyproject.toml` の同タスク用runner）を変えたら、CIを待たずに次の手順で復旧境界を確かめる。
+手元ではWindowsの非昇格の一時checkoutから、アプリを起動せずに実行する。
+`--skip-tools` でタスク開始前の一括導入を止める。タスク内で.NET SDKとuvだけを用意する。
 
 ```powershell
-$env:LC_CHECK_UPDATE_BOUNDARIES = '1'
-try {
-    mise exec -- uvx --exclude-newer-package pyfltr=false pyfltr run --commands=dotnet-test '--dotnet-test-args=--filter FullyQualifiedName~UpdatePerformerTests'
-} finally {
-    Remove-Item Env:LC_CHECK_UPDATE_BOUNDARIES
-}
+mise run --skip-tools check-updater-boundaries
 ```
+
+`src/Launcher/Updater/UpdatePerformerDocumentation.xml` の説明だけを変えた場合は、通常のビルドでXMLの参照を確かめる。復旧境界の再実行や記録の更新は不要。
 
 失敗した場合は順序、もとの有無、注入した失敗、停止位置を出力で確認する。生成したバッチで到達する操作列なら、製品コードの欠陥として扱う。到達しない操作列ならテストを直す。
 対象コードを変更したら、新しいファイル操作と分岐が探索に含まれることを確かめてから再実行する。検証後にだけ、`uvx --exclude-newer-package pyfltr=false pyfltr verification-sync --update .claude/skills/update-batch-boundaries/SKILL.md` で記録を更新する。
