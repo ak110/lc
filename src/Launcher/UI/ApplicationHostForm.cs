@@ -25,6 +25,7 @@ public partial class ApplicationHostForm : Form
     public event EventHandler? CommandsChanged;
 
     readonly SchedulerRunCoordinator schedulerRunCoordinator;
+    readonly TimeProvider? schedulerTimeProvider;
 
     readonly List<Form> activeNotifications = [];
 
@@ -77,9 +78,11 @@ public partial class ApplicationHostForm : Form
 
     public string? ConfigurationBaseName { get; }
 
-    public ApplicationHostForm(string? baseName = null, int schedulerCheckIntervalMilliseconds = 30000)
+    public ApplicationHostForm(string? baseName = null, int schedulerCheckIntervalMilliseconds = 30000,
+        TimeProvider? schedulerTimeProvider = null)
     {
         ConfigurationBaseName = baseName;
+        this.schedulerTimeProvider = schedulerTimeProvider;
         InitializeComponent();
         schedulerTimer.Interval = schedulerCheckIntervalMilliseconds;
         Visible = false;
@@ -537,7 +540,7 @@ public partial class ApplicationHostForm : Form
 
     private void schedulerTimer_Tick(object sender, EventArgs e)
     {
-        var now = DateTime.Now;
+        var now = schedulerTimeProvider?.GetLocalNow().DateTime ?? DateTime.Now;
         foreach (var item in SchedulerScheduleEvaluator.GetItemsToRun(schedulerData, data.SchedulerLastCheckTime, now))
         {
             schedulerRunCoordinator.Request(item);

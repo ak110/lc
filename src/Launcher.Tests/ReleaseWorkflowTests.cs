@@ -12,7 +12,7 @@ public sealed class ReleaseWorkflowTests
     [InlineData("PATCH", "1.2.4")]
     [InlineData("MINOR", "1.3.0")]
     [InlineData("MAJOR", "2.0.0")]
-    public void リリース準備_新規実行で指定した版だけを更新する(string bump, string expected)
+    public void リリース準備_新規実行で指定したバージョンだけを更新する(string bump, string expected)
     {
         using var env = new ReleaseEnvironment();
         string source = env.Git("rev-parse", "HEAD");
@@ -28,7 +28,7 @@ public sealed class ReleaseWorkflowTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void リリース準備_起動コミットを保って同じ版を再開する(bool fromTag)
+    public void リリース準備_起動コミットを保って同じリリースを再開する(bool fromTag)
     {
         using var env = new ReleaseEnvironment();
         string source = env.Git("rev-parse", "HEAD");

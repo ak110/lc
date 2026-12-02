@@ -9,7 +9,7 @@ namespace Launcher.Tests;
 public sealed class AppVersionTests
 {
     [Fact]
-    public void 製品の版を起動ホストの版と区別してビルド情報を除いて取得する()
+    public void 製品のバージョンを起動ホストのバージョンと区別してビルド情報を除いて取得する()
     {
         string version = typeof(ApplicationHostForm).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];

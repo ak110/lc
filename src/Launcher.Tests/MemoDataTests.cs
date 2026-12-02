@@ -14,7 +14,7 @@ public sealed class MemoDataTests
         var deserialized = XmlTestSerializer.DeserializeFromString<MemoData>(xml);
 
         deserialized.FontName.Should().Be("Consolas");
-        deserialized.FontSize.Should().Be(11f);
+        deserialized.FontSize.Should().Be(12f);
         deserialized.CurrentTabIndex.Should().Be(0);
         deserialized.ClosedTabsLimit.Should().Be(MemoData.DefaultClosedTabsLimit);
         deserialized.Tabs.Should().BeEmpty();
@@ -33,7 +33,7 @@ public sealed class MemoDataTests
             WindowPos = new Point(120, 240),
             WindowSize = new Size(640, 480),
             FontName = "Meiryo",
-            FontSize = 14f,
+            FontSize = 11f,
         };
         // XMLの要素テキストは改行をLFへ正規化するため、複数行はLFで保持される
         original.Tabs.Add(new MemoTab { Name = "作業", Text = "本文1\n2行目" });
@@ -48,7 +48,7 @@ public sealed class MemoDataTests
         deserialized.WindowPos.Should().Be(new Point(120, 240));
         deserialized.WindowSize.Should().Be(new Size(640, 480));
         deserialized.FontName.Should().Be("Meiryo");
-        deserialized.FontSize.Should().Be(14f);
+        deserialized.FontSize.Should().Be(11f);
 
         deserialized.Tabs.Should().HaveCount(2);
         deserialized.Tabs[0].Name.Should().Be("作業");
@@ -67,7 +67,7 @@ public sealed class MemoDataTests
         var deserialized = XmlTestSerializer.DeserializeFromString<MemoData>("<MemoData />");
 
         deserialized.FontName.Should().Be("Consolas");
-        deserialized.FontSize.Should().Be(11f);
+        deserialized.FontSize.Should().Be(12f);
         deserialized.ClosedTabsLimit.Should().Be(MemoData.DefaultClosedTabsLimit);
         deserialized.Tabs.Should().BeEmpty();
         deserialized.ClosedTabs.Should().BeEmpty();

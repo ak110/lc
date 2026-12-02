@@ -22,7 +22,7 @@ function Invoke-NativeCommand {
 
 # dotnet package updateは更新対象がない場合に終了コード2を返す。
 Invoke-NativeCommand -AllowedExitCodes @(0, 2) -Command { & $Dotnet package update --project Launcher.sln }
-# pnpm self-updateはpackageManagerとpnpm-lock.yaml先頭の版の記録を同時に更新する。
+# pnpm self-updateはpackageManagerとpnpm-lock.yaml先頭のバージョン情報を同時に更新する。
 Invoke-NativeCommand -Command { & pnpm self-update }
 Invoke-NativeCommand -Command { & pnpm update --latest }
 

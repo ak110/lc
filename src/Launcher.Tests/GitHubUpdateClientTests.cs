@@ -29,14 +29,14 @@ public sealed class GitHubUpdateClientTests
     [InlineData("v99.99.99.1")]
     [InlineData("v99.99.99-rc.1")]
     [InlineData("99.99.99")]
-    public void IsUpdateAvailable_旧版と解釈できないタグは案内しない(string tag)
+    public void IsUpdateAvailable_バージョンと解釈できないタグは案内しない(string tag)
     {
         var release = new GitHubRelease { TagName = tag };
         GitHubUpdateClient.IsUpdateAvailable(release).Should().BeFalse();
     }
 
     [Fact]
-    public void IsUpdateAvailable_版の各桁を数値の大小で比較する()
+    public void IsUpdateAvailable_バージョンの各桁を数値の大小で比較する()
     {
         var current = Version.Parse(Infrastructure.AppVersion.VersionString);
         var newerTags = new[]
@@ -71,7 +71,7 @@ public sealed class GitHubUpdateClientTests
     [InlineData("v1.2.2", "1.2.3", false)]
     [InlineData("v1.2.4.1", "1.2.3", false)]
     [InlineData("1.2.4", "1.2.3", false)]
-    public void IsUpdateAvailable_現在の版と比べて新しい配布版だけを案内する(string tag, string currentVersion, bool expected)
+    public void IsUpdateAvailable_現在のバージョンより新しいリリースだけを案内する(string tag, string currentVersion, bool expected)
     {
         GitHubUpdateClient.IsUpdateAvailable(new GitHubRelease { TagName = tag }, currentVersion).Should().Be(expected);
     }

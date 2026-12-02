@@ -52,7 +52,7 @@ public sealed class UpdateForm : Form
 #pragma warning restore CA1031
     }
 
-    internal const string RetryGuidance = "時間をおいてタスクトレイの「ネットワーク更新」をやり直すか、https://github.com/ak110/lc/releases から最新版のZIPをダウンロードして、らんちゃのフォルダーへ上書きで展開してください。";
+    internal const string RetryGuidance = "時間をおいてタスクトレイの「ネットワーク更新」をやり直すか、https://github.com/ak110/lc/releases から最新バージョンのZIPをダウンロードして、らんちゃのフォルダーへ上書きで展開してください。";
 
     private void InitializeComponents()
     {

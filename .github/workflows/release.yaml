@@ -62,20 +62,20 @@ jobs:
             'PATCH' { $patch++ }
             'MINOR' { $minor++; $patch = 0 }
             'MAJOR' { $major++; $minor = 0; $patch = 0 }
-            default { throw '版数の更新タイプを確認してください。PATCH・MINOR・MAJORを指定できます。' }
+            default { throw 'バージョンの更新タイプを確認してください。PATCH・MINOR・MAJORを指定できます。' }
           }
           $newVersion = "$major.$minor.$patch"
           $tags = @(git tag --points-at HEAD)
           if ($LASTEXITCODE -ne 0) { throw 'タグを取得できません。Checkoutステップのログでタグを取得できたか（fetch-tags: true）確認し、このワークフローを再実行してください。' }
           $tag = $tags | Where-Object { $_ -eq "v$currentVersion" } | Select-Object -First 1
           if (-not $tag) {
-            # GitHubの再実行は版数更新前のSHAから始まる。既に公開した子commitのタグを再利用する。
+            # GitHubの再実行はバージョン更新前のSHAから始まる。既に公開した子commitのタグを再利用する。
             $candidate = "v$newVersion"
             $tagCommit = git rev-parse --verify --quiet "refs/tags/$candidate^{commit}"
             if ($LASTEXITCODE -eq 0) {
               $parentCommit = git rev-parse --verify "$tagCommit^"
               if ($LASTEXITCODE -ne 0 -or $parentCommit -ne $sourceCommit) {
-                throw "タグ $candidate は別の変更に属します。対象コミットと公開済みの版を確認してください。"
+                throw "タグ $candidate は別の変更に属します。対象コミットと公開済みのバージョンを確認してください。"
               }
               $tag = $candidate
             } elseif ($LASTEXITCODE -eq 1) {
@@ -88,14 +88,14 @@ jobs:
           if ($tag) {
             $newVersion = $tag.Substring(1)
             $ciCommit = git rev-parse --verify "refs/tags/$tag^{commit}^"
-            if ($LASTEXITCODE -ne 0) { throw "版数更新前のコミットを取得できません。タグ $tag の親コミットを取得できたか（Checkoutのfetch-depth: 0）確認し、このワークフローを再実行してください。" }
+            if ($LASTEXITCODE -ne 0) { throw "バージョン更新前のコミットを取得できません。タグ $tag の親コミットを取得できたか（Checkoutのfetch-depth: 0）確認し、このワークフローを再実行してください。" }
             'rerun=true' >> $env:GITHUB_OUTPUT
           } else {
             $ciCommit = $sourceCommit
             'rerun=false' >> $env:GITHUB_OUTPUT
           }
           if ($newVersion -ne $currentVersion) {
-            # 親コミットからの再実行でも、タグへ移動せず初回と同じ版数更新を再現する。
+            # 親コミットからの再実行でも、タグへ移動せず初回と同じバージョン更新を再現する。
             $regex = [regex]'<Version>[^<]+</Version>'
             [IO.File]::WriteAllText($propsPath, $regex.Replace($content, "<Version>$newVersion</Version>", 1))
           }
@@ -211,7 +211,7 @@ jobs:
           gh attestation verify {0} --repo {1} --signer-workflow {2}
           ```
 
-          証明のソースcommitは、公開タグのcommitか、その親（版数更新前のcommit）。
+          証明のソースcommitは、公開タグのcommitか、その親（バージョン更新前のcommit）。
           [来歴証明の一覧](https://github.com/{1}/attestations)も参照できる。
           '@ -f $asset, $repo, $signerWorkflow
           $releaseJson = gh release view $tag --json=assets,body,isDraft

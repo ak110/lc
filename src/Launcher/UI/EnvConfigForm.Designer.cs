@@ -68,6 +68,7 @@ namespace Launcher.UI {
 			//
 			// listBox1
 			//
+			this.listBox1.Font = new System.Drawing.Font(DefaultFont.FontFamily, 12F);
 			this.listBox1.FormattingEnabled = true;
 			this.listBox1.IntegralHeight = false;
 			this.listBox1.ItemHeight = 12;
@@ -108,6 +109,7 @@ namespace Launcher.UI {
 			//
 			// listBox2
 			//
+			this.listBox2.Font = new System.Drawing.Font(DefaultFont.FontFamily, 12F);
 			this.listBox2.FormattingEnabled = true;
 			this.listBox2.IntegralHeight = false;
 			this.listBox2.ItemHeight = 12;

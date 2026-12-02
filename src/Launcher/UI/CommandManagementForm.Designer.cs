@@ -32,6 +32,7 @@ namespace Launcher.UI
             this.columnFileName,
             this.columnParam,
             this.columnWorkDir});
+            this.listView1.Font = new System.Drawing.Font(DefaultFont.FontFamily, 12F);
             this.listView1.FullRowSelect = true;
             this.listView1.GridLines = true;
             this.listView1.HideSelection = false;

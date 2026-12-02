@@ -64,8 +64,8 @@ Linux環境の`mise run test`は`dotnet-test`を除く全チェック（ビル�
 
 ロック尊重・公開待機・ピン留め運用・脆弱性検知の4点を基本方針とする。
 
-- ロック尊重: 文書・開発用のNode依存は`pnpm-lock.yaml`に従って復元する。miseが導入する開発ツールの版は`mise.lock`で固定し、`mise run update`の`mise lock --bump`で更新する
-- 公開待機: Node依存の新しい版は`pnpm-workspace.yaml`の公開待機設定に従って採用する
+- ロック尊重: 文書・開発用のNode依存は`pnpm-lock.yaml`に従って復元する。miseが導入する開発ツールのバージョンは`mise.lock`で固定し、`mise run update`の`mise lock --bump`で更新する
+- 公開待機: Node依存の新しいバージョンは`pnpm-workspace.yaml`の公開待機設定に従って採用する
 - ピン留め運用: GitHub Actionsを`pinact`でコミットのハッシュへ固定し、`mise run update`で更新する
 - 脆弱性検知: Dependabot alertsと定期監査を併用する
 
@@ -87,9 +87,9 @@ NuGetの`NU1901`〜`NU1904`は脆弱性の検出、`NU1900`と`NU1905`は監査�
 pnpmも脆弱性の一覧とレジストリへの接続エラーを区別して確認し、監査の失敗を「脆弱性なし」と扱わない。
 仕様は[NuGet Audit](https://learn.microsoft.com/en-us/nuget/concepts/auditing-packages)と[pnpm audit](https://pnpm.io/cli/audit)を参照。
 
-検出後は影響と修正版を確認し、依存を更新して検証する。
+検出後は影響と修正済みバージョンを確認し、依存を更新して検証する。
 Dependabot security updatesによる自動修正PRの作成は無効にし、検出への対応をその機能へ委ねない。
-`.github/dependabot.yaml`の週次のversion updatesは、NuGet・GitHub Actions・npmの新しい版を提案する別の機能として維持する。
+`.github/dependabot.yaml`の週次のversion updatesは、NuGet・GitHub Actions・npmの新しいバージョンを提案する別の機能として維持する。
 
 ## ドキュメントサイト運用
 

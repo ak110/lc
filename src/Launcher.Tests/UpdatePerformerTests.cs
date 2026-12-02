@@ -96,7 +96,7 @@ public sealed class UpdatePerformerTests
     }
 
     [Fact]
-    public void 更新バッチ_コピー失敗で旧版へ戻す()
+    public void 更新バッチ_コピー失敗で更新前の状態へ戻す()
     {
         using var env = new BatchEnvironment();
         env.WriteApp("app.exe", "old-app");
@@ -154,7 +154,7 @@ public sealed class UpdatePerformerTests
     }
 
     [UpdateEnumerationFact]
-    public void 更新バッチ_処理境界で完全な新版か復旧可能な状態を保つ()
+    public void 更新バッチ_処理境界で更新後のファイルがすべてそろった状態か復旧可能な状態を保つ()
     {
         string[] paths = ["app.exe", @"sub\lib.dll"];
         foreach (bool reverse in new[] { false, true })

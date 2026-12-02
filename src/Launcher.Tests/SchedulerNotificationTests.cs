@@ -19,7 +19,8 @@ public sealed class SchedulerNotificationTests
             WindowTopMost = true,
             WindowHideNoActive = true,
         });
-        var start = DateTime.Now;
+        var clock = new FixedTimeProvider(new DateTimeOffset(2026, 1, 10, 0, 0, 0, TimeSpan.Zero));
+        var start = clock.GetLocalNow().DateTime;
         var scheduledTime = start.AddMinutes(-1);
         data.Write(".dat", new Data { SchedulerLastCheckTime = start.AddMinutes(-2) });
         data.Write(".sch.cfg", new SchedulerData
@@ -39,7 +40,8 @@ public sealed class SchedulerNotificationTests
                 ],
             }],
         });
-        using var host = new ApplicationHostForm(data.BaseName, schedulerCheckIntervalMilliseconds: 50);
+        using var host = new ApplicationHostForm(data.BaseName, schedulerCheckIntervalMilliseconds: 50,
+            schedulerTimeProvider: clock);
         using var context = new ApplicationContext();
         using var timer = new System.Windows.Forms.Timer { Interval = 10 };
         var elapsed = Stopwatch.StartNew();
@@ -90,4 +92,10 @@ public sealed class SchedulerNotificationTests
             host.Close();
         }
     });
+
+    sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
 }

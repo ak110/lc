@@ -4,24 +4,24 @@ allowBuilds:
 minimumReleaseAge: 1440
 onlyBuiltDependencies:
   - esbuild
-# VitePress 1.6.4 が vite ^5.4.14 を要求するが、vite 5 系は GHSA-4w7w-66w2-5vf9（CVE-2026-39365）の patched 版が無く、
+# VitePress 1.6.4 が vite ^5.4.14 を要求するが、vite 5 系は GHSA-4w7w-66w2-5vf9（CVE-2026-39365）の 修正済みバージョンが無く、
 # esbuild も 0.24.2 以下で GHSA-67mh-4wv8-2f99 が残るため、両者を patched 系列に強制 override する。
 # VitePress が vite 6 以上を直接要求するようになったら撤去できる。
 # prh 5.4.4 が js-yaml ^3.9.1 を要求するのに対し textlint-rule-prh は prh ^5.4.4 のまま更新されず、
 # Dependabot は GHSA-h67p-54hq-rp68（CVE-2026-53550）に対し js-yaml 4.2.0 以上を要求してくる。
 # textlint-rule-prh が prh 6 系へ更新されるまでの間、prh 自体を 6 系へ強制 override し、
-# 併せて js-yaml を patched 版 4.2.0 以上へ引き上げる（GHSA の脆弱範囲は 4.0.0〜4.1.1 と 3.x 未満）。
-# micromark-extension-math 3.1.0 の要求範囲 katex ^0.16.0 では GHSA-238p-pmpm-9mq7 の修正版 0.18.2 へ到達しないため、
-# 同パッケージ経由の katex だけを修正版へ override する。micromark-extension-math が修正版を要求するようになったら撤去できる。
-# markdownlint 0.42.0 が re2js を 2.8.6 固定で要求するのに対し、Dependabot アラート #61 の修正版は 2.8.7 以上である。
-# 同パッケージ経由の re2js だけを同じ 2.8 系の修正版へ override する。markdownlint が修正版を要求するようになったら撤去できる。
+# 併せて js-yaml を 修正済みバージョン 4.2.0 以上へ引き上げる（GHSA の脆弱範囲は 4.0.0〜4.1.1 と 3.x 未満）。
+# micromark-extension-math 3.1.0 の要求範囲 katex ^0.16.0 では GHSA-238p-pmpm-9mq7 の修正済みバージョン 0.18.2 へ到達しないため、
+# 同パッケージ経由の katex だけを修正済みバージョンへ override する。micromark-extension-math が修正済みバージョンを要求するようになったら撤去できる。
+# markdownlint 0.42.0 が re2js を 2.8.6 固定で要求するのに対し、Dependabot アラート #61 の修正済みバージョンは 2.8.7 以上である。
+# 同パッケージ経由の re2js だけを同じ 2.8 系の修正済みバージョンへ override する。markdownlint が修正済みバージョンを要求するようになったら撤去できる。
 # textlint の glob ^13.0.6 では GHSA-3g3m-2fjr-6pw4 と、その依存 minimatch の GHSA-g3hv-75wg-m249 が残る。
-# textlint が修正版を要求するまで glob を修正版へ override し、minimatch も修正版で解決する。
+# textlint が修正済みバージョンを要求するまで glob を修正済みバージョンへ override し、minimatch も修正済みバージョンで解決する。
 overrides:
   vite: ^6.4.2
   esbuild: ^0.25.0
   prh: ^6.0.6
-  # rc-config-loaderはjs-yaml 5系のAPIを使うため、修正版へ届く要求範囲は上書きしない。
+  # rc-config-loaderはjs-yaml 5系のAPIを使うため、修正済みバージョンへ届く要求範囲は上書きしない。
   "js-yaml@<4.2.0": ^4.2.0
   "micromark-extension-math@3.1.0>katex": 0.18.2
   "markdownlint@0.42.0>re2js": ~2.8.7
@@ -29,7 +29,7 @@ overrides:
 patchedDependencies:
   braces@3.0.3: patches/braces@3.0.3.patch
 # bracesのパッチでAST・入れ子配列の再帰処理を反復処理へ置き換え、スタック消費の機構を除去済み。
-# bracesの修正版が公開されるか、依存元がbracesを使わなくなったら、この監査除外を撤去する。
+# bracesの修正済みバージョンが公開されるか、依存元がbracesを使わなくなったら、この監査除外を撤去する。
 auditConfig:
   ignoreGhsas:
     - GHSA-vfj7-8cjw-p6xm
