@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Launcher.Core;
 using Launcher.Infrastructure;
 using Launcher.Win32;
@@ -22,6 +23,7 @@ public partial class ButtonLauncherForm : Form
     Button? longPressCandidate;
     ButtonEntry? longPressEntry;
     Point longPressStartPoint;
+    long longPressStartTimestamp;
     readonly LongPressOperationState longPressState = new();
     long longPressOperationId;
     Button? longPressClickSuppressionTarget;
@@ -315,14 +317,56 @@ public partial class ButtonLauncherForm : Form
 
     private void GridButton_Click(object? sender, EventArgs e)
     {
-        if (ReferenceEquals(sender, longPressClickSuppressionTarget) &&
-            longPressState.ConsumeClickSuppression())
+        var btn = (Button)sender!;
+        if (e is MouseEventArgs { Button: MouseButtons.Left } mouse)
         {
-            longPressClickSuppressionTarget = null;
-            return;
+            if (ReferenceEquals(btn, longPressClickSuppressionTarget) &&
+                longPressState.ConsumeClickSuppression())
+            {
+                longPressClickSuppressionTarget = null;
+                return;
+            }
+
+            if (ReferenceEquals(btn, longPressCandidate) && longPressEntry is { } entry &&
+                Stopwatch.GetElapsedTime(longPressStartTimestamp).TotalMilliseconds >= LongPressMilliseconds)
+            {
+                CompleteLongFileClick(btn, entry, btn.PointToScreen(mouse.Location), longPressOperationId);
+                return;
+            }
         }
 
-        var btn = (Button)sender!;
+        ExecuteGridButton(btn);
+    }
+
+    private void CompleteLongFileClick(Button button, ButtonEntry entry, Point screenLocation, long operationId)
+    {
+        // 判定が遅れてもファイルを通常起動せず、離したボタンがメニュー項目を選ぶことも避ける。
+        string registeredPath = entry.FileName;
+        StaThreadRunner.Start(() =>
+        {
+            string path = Environment.ExpandEnvironmentVariables(registeredPath);
+            string? filePath = File.Exists(path) ? Path.GetFullPath(path) : null;
+            UiThreadDispatcher.SafeBeginInvoke(this, () =>
+            {
+                if (operationId != longPressOperationId || !Visible || Data.IsLocked ||
+                    button.IsDisposed || !button.Visible || button.Tag is not ButtonPosition position ||
+                    !ReferenceEquals(GetCurrentTabData()?.GetButton(position.Row, position.Col), entry) ||
+                    !string.Equals(entry.FileName, registeredPath, StringComparison.Ordinal)) return;
+
+                if (filePath is null)
+                {
+                    ExecuteGridButton(button);
+                }
+                else
+                {
+                    ShellContextMenuPresenter.Show(this, Handle, filePath, screenLocation);
+                }
+            });
+        });
+    }
+
+    private void ExecuteGridButton(Button btn)
+    {
         var pos = (ButtonPosition)btn.Tag!;
         var tabData = GetCurrentTabData();
         if (tabData is null) return;
@@ -387,6 +431,7 @@ public partial class ButtonLauncherForm : Form
 
     private void ButtonContextMenu_Opening(object? sender, System.ComponentModel.CancelEventArgs e)
     {
+        ResetLongPress();
         var menu = (ContextMenuStrip)sender!;
         contextMenuTarget = menu.SourceControl as Button;
         if (contextMenuTarget is null)
@@ -406,9 +451,21 @@ public partial class ButtonLauncherForm : Form
         buttonContextMenu.Items[6].Enabled = hasCommand;
     }
 
+    private void ResetLongPress()
+    {
+        longPressTimer.Stop();
+        longPressOperationId = longPressState.Begin();
+        longPressCandidate = null;
+        longPressEntry = null;
+        longPressClickSuppressionTarget = null;
+    }
+
     private void GridButton_MouseDown(object? sender, MouseEventArgs e)
     {
-        if (e.Button != MouseButtons.Left) return;
+        if (e.Button is not (MouseButtons.Left or MouseButtons.Right)) return;
+        ResetLongPress();
+        if (e.Button == MouseButtons.Right) return;
+
         var btn = (Button)sender!;
         var pos = (ButtonPosition)btn.Tag!;
         var tabData = GetCurrentTabData();
@@ -425,8 +482,7 @@ public partial class ButtonLauncherForm : Form
             longPressCandidate = btn;
             longPressEntry = entry;
             longPressStartPoint = e.Location;
-            longPressOperationId = longPressState.Begin();
-            longPressClickSuppressionTarget = null;
+            longPressStartTimestamp = Stopwatch.GetTimestamp();
             longPressTimer.Start();
         }
     }
@@ -434,7 +490,7 @@ public partial class ButtonLauncherForm : Form
     private void ButtonMenu_Execute(object? sender, EventArgs e)
     {
         if (contextMenuTarget is null) return;
-        GridButton_Click(contextMenuTarget, EventArgs.Empty);
+        ExecuteGridButton(contextMenuTarget);
     }
 
     private void ButtonMenu_Edit(object? sender, EventArgs e)
@@ -519,14 +575,13 @@ public partial class ButtonLauncherForm : Form
 
     private void GridButton_MouseMove(object? sender, MouseEventArgs e)
     {
-        if (longPressTimer.Enabled &&
+        if (ReferenceEquals(sender, longPressCandidate) &&
             (Math.Abs(e.Location.X - longPressStartPoint.X) > SystemInformation.DragSize.Width / 2 ||
              Math.Abs(e.Location.Y - longPressStartPoint.Y) > SystemInformation.DragSize.Height / 2))
         {
+            // 押下中のフォルダ表示だけを止め、ファイルはボタンを離したときの押下時間で判定する。
             longPressTimer.Stop();
             longPressState.Cancel();
-            longPressCandidate = null;
-            longPressEntry = null;
         }
 
         if (dragSource is null || !dragState.IsActive) return;

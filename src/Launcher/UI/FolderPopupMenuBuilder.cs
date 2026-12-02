@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using Launcher.Core;
 using Launcher.Infrastructure;
 using Launcher.Win32;
@@ -181,21 +180,7 @@ public sealed class FolderPopupMenuBuilder : IDisposable
 
     void InvokeContextMenuDeferred(string path)
     {
-        UiThreadDispatcher.SafeBeginInvoke(ownerControl, () =>
-        {
-            DiagnosticLog.Info("Popup.InvokeContextMenu", "show");
-            try
-            {
-                ShellContextMenuInvoker.Show(path, ownerHwnd, Cursor.Position);
-            }
-            catch (ExternalException ex)
-            {
-                DiagnosticLog.Error("Popup.InvokeContextMenu", ex, "画面の案内に従う");
-                MessageBox.Show(ownerControl,
-                    $"シェルメニューの表示に失敗しました: {ex.Message}\n"
-                        + "もう一度右クリックするか、エクスプローラーで対象を開いて操作してください。", "エラー",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        });
+        UiThreadDispatcher.SafeBeginInvoke(ownerControl,
+            () => ShellContextMenuPresenter.Show(ownerControl, ownerHwnd, path, Cursor.Position));
     }
 }
