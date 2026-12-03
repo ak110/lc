@@ -21,7 +21,6 @@ internal sealed class CommandSelectDialog : Form
             Dock = DockStyle.Top,
             Height = 300,
             View = View.Details,
-            Font = new Font(DefaultFont.FontFamily, 12f),
             FullRowSelect = true,
             HideSelection = false,
             MultiSelect = false,
