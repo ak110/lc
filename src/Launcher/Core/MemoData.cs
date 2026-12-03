@@ -18,7 +18,7 @@ public sealed class MemoData : ConfigStore
     public Size WindowSize { get; set; } = Size.Empty;
 
     public string FontName { get; set; } = "Consolas";
-    public float FontSize { get; set; } = 12f;
+    public float FontSize { get; set; } = 11f;
 
     public bool Save(Action<ConfigSaveFailure> notify, string? baseName = null) => Store.Save(this, notify, baseName);
 
