@@ -145,7 +145,7 @@ public sealed class InputOperationSequenceTests
 
         for (int step = 0; step < 500; step++)
         {
-            switch (random.Next(5))
+            switch (random.Next(6))
             {
                 case 0:
                     long id = state.Begin();
@@ -172,6 +172,13 @@ public sealed class InputOperationSequenceTests
                 case 4:
                     state.ConsumeClickSuppression().Should().Be(clickOwed, "手順 {0}", step);
                     clickOwed = false;
+                    break;
+                case 5:
+                    long checkedId = random.Next(2) == 0 ? ids[^1] : ids[random.Next(ids.Count)];
+                    bool exists = random.Next(2) == 0;
+                    var expected = checkedId != ids[^1] ? LongFileCheckAction.Discard
+                        : exists ? LongFileCheckAction.ShowShellMenu : LongFileCheckAction.Execute;
+                    state.ResolveFileCheck(checkedId, exists).Should().Be(expected, "手順 {0}", step);
                     break;
             }
         }
@@ -233,5 +240,69 @@ public sealed class InputOperationSequenceTests
                     break;
             }
         }
+    }
+
+    public enum NextOperation
+    {
+        OtherButton,
+        SameButton,
+        RightClick,
+    }
+
+    public static TheoryData<NextOperation, bool, bool, bool> FileCheckSequences()
+    {
+        var data = new TheoryData<NextOperation, bool, bool, bool>();
+        foreach (var next in Enum.GetValues<NextOperation>())
+            foreach (bool firstFileExists in new[] { true, false })
+                foreach (bool secondLongPress in new[] { true, false })
+                    foreach (bool secondFileExists in new[] { true, false })
+                        data.Add(next, firstFileExists, secondLongPress, secondFileExists);
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(FileCheckSequences))]
+    public void ファイルの判定中に次の操作を始めると先の判定結果は捨てられ次の操作を変えない(
+        NextOperation next, bool firstFileExists, bool secondLongPress, bool secondFileExists)
+    {
+        var state = new LongPressOperationState();
+
+        // Aを長押しして離すと判定が始まり、MouseUpで押下中の状態は終わる。 pyfltr: allow-comment
+        long first = state.Begin();
+        state.ConsumeClickSuppression().Should().BeFalse();
+        state.Cancel();
+
+        string secondResult;
+        if (next == NextOperation.RightClick)
+        {
+            // ボタンの右クリックはGridButton_MouseDownとButtonContextMenu_OpeningのResetLongPressで操作を切り替える。 pyfltr: allow-comment
+            state.Begin();
+            state.Begin();
+            state.ResolveFileCheck(first, firstFileExists).Should().Be(LongFileCheckAction.Discard);
+            secondResult = PressAndRelease(state, secondLongPress, secondFileExists);
+        }
+        else
+        {
+            // 別のボタンでも同じボタンでも、押下はGridButton_MouseDownのResetLongPressで操作を切り替える。 pyfltr: allow-comment
+            long second = state.Begin();
+            state.ResolveFileCheck(first, firstFileExists).Should().Be(LongFileCheckAction.Discard);
+            secondResult = Release(state, second, secondLongPress, secondFileExists);
+        }
+
+        secondResult.Should().Be(PressAndRelease(new LongPressOperationState(), secondLongPress, secondFileExists));
+        secondResult.Should().Be(!secondLongPress ? "通常起動"
+            : secondFileExists ? nameof(LongFileCheckAction.ShowShellMenu) : nameof(LongFileCheckAction.Execute));
+    }
+
+    static string PressAndRelease(LongPressOperationState state, bool longPress, bool fileExists) =>
+        Release(state, state.Begin(), longPress, fileExists);
+
+    // GridButton_Clickの分岐を、抑止・短押しの通常起動・長押しのファイル判定の順に再現する。 pyfltr: allow-comment
+    static string Release(LongPressOperationState state, long operationId, bool longPress, bool fileExists)
+    {
+        if (state.ConsumeClickSuppression()) return "抑止";
+        state.Cancel();
+        if (!longPress) return "通常起動";
+        return state.ResolveFileCheck(operationId, fileExists).ToString();
     }
 }

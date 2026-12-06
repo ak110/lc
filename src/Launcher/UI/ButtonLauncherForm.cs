@@ -348,18 +348,19 @@ public partial class ButtonLauncherForm : Form
             string? filePath = File.Exists(path) ? Path.GetFullPath(path) : null;
             UiThreadDispatcher.SafeBeginInvoke(this, () =>
             {
-                if (operationId != longPressOperationId || !Visible || Data.IsLocked ||
+                if (!Visible || Data.IsLocked ||
                     button.IsDisposed || !button.Visible || button.Tag is not ButtonPosition position ||
                     !ReferenceEquals(GetCurrentTabData()?.GetButton(position.Row, position.Col), entry) ||
                     !string.Equals(entry.FileName, registeredPath, StringComparison.Ordinal)) return;
 
-                if (filePath is null)
+                switch (longPressState.ResolveFileCheck(operationId, filePath is not null))
                 {
-                    ExecuteGridButton(button);
-                }
-                else
-                {
-                    ShellContextMenuPresenter.Show(this, Handle, filePath, screenLocation);
+                    case LongFileCheckAction.ShowShellMenu:
+                        ShellContextMenuPresenter.Show(this, Handle, filePath!, screenLocation);
+                        break;
+                    case LongFileCheckAction.Execute:
+                        ExecuteGridButton(button);
+                        break;
                 }
             });
         });

@@ -1,5 +1,12 @@
 namespace Launcher.Core;
 
+public enum LongFileCheckAction
+{
+    Discard,
+    ShowShellMenu,
+    Execute,
+}
+
 public sealed class LongPressOperationState
 {
     enum Phase { Idle, Pressing, SuppressClick }
@@ -27,6 +34,12 @@ public sealed class LongPressOperationState
 
         phase = Phase.SuppressClick;
         return true;
+    }
+
+    public LongFileCheckAction ResolveFileCheck(long operationId, bool fileExists)
+    {
+        if (operationId != currentOperationId) return LongFileCheckAction.Discard;
+        return fileExists ? LongFileCheckAction.ShowShellMenu : LongFileCheckAction.Execute;
     }
 
     public bool ConsumeClickSuppression()
