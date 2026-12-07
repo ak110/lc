@@ -12,11 +12,33 @@ const slugify = (text: string) => text
   .toLowerCase()
   .normalize('NFC')
 
+const siteUrl = 'https://ak110.github.io/lc/'
+
 export default defineConfig({
   lang: 'ja',
   title: 'らんちゃ',
   description: 'コマンドラインランチャー＆ボタン型ランチャー',
   base: '/lc/',
+
+  head: [
+    ['link', { rel: 'icon', href: '/lc/favicon.ico' }],
+    ['meta', { property: 'og:type', content: 'website' }],
+    ['meta', { property: 'og:site_name', content: 'らんちゃ' }],
+    ['meta', { property: 'og:locale', content: 'ja_JP' }],
+    ['meta', { property: 'og:image', content: `${siteUrl}og-image.png` }],
+    ['meta', { name: 'twitter:card', content: 'summary' }],
+  ],
+
+  transformHead({ pageData, title, description }) {
+    const path = pageData.relativePath
+      .replace(/(^|\/)index\.md$/, '$1')
+      .replace(/\.md$/, '.html')
+    return [
+      ['meta', { property: 'og:title', content: title }],
+      ['meta', { property: 'og:description', content: description }],
+      ['meta', { property: 'og:url', content: `${siteUrl}${path}` }],
+    ]
+  },
 
   markdown: {
     anchor: { slugify },
