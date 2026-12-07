@@ -10,10 +10,12 @@ public partial class SchedulerItemForm : Form
 
     public SchedulerItemForm(
         SchedulerItem item,
+        string acceptText,
         Action<string, string>? showBalloonTip = null,
         Action<string, string>? showMessageBox = null)
     {
         InitializeComponent();
+        buttonOk.Text = acceptText;
         v = item;
         this.showBalloonTip = showBalloonTip;
         this.showMessageBox = showMessageBox;
@@ -37,7 +39,7 @@ public partial class SchedulerItemForm : Form
     private void buttonScheduleAdd_Click(object? sender, EventArgs e)
     {
         var schedule = new Schedule();
-        using var form = new ScheduleEditForm(schedule);
+        using var form = new ScheduleEditForm(schedule, "登録");
         if (form.ShowDialogOver(this) == DialogResult.OK)
         {
             FormsHelper.Insert(listBoxSchedules, schedule);
@@ -48,8 +50,8 @@ public partial class SchedulerItemForm : Form
     {
         if (listBoxSchedules.SelectedItem is Schedule selected)
         {
-            if (MessageBox.Show(this, "選択中のスケジュールを複製しますか？", Text,
-                MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            if (!ConfirmDialog.Show(this, "選択中のスケジュールを複製しますか？", Text,
+                "複製", MessageBoxIcon.Question)) return;
             FormsHelper.Insert(listBoxSchedules, selected.Clone());
         }
     }
@@ -63,8 +65,8 @@ public partial class SchedulerItemForm : Form
     {
         if (listBoxSchedules.SelectedItem is not null)
         {
-            if (MessageBox.Show(this, "選択中のスケジュールを削除しますか？", Text,
-                MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+            if (!ConfirmDialog.Show(this, "選択中のスケジュールを削除しますか？", Text,
+                "削除", MessageBoxIcon.Warning)) return;
         }
         FormsHelper.RemoveSelected(listBoxSchedules);
     }
@@ -78,7 +80,7 @@ public partial class SchedulerItemForm : Form
     {
         if (listBoxSchedules.SelectedItem is Schedule selected)
         {
-            using var form = new ScheduleEditForm(selected);
+            using var form = new ScheduleEditForm(selected, "変更");
             if (form.ShowDialogOver(this) == DialogResult.OK)
             {
                 int index = listBoxSchedules.SelectedIndex;
@@ -90,7 +92,7 @@ public partial class SchedulerItemForm : Form
     private void buttonTaskAdd_Click(object? sender, EventArgs e)
     {
         var task = new SchedulerTask();
-        using var form = new SchedulerTaskForm(task);
+        using var form = new SchedulerTaskForm(task, "登録");
         if (form.ShowDialogOver(this) == DialogResult.OK)
         {
             FormsHelper.Insert(listBoxTasks, task);
@@ -101,8 +103,8 @@ public partial class SchedulerItemForm : Form
     {
         if (listBoxTasks.SelectedItem is SchedulerTask selected)
         {
-            if (MessageBox.Show(this, "選択中のタスクを複製しますか？", Text,
-                MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            if (!ConfirmDialog.Show(this, "選択中のタスクを複製しますか？", Text,
+                "複製", MessageBoxIcon.Question)) return;
             FormsHelper.Insert(listBoxTasks, selected.Clone());
         }
     }
@@ -126,8 +128,8 @@ public partial class SchedulerItemForm : Form
     {
         if (listBoxTasks.SelectedItem is not null)
         {
-            if (MessageBox.Show(this, "選択中のタスクを削除しますか？", Text,
-                MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+            if (!ConfirmDialog.Show(this, "選択中のタスクを削除しますか？", Text,
+                "削除", MessageBoxIcon.Warning)) return;
         }
         FormsHelper.RemoveSelected(listBoxTasks);
     }
@@ -152,7 +154,7 @@ public partial class SchedulerItemForm : Form
     {
         if (listBoxTasks.SelectedItem is SchedulerTask selected)
         {
-            using var form = new SchedulerTaskForm(selected);
+            using var form = new SchedulerTaskForm(selected, "変更");
             if (form.ShowDialogOver(this) == DialogResult.OK)
             {
                 int index = listBoxTasks.SelectedIndex;

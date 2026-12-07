@@ -184,11 +184,10 @@ public partial class ApplicationHostForm : Form
         if (memoForm is not { IsDisposed: false } || memoForm.FlushPendingSave()) return true;
 
         memoForm.ShowMemo();
-        return MessageBox.Show(memoForm,
+        return ConfirmDialog.Show(memoForm,
             $"メモを保存できませんでした。{operation}すると未保存の内容が失われます。\r\n"
-                + $"「いいえ」で戻り、再保存するか本文を別の場所へコピーしてください。\r\n\r\n{operation}しますか？",
-            AppVersion.Title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
-            MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+                + $"「キャンセル」で戻り、再保存するか本文を別の場所へコピーしてください。\r\n\r\n{operation}しますか？",
+            AppVersion.Title, $"{operation}する", MessageBoxIcon.Warning, defaultCancel: true);
     }
 
     protected override void WndProc(ref Message m)
@@ -305,9 +304,14 @@ public partial class ApplicationHostForm : Form
         where T : ConfigStore, new()
     {
         return ConfigLoadInteraction.Accept(result, store, fallback, notice =>
-            MessageBox.Show(notice.Message, AppVersion.Title,
-                notice.ConfirmRestore ? MessageBoxButtons.YesNo : MessageBoxButtons.OK,
-                MessageBoxIcon.Warning) == DialogResult.Yes, ConfigurationBaseName);
+        {
+            if (notice.ConfirmRestore)
+            {
+                return ConfirmDialog.Show(null, notice.Message, AppVersion.Title, "復元", MessageBoxIcon.Warning);
+            }
+            MessageBox.Show(notice.Message, AppVersion.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
+        }, ConfigurationBaseName);
     }
 
     public void ReportSaveFailure(ConfigSaveFailure failure) => MessageBox.Show(
@@ -561,11 +565,11 @@ public partial class ApplicationHostForm : Form
         if (!schedulerRunCoordinator.EnsureIds(schedulerData, () => schedulerData.Save(failure =>
             MessageBox.Show(GetVisibleOwner(), failure.Message
                 + "\r\n識別子を保存できないため、スケジューラーの予定実行を停止しています。"
-                + "\r\n書き込める状態にした後、タスクトレイの「スケジューラー設定」でOKを押すか、らんちゃを再起動すると再開します。",
+                + "\r\n書き込める状態にした後、タスクトレイの「スケジューラー設定」で「保存」を押すか、らんちゃを再起動すると再開します。",
                 AppVersion.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning), ConfigurationBaseName)))
         {
             DiagnosticLog.Warn("Scheduler.EnsureIds", "識別子を保存できないため予定実行を停止",
-                "画面の保存失敗の案内に従って書き込める状態にし、タスクトレイの「スケジューラー設定」でOKを押すか、らんちゃを再起動すると予定実行を再開する");
+                "画面の保存失敗の案内に従って書き込める状態にし、タスクトレイの「スケジューラー設定」で「保存」を押すか、らんちゃを再起動すると予定実行を再開する");
         }
     }
 

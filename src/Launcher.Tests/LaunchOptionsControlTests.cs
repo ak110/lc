@@ -16,7 +16,7 @@ public sealed class LaunchOptionsControlTests
             foreach (var priority in Enum.GetValues<ProcessPriorityLevel>())
             {
                 var command = new Command();
-                using (var form = new EditCommandForm(command))
+                using (var form = new EditCommandForm(command, "登録"))
                 {
                     UiAcceptance.InspectDialog(form, () =>
                     {
@@ -29,7 +29,7 @@ public sealed class LaunchOptionsControlTests
                 command.Show.Should().Be(style);
                 command.Priority.Should().Be(priority);
                 var restored = SaveAndLoad(command);
-                using var reopened = new EditCommandForm(restored);
+                using var reopened = new EditCommandForm(restored, "保存");
                 UiAcceptance.InspectDialog(reopened, () =>
                 {
                     var options = reopened.Controls.OfType<LaunchOptionsControl>().Single();
@@ -46,7 +46,7 @@ public sealed class LaunchOptionsControlTests
             foreach (var priority in Enum.GetValues<ProcessPriorityLevel>())
             {
                 var task = new SchedulerTask { Type = SchedulerTaskType.Execute };
-                using (var form = new SchedulerTaskForm(task))
+                using (var form = new SchedulerTaskForm(task, "登録"))
                 {
                     UiAcceptance.InspectDialog(form, () =>
                     {
@@ -59,7 +59,7 @@ public sealed class LaunchOptionsControlTests
                 task.Show.Should().Be(style);
                 task.Priority.Should().Be(priority);
                 var restored = SaveAndLoad(task);
-                using var reopened = new SchedulerTaskForm(restored);
+                using var reopened = new SchedulerTaskForm(restored, "変更");
                 UiAcceptance.InspectDialog(reopened, () =>
                 {
                     var options = reopened.Controls.OfType<LaunchOptionsControl>().Single();

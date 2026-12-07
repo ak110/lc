@@ -7,9 +7,10 @@ public partial class EditCommandForm : Form
 {
     Command v;
 
-    public EditCommandForm(Command vv)
+    public EditCommandForm(Command vv, string acceptText)
     {
         InitializeComponent();
+        buttonOk.Text = acceptText;
 
         v = vv;
 

@@ -33,7 +33,7 @@ public partial class SchedulerConfigForm : Form
     private void buttonAdd_Click(object? sender, EventArgs e)
     {
         var item = new SchedulerItem { Id = SchedulerItem.NewId(), Name = "新規アイテム" };
-        using var form = new SchedulerItemForm(item, showBalloonTip, showMessageBox);
+        using var form = new SchedulerItemForm(item, "登録", showBalloonTip, showMessageBox);
         if (form.ShowDialogOver(this) == DialogResult.OK)
         {
             FormsHelper.Insert(listBoxItems, item);
@@ -44,8 +44,8 @@ public partial class SchedulerConfigForm : Form
     {
         if (listBoxItems.SelectedItem is SchedulerItem selected)
         {
-            if (MessageBox.Show(this, $"「{selected.Name}」を複製しますか？", Text,
-                MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            if (!ConfirmDialog.Show(this, $"「{selected.Name}」を複製しますか？", Text,
+                "複製", MessageBoxIcon.Question)) return;
             FormsHelper.Insert(listBoxItems, selected.CloneAsNew());
         }
     }
@@ -69,8 +69,8 @@ public partial class SchedulerConfigForm : Form
     {
         if (listBoxItems.SelectedItem is SchedulerItem selected)
         {
-            if (MessageBox.Show(this, $"「{selected.Name}」を削除しますか？", Text,
-                MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+            if (!ConfirmDialog.Show(this, $"「{selected.Name}」を削除しますか？", Text,
+                "削除", MessageBoxIcon.Warning)) return;
         }
         FormsHelper.RemoveSelected(listBoxItems);
     }
@@ -84,7 +84,7 @@ public partial class SchedulerConfigForm : Form
     {
         if (listBoxItems.SelectedItem is SchedulerItem selected)
         {
-            using var form = new SchedulerItemForm(selected, showBalloonTip, showMessageBox);
+            using var form = new SchedulerItemForm(selected, "変更", showBalloonTip, showMessageBox);
             if (form.ShowDialogOver(this) == DialogResult.OK)
             {
                 int index = listBoxItems.SelectedIndex;

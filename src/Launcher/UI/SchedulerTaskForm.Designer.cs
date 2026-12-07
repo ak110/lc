@@ -145,7 +145,7 @@ namespace Launcher.UI {
 			this.buttonOk.Name = "buttonOk";
 			this.buttonOk.Size = new System.Drawing.Size(75, 23);
 			this.buttonOk.TabIndex = 12;
-			this.buttonOk.Text = "OK";
+			this.buttonOk.Text = "変更";
 			this.buttonOk.UseVisualStyleBackColor = true;
 			this.buttonOk.Click += new System.EventHandler(this.buttonOk_Click);
 			//

@@ -43,6 +43,7 @@ public sealed class SharedUiComponentsTests
         owner.Show();
         bool? observedTopMost = null;
         Form? observedOwner = null;
+        string? observedAcceptText = null;
         using var timer = new System.Windows.Forms.Timer { Interval = 10 };
         timer.Tick += (_, _) =>
         {
@@ -51,13 +52,15 @@ public sealed class SharedUiComponentsTests
             timer.Stop();
             observedTopMost = dialog.TopMost;
             observedOwner = dialog.Owner;
+            observedAcceptText = ((Button)dialog.AcceptButton!).Text;
             dialog.Controls.OfType<TextBox>().Single().Text = "変更した名前";
             (cancel ? dialog.CancelButton : dialog.AcceptButton)!.PerformClick();
         };
         timer.Start();
-        string? result = InputDialog.Prompt(owner, "名前", "タブ", "変更前");
+        string? result = InputDialog.Prompt(owner, "名前", "タブ", "変更前", "変更");
         observedTopMost.Should().Be(topMost);
         observedOwner.Should().BeSameAs(owner);
+        observedAcceptText.Should().Be("変更");
         result.Should().Be(cancel ? null : "変更した名前");
     });
 

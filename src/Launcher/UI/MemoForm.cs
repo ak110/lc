@@ -522,7 +522,7 @@ public partial class MemoForm : Form
 
     void AddTab()
     {
-        string? name = InputDialog.Prompt(this, "タブ名を入力してください:", "新しいタブ", $"メモ{Data.Tabs.Count + 1}");
+        string? name = InputDialog.Prompt(this, "タブ名を入力してください:", "新しいタブ", $"メモ{Data.Tabs.Count + 1}", "追加");
         if (name is null) return;
 
         AddTabWithName(name);
@@ -548,7 +548,7 @@ public partial class MemoForm : Form
         if (page is null) return;
 
         var tab = (MemoTab)page.Tag!;
-        string? name = InputDialog.Prompt(this, "新しいタブ名:", "タブ名の変更", tab.Name);
+        string? name = InputDialog.Prompt(this, "新しいタブ名:", "タブ名の変更", tab.Name, "変更");
         if (name is null) return;
 
         tab.Name = name;
@@ -572,8 +572,8 @@ public partial class MemoForm : Form
         SyncEditedText();
         if (!string.IsNullOrEmpty(tab.Text))
         {
-            if (MessageBox.Show(this, $"タブ「{tab.Name}」を閉じますか？\n閉じたタブは元に戻せます。", "確認",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            if (!ConfirmDialog.Show(this, $"タブ「{tab.Name}」を閉じますか？\n閉じたタブは元に戻せます。", "確認",
+                "閉じる", MessageBoxIcon.Question))
             {
                 return;
             }

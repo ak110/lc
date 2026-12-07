@@ -6,9 +6,10 @@ public partial class SchedulerTaskForm : Form
 {
     SchedulerTask v;
 
-    public SchedulerTaskForm(SchedulerTask task)
+    public SchedulerTaskForm(SchedulerTask task, string acceptText)
     {
         InitializeComponent();
+        buttonOk.Text = acceptText;
         v = task;
 
         checkBoxEnable.Checked = v.Enable;

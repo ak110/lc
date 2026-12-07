@@ -46,7 +46,7 @@ internal sealed class CommandSelectDialog : Form
 
         var ok = new Button
         {
-            Text = "OK",
+            Text = "割り当て",
             DialogResult = DialogResult.OK,
             Location = new Point(230, 315),
             Width = 75,

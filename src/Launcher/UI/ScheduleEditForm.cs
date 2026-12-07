@@ -6,9 +6,10 @@ public partial class ScheduleEditForm : Form
 {
     Schedule v;
 
-    public ScheduleEditForm(Schedule schedule)
+    public ScheduleEditForm(Schedule schedule, string acceptText)
     {
         InitializeComponent();
+        buttonOk.Text = acceptText;
         v = schedule;
 
         checkBoxEnable.Checked = v.Enable;

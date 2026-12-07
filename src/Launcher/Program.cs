@@ -68,7 +68,7 @@ static class Program
             {
                 Command command = CommandFactory.FromFile(args[i]);
                 new ReplaceEnvList(Config.Load().Value.ReplaceEnv).Replace(command);
-                using var form = new EditCommandForm(command);
+                using var form = new EditCommandForm(command, "登録");
                 if (form.ShowDialog() == DialogResult.OK)
                 {
                     bool saved = CommandList.AddAndSave(command,

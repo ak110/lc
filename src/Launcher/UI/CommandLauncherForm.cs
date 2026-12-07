@@ -428,7 +428,7 @@ public partial class CommandLauncherForm : Form
         {
             Command command = (Command)listView1.SelectedItems[0].Tag!;
             ActivateTextBox();
-            using var form = new EditCommandForm(command);
+            using var form = new EditCommandForm(command, "保存");
             if (form.ShowDialogOver(this) == DialogResult.OK)
             {
                 ownerForm.SaveEditedCommand(command);
@@ -445,8 +445,8 @@ public partial class CommandLauncherForm : Form
             var removeItem = listView1.SelectedItems[0];
             var command = (Command)removeItem.Tag!;
             ActivateTextBox();
-            if (MessageBox.Show(this, "コマンド " + command.Name + " を削除します。", "確認",
-                MessageBoxButtons.OKCancel, MessageBoxIcon.Information) == DialogResult.OK)
+            if (ConfirmDialog.Show(this, "コマンド " + command.Name + " を削除します。", "確認",
+                "削除", MessageBoxIcon.Information))
             {
                 ownerForm.CommandList.Commands.Remove(command);
                 ownerForm.CommandList.Save(ownerForm.ReportSaveFailure, ownerForm.ConfigurationBaseName);
@@ -462,7 +462,7 @@ public partial class CommandLauncherForm : Form
         {
             Command command = ((Command)listView1.SelectedItems[0].Tag!).Clone();
             ActivateTextBox();
-            using var form = new EditCommandForm(command);
+            using var form = new EditCommandForm(command, "登録");
             form.Text += " (複製の作成)";
             if (form.ShowDialogOver(this) == DialogResult.OK)
             {
@@ -558,7 +558,7 @@ public partial class CommandLauncherForm : Form
                 {
                     var command = new Command();
                     command.Name = GetInputText();
-                    using EditCommandForm form = new EditCommandForm(command);
+                    using EditCommandForm form = new EditCommandForm(command, "登録");
                     if (form.ShowDialogOver(this) == DialogResult.OK)
                     {
                         new ReplaceEnvList(ownerForm.Config.ReplaceEnv).Replace(command);
@@ -572,7 +572,7 @@ public partial class CommandLauncherForm : Form
 
             case MainAction.EditCommand:
                 {
-                    using EditCommandForm form = new EditCommandForm(result.TargetCommand!);
+                    using EditCommandForm form = new EditCommandForm(result.TargetCommand!, "保存");
                     if (form.ShowDialogOver(this) == DialogResult.OK)
                     {
                         ownerForm.SaveEditedCommand(result.TargetCommand!);

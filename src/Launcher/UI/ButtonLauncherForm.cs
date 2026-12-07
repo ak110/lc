@@ -509,7 +509,7 @@ public partial class ButtonLauncherForm : Form
             entry = new ButtonEntry { Row = pos.Row, Col = pos.Col };
         }
 
-        using var form = new EditCommandForm(entry!);
+        using var form = new EditCommandForm(entry!, isNew ? "登録" : "保存");
         if (form.ShowDialogOver(this) == DialogResult.OK)
         {
             if (isNew)
@@ -693,7 +693,7 @@ public partial class ButtonLauncherForm : Form
 
     private void AddTab()
     {
-        string? name = InputDialog.Prompt(this, "タブ名を入力してください:", "タブの追加", $"Tab{Data.Tabs.Count + 1}");
+        string? name = InputDialog.Prompt(this, "タブ名を入力してください:", "タブの追加", $"Tab{Data.Tabs.Count + 1}", "追加");
         if (name is null) return;
 
         var tab = new ButtonTab { Name = name };
@@ -714,7 +714,7 @@ public partial class ButtonLauncherForm : Form
         if (tabPage is null) return;
 
         var tabData = (ButtonTab)tabPage.Tag!;
-        string? name = InputDialog.Prompt(this, "新しいタブ名:", "タブ名の変更", tabData.Name);
+        string? name = InputDialog.Prompt(this, "新しいタブ名:", "タブ名の変更", tabData.Name, "変更");
         if (name is null) return;
 
         tabData.Name = name;
@@ -745,8 +745,8 @@ public partial class ButtonLauncherForm : Form
         if (tabPage is null) return;
 
         var tabData = (ButtonTab)tabPage.Tag!;
-        if (MessageBox.Show(this, $"タブ「{tabData.Name}」を削除しますか？", "確認",
-            MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        if (!ConfirmDialog.Show(this, $"タブ「{tabData.Name}」を削除しますか？", "確認",
+            "削除", MessageBoxIcon.Question)) return;
 
         int tabIndex = Data.Tabs.IndexOf(tabData);
         var result = ButtonLauncherPresenter.DeleteTab(Data, tabIndex);
