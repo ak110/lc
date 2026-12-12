@@ -26,24 +26,13 @@ namespace Launcher.UI {
 		/// </summary>
 		private void InitializeComponent() {
 			this.components = new System.ComponentModel.Container();
-			this.label2 = new System.Windows.Forms.Label();
 			this.textBox2 = new System.Windows.Forms.TextBox();
 			this.button1 = new System.Windows.Forms.Button();
 			this.label1 = new System.Windows.Forms.Label();
 			this.button2 = new System.Windows.Forms.Button();
 			this.button4 = new System.Windows.Forms.Button();
 			this.button5 = new System.Windows.Forms.Button();
-			this.toolTip1 = new System.Windows.Forms.ToolTip(this.components);
 			this.SuspendLayout();
-			//
-			// label2
-			//
-			this.label2.AutoSize = true;
-			this.label2.Location = new System.Drawing.Point(8, 80);
-			this.label2.Name = "label2";
-			this.label2.Size = new System.Drawing.Size(29, 12);
-			this.label2.TabIndex = 2;
-			this.label2.Text = "詳細";
 			//
 			// textBox2
 			//
@@ -53,7 +42,6 @@ namespace Launcher.UI {
 			this.textBox2.ReadOnly = true;
 			this.textBox2.Size = new System.Drawing.Size(328, 136);
 			this.textBox2.TabIndex = 3;
-			this.textBox2.TabStop = false;
 			this.textBox2.WordWrap = false;
 			//
 			// button1
@@ -65,7 +53,6 @@ namespace Launcher.UI {
 			this.button1.Size = new System.Drawing.Size(75, 23);
 			this.button1.TabIndex = 6;
 			this.button1.Text = "終了(&Q)";
-			this.toolTip1.SetToolTip(this.button1, "アプリケーションを終了します。");
 			this.button1.UseVisualStyleBackColor = true;
 			//
 			// label1
@@ -88,7 +75,6 @@ namespace Launcher.UI {
 			this.button2.Size = new System.Drawing.Size(75, 23);
 			this.button2.TabIndex = 5;
 			this.button2.Text = "再起動(&R)";
-			this.toolTip1.SetToolTip(this.button2, "アプリケーションを再起動します。");
 			this.button2.UseVisualStyleBackColor = true;
 			//
 			// button4
@@ -98,7 +84,6 @@ namespace Launcher.UI {
 			this.button4.Size = new System.Drawing.Size(75, 23);
 			this.button4.TabIndex = 1;
 			this.button4.Text = ">> 詳細(&D)";
-			this.toolTip1.SetToolTip(this.button4, "エラーの詳細情報を表示します");
 			this.button4.UseVisualStyleBackColor = true;
 			this.button4.Click += new System.EventHandler(this.button4_Click);
 			//
@@ -111,7 +96,6 @@ namespace Launcher.UI {
 			this.button5.Size = new System.Drawing.Size(75, 23);
 			this.button5.TabIndex = 4;
 			this.button5.Text = "続行(&C)";
-			this.toolTip1.SetToolTip(this.button5, "エラーを無視して続行します。\r\n正常に動作するとは限らないので、早めに終了または再起動を行う事を推奨します。");
 			this.button5.UseVisualStyleBackColor = true;
 			//
 			// ErrorReporterForm
@@ -125,7 +109,6 @@ namespace Launcher.UI {
 			this.Controls.Add(this.label1);
 			this.Controls.Add(this.button1);
 			this.Controls.Add(this.textBox2);
-			this.Controls.Add(this.label2);
 			this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
 			this.MaximizeBox = false;
 			this.Name = "ErrorReporterForm";
@@ -139,13 +122,11 @@ namespace Launcher.UI {
 
 		#endregion
 
-		private System.Windows.Forms.Label label2;
 		private System.Windows.Forms.TextBox textBox2;
 		private System.Windows.Forms.Button button1;
 		private System.Windows.Forms.Label label1;
 		private System.Windows.Forms.Button button2;
 		private System.Windows.Forms.Button button4;
 		private System.Windows.Forms.Button button5;
-		private System.Windows.Forms.ToolTip toolTip1;
 	}
 }

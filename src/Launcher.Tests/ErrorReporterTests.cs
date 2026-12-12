@@ -69,6 +69,20 @@ public sealed class ErrorReporterTests
             foreach (var button in buttons)
                 guidance.Bounds.IntersectsWith(button.Bounds).Should().BeFalse($"{button.Text}と案内が重ならない");
             form.ClientRectangle.Contains(guidance.Bounds).Should().BeTrue();
+
+            var toggle = buttons.Single(button => button.Name == "button4");
+            var details = form.Controls.OfType<TextBox>().Single();
+            toggle.PerformClick();
+            form.SelectNextControl(toggle, true, true, true, true).Should().BeTrue();
+            form.ActiveControl.Should().BeSameAs(details);
+            details.SelectAll();
+            details.SelectedText.Should().Contain("想定外の失敗");
+            form.SelectNextControl(details, true, true, true, true).Should().BeTrue();
+            var next = form.ActiveControl;
+            next.Should().BeOfType<Button>();
+            toggle.PerformClick();
+            form.SelectNextControl(toggle, true, true, true, true).Should().BeTrue();
+            form.ActiveControl.Should().BeSameAs(next);
         }
         finally
         {

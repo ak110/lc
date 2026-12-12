@@ -121,7 +121,7 @@ public sealed class UnexpectedUiExceptionTests
                 execute.Visible.Should().BeTrue();
                 execute.Enabled.Should().BeTrue();
                 execute.PerformClick();
-            }, launcher, "System.ArgumentException", host.PrepareShutdown);
+            }, launcher, "System.ArgumentException", host.PrepareShutdown, "System.ArgumentException");
         }
         finally
         {
@@ -149,7 +149,7 @@ public sealed class UnexpectedUiExceptionTests
                 input.Text = command.Name;
                 input.Focus().Should().BeTrue();
                 ((Button)launcher.AcceptButton!).PerformClick();
-            }, launcher, "System.ArgumentException", host.PrepareShutdown);
+            }, launcher, "System.ArgumentException", host.PrepareShutdown, "System.ArgumentException");
 
             var lines = log.Lines();
             lines.Should().Contain(line => line.Contains("[INFO]", StringComparison.Ordinal)
@@ -163,12 +163,9 @@ public sealed class UnexpectedUiExceptionTests
         }
     });
 
-    static void ObserveReport(Action trigger, Form expectedOwner, string marker, Action shutdown)
+    static void ObserveReport(Action trigger, Form expectedOwner, string marker, Action shutdown, string type = "System.InvalidOperationException")
     {
-        string logDirectory = Path.Combine(Path.GetDirectoryName(Environment.ProcessPath)!, "logs");
-        var priorLogs = Directory.Exists(logDirectory)
-            ? Directory.EnumerateFiles(logDirectory, "*.log").ToDictionary(path => path, path => File.ReadAllText(path).Length)
-            : new Dictionary<string, int>();
+        var log = DiagnosticLogDelta.Start();
         using var context = new ApplicationContext();
         using var timer = new System.Windows.Forms.Timer { Interval = 10 };
         var elapsed = Stopwatch.StartNew();
@@ -229,13 +226,9 @@ public sealed class UnexpectedUiExceptionTests
                 ownerMatches = ReferenceEquals(report.Owner, expectedOwner);
                 ownerVisible = expectedOwner.Visible;
                 messageMatches = report.Controls.Cast<Control>().Any(control => control.Text.Contains(marker, StringComparison.Ordinal));
-                loggedBeforeDisplay = Directory.Exists(logDirectory) && Directory.EnumerateFiles(logDirectory, "*.log")
-                    .Any(path =>
-                    {
-                        string content = File.ReadAllText(path);
-                        int start = priorLogs.GetValueOrDefault(path);
-                        return content[Math.Min(start, content.Length)..].Contains(marker, StringComparison.Ordinal);
-                    });
+                var lines = log.Lines();
+                loggedBeforeDisplay = lines.Any(line => line.Contains($"[ERROR] [UI.UnexpectedException] {type} 次の操作:", StringComparison.Ordinal))
+                    && (marker == type || !lines.Any(line => line.Contains(marker, StringComparison.Ordinal)));
                 report.DialogResult = DialogResult.Ignore;
                 report.Close();
                 if (!triggering) Complete();

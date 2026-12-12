@@ -151,10 +151,9 @@ public sealed class AsyncIconLoader : IDisposable
         }
         catch (Exception e) when (e is not OperationCanceledException and not ObjectDisposedException)
         {
-            var ext = Path.GetExtension(r.FileName);
             DiagnosticLog.Warn(
                 "IconLoader.Load",
-                $"アイコン読み込み失敗 (ext={ext} retry={r.RetryCount}): {e.GetType().Name}",
+                $"アイコン読み込み失敗 (retry={r.RetryCount}): {e.GetType().Name}",
                 $"対応不要（{MaxRetries}回まで再試行し、読み込めなければアイコンなしで表示を継続する）");
             icon?.Dispose();
 

@@ -12,7 +12,7 @@ public sealed class LauncherDialogTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ボタンからコマンドを割り当てるダイアログは親のTopMostに従う(bool topMost) => UiAcceptance.Run(() =>
+    public void 親のTopMostに従うダイアログで同名のコマンドをファイル名で選んで割り当てる(bool topMost) => UiAcceptance.Run(() =>
     {
         using var data = new UiHostData(new Config
         {
@@ -24,8 +24,9 @@ public sealed class LauncherDialogTests
         using var host = new ApplicationHostForm(data.BaseName);
         try
         {
-            var command = new Command { Name = "割当コマンド", FileName = "cmd.exe" };
-            host.CommandList.Add(command);
+            host.CommandList.Commands.Add(new Command { Name = "割当コマンド", FileName = "a.exe" });
+            var command = new Command { Name = "割当コマンド", FileName = "b.exe" };
+            host.CommandList.Commands.Add(command);
             host.ButtonLauncherData.IsLocked = true;
             var launcher = host.OwnedForms.OfType<ButtonLauncherForm>().Single();
             launcher.TopMost = topMost;
@@ -34,6 +35,7 @@ public sealed class LauncherDialogTests
             var grid = tabs.SelectedTab!.Controls.OfType<TableLayoutPanel>().Single();
             var button = grid.Controls.OfType<Button>().First();
             var menu = button.ContextMenuStrip!;
+            string[] files = [];
             bool? observedTopMost = null;
             Form? observedOwner = null;
             using var timer = new System.Windows.Forms.Timer { Interval = 10 };
@@ -44,7 +46,11 @@ public sealed class LauncherDialogTests
                 timer.Stop();
                 observedTopMost = dialog.TopMost;
                 observedOwner = dialog.Owner;
-                dialog.Controls.OfType<ListView>().Single().Items[0].Selected = true;
+                var list = dialog.Controls.OfType<ListView>().Single();
+                if (list.Columns.Count >= 2 && list.Columns[1].Width > 0)
+                    files = list.Items.Cast<ListViewItem>().Where(item => item.Text == command.Name && item.SubItems.Count >= 2)
+                        .Select(item => item.SubItems[1].Text).ToArray();
+                if (list.Items.Count >= 2) list.Items[1].Selected = true;
                 dialog.AcceptButton!.PerformClick();
             };
             menu.Show(button, Point.Empty);
@@ -52,7 +58,9 @@ public sealed class LauncherDialogTests
             menu.Items.Cast<ToolStripItem>().Single(item => item.Text == "コマンドから割り当て(&A)").PerformClick();
             observedTopMost.Should().Be(topMost);
             observedOwner.Should().BeSameAs(launcher);
+            files.Should().Equal("a.exe", "b.exe");
             button.Text.Should().Be(command.Name);
+            host.ButtonLauncherData.Tabs.Single().Buttons.Single().FileName.Should().Be("b.exe");
         }
         finally
         {

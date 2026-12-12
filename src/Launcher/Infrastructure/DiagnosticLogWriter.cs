@@ -13,7 +13,7 @@ public sealed class DiagnosticLogWriter(string? logDirectory, TimeProvider? time
     const int PerMinuteLimit = 200;
     const int RetentionDays = 7;
 
-    static string GetLogFileName(DateTime now) => now.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + ".log";
+    static string GetLogFileName(DateTimeOffset now) => now.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + ".log";
 
     static bool IsExpired(DateTime lastWriteTime, DateTime now) => lastWriteTime < now.AddDays(-RetentionDays);
 
@@ -22,50 +22,41 @@ public sealed class DiagnosticLogWriter(string? logDirectory, TimeProvider? time
     public void Info(string category, string message) => Write("INFO", category, message);
 
     public void Warn(string category, string message, string nextAction) =>
-        Write("WARN", category, WithNextAction(message, nextAction));
+        Write("WARN", category, $"{message} 次の操作: {nextAction}");
 
     public void Error(string category, string message, string nextAction) =>
-        Write("ERROR", category, WithNextAction(message, nextAction));
+        Write("ERROR", category, $"{message} 次の操作: {nextAction}");
 
-    public void Error(string category, Exception ex, string nextAction)
-    {
-        var message = $"{WithNextAction($"{ex.GetType().FullName}: {ex.Message}", nextAction)}{Environment.NewLine}{ex.StackTrace}";
-        Write("ERROR", category, message);
-    }
-
-    static string WithNextAction(string message, string nextAction) => $"{message} 次の操作: {nextAction}";
+    public void Error(string category, Exception ex, string nextAction) =>
+        Error(category, ex.GetType().FullName ?? ex.GetType().Name, nextAction);
 
     void Write(string level, string category, string message)
     {
-        WriteLine(level, category, message);
-        System.Diagnostics.Debugger.Log(0, category, message + Environment.NewLine);
-    }
-
-    void WriteLine(string level, string category, string message)
-    {
-        if (logDirectory is null) return;
         try
         {
             lock (writeLock)
             {
-                var utcNow = clock.GetUtcNow();
-                var now = TimeZoneInfo.ConvertTime(utcNow, clock.LocalTimeZone).DateTime;
-                var date = DateOnly.FromDateTime(now);
+                var now = clock.GetLocalNow();
+                var line = string.Create(CultureInfo.InvariantCulture,
+                    $"{now:yyyy-MM-dd HH:mm:ss.fff zzz} [{level}] [{category}] {message}{Environment.NewLine}");
+                System.Diagnostics.Debugger.Log(0, category, line);
+                if (logDirectory is null) return;
+
+                var date = DateOnly.FromDateTime(now.DateTime);
                 Directory.CreateDirectory(logDirectory);
                 if (lastWriteDate != date)
                 {
-                    CleanupOldLogs(utcNow.UtcDateTime);
+                    CleanupOldLogs(now.UtcDateTime);
                     lastWriteDate = date;
                 }
-                if (windowStart is null || utcNow - windowStart.Value >= TimeSpan.FromMinutes(1))
+                if (windowStart is null || now - windowStart.Value >= TimeSpan.FromMinutes(1))
                 {
-                    windowStart = utcNow;
+                    windowStart = now;
                     linesInWindow = 0;
                 }
                 if (linesInWindow >= PerMinuteLimit) return;
                 linesInWindow++;
 
-                var line = $"{now:yyyy-MM-dd HH:mm:ss.fff} [{level}] [{category}] {message}{Environment.NewLine}";
                 using var stream = new FileStream(
                     Path.Combine(logDirectory, GetLogFileName(now)), FileMode.Append, FileAccess.Write, FileShare.Read,
                     bufferSize: 4096, options: FileOptions.WriteThrough);

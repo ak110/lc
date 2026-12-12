@@ -28,8 +28,7 @@ public partial class ErrorReporterForm : Form
             UseMnemonic = false,
         };
         Controls.Add(guidance);
-        int shift = guidance.Top + guidance.PreferredSize.Height + 8 - label2.Top;
-        label2.Top += shift;
+        int shift = guidance.Top + guidance.PreferredSize.Height + 8 - textBox2.Top;
         textBox2.Top += shift;
         ClientSize += new Size(0, shift);
     }
@@ -39,14 +38,12 @@ public partial class ErrorReporterForm : Form
         if (button4.Text == ">> 詳細(&D)")
         {
             button4.Text = "<< 詳細(&D)";
-            label2.Visible = false;
             textBox2.Visible = false;
             Size = Size - new Size(0, GetFoldingSize());
         }
         else
         {
             button4.Text = ">> 詳細(&D)";
-            label2.Visible = true;
             textBox2.Visible = true;
             Size = Size + new Size(0, GetFoldingSize());
         }
@@ -58,6 +55,6 @@ public partial class ErrorReporterForm : Form
         int gap = button1.Left - button2.Right;
         System.Diagnostics.Debug.Assert(gap <= gridSize * 1);
         gap = Math.Min(gap, gridSize * 1);
-        return textBox2.Bottom - label2.Top + gridSize * 3 - gap;
+        return textBox2.Height + gridSize * 3 - gap;
     }
 }

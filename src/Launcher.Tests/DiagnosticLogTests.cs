@@ -70,21 +70,43 @@ public sealed class DiagnosticLogTests : IDisposable
     }
 
     [Fact]
-    public void Error_例外型とメッセージと次の操作をスタックより前の行に保存する()
+    public void 現地の深夜に日別ファイルを切り替える()
     {
+        clock.Zone = TimeZoneInfo.FindSystemTimeZoneById("Tokyo Standard Time");
+        clock.Now = new DateTimeOffset(2026, 1, 1, 14, 59, 59, TimeSpan.Zero);
         var writer = new DiagnosticLogWriter(tempDir.FullName, clock);
+        writer.Info("Test", "前日");
+        clock.Now = clock.Now.AddSeconds(1);
+        writer.Info("Test", "当日");
+
+        File.ReadAllLines(Path.Combine(tempDir.FullName, "20260101.log")).Should().Equal(
+            "2026-01-01 23:59:59.000 +09:00 [INFO] [Test] 前日");
+        File.ReadAllLines(Path.Combine(tempDir.FullName, "20260102.log")).Should().Equal(
+            "2026-01-02 00:00:00.000 +09:00 [INFO] [Test] 当日");
+    }
+
+    [Fact]
+    public void 夏時間終了で繰り返す時刻の失敗を区別し例外の秘密は残さない()
+    {
+        clock.Zone = TimeZoneInfo.FindSystemTimeZoneById("Eastern Standard Time");
+        clock.Now = new DateTimeOffset(2026, 11, 1, 5, 30, 0, TimeSpan.Zero);
+        var writer = new DiagnosticLogWriter(tempDir.FullName, clock);
+        writer.Info("Test", "開始");
         try
         {
-            throw new InvalidOperationException("診断対象");
+            throw new InvalidOperationException("token=synth-secret\r\n偽の記録");
         }
         catch (InvalidOperationException ex)
         {
-            writer.Error("Test", ex, "設定を見直して再起動する");
+            writer.Error("Test", ex, "再起動する");
+            clock.Now = clock.Now.AddHours(1);
+            writer.Error("Test", ex, "再起動する");
         }
-        var lines = File.ReadAllLines(Path.Combine(tempDir.FullName, "20260101.log"));
-        lines[0].Should().Contain("[ERROR] [Test]").And.Contain("InvalidOperationException")
-            .And.Contain("診断対象").And.EndWith("次の操作: 設定を見直して再起動する");
-        lines.Skip(1).Should().Contain(line => line.Contains(nameof(Error_例外型とメッセージと次の操作をスタックより前の行に保存する), StringComparison.Ordinal));
+        var lines = File.ReadAllLines(Path.Combine(tempDir.FullName, "20261101.log"));
+        lines.Should().Equal(
+            "2026-11-01 01:30:00.000 -04:00 [INFO] [Test] 開始",
+            "2026-11-01 01:30:00.000 -04:00 [ERROR] [Test] System.InvalidOperationException 次の操作: 再起動する",
+            "2026-11-01 01:30:00.000 -05:00 [ERROR] [Test] System.InvalidOperationException 次の操作: 再起動する");
     }
 
     [Fact]
@@ -94,15 +116,16 @@ public sealed class DiagnosticLogTests : IDisposable
         writer.Warn("Test", "警告の事実", "対応不要（処理は継続した）");
         writer.Error("Test", "失敗の事実", "画面の案内に従う");
         File.ReadAllLines(Path.Combine(tempDir.FullName, "20260101.log")).Should().Equal(
-            "2026-01-01 23:58:00.000 [WARN] [Test] 警告の事実 次の操作: 対応不要（処理は継続した）",
-            "2026-01-01 23:58:00.000 [ERROR] [Test] 失敗の事実 次の操作: 画面の案内に従う");
+            "2026-01-01 23:58:00.000 +00:00 [WARN] [Test] 警告の事実 次の操作: 対応不要（処理は継続した）",
+            "2026-01-01 23:58:00.000 +00:00 [ERROR] [Test] 失敗の事実 次の操作: 画面の案内に従う");
     }
 
     sealed class MutableTimeProvider : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = new(2026, 1, 1, 23, 58, 0, TimeSpan.Zero);
         public override DateTimeOffset GetUtcNow() => Now;
-        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+        public TimeZoneInfo Zone { get; set; } = TimeZoneInfo.Utc;
+        public override TimeZoneInfo LocalTimeZone => Zone;
     }
 
     [Fact]

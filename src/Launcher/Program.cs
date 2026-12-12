@@ -28,7 +28,7 @@ static class Program
             }
             else
             {
-                DiagnosticLog.Error("App.HandleException", message, logNextAction);
+                DiagnosticLog.Error("App.HandleException", "未処理の例外が発生しました", logNextAction);
             }
             MessageBox.Show(message + "\n\nらんちゃは終了します。もう一度起動してください。\n" + ErrorReporter.ReportGuidance,
                 "致命的なエラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
