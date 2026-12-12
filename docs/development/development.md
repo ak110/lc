@@ -13,17 +13,51 @@ Linuxでは、.NETの実行に要るOSのライブラリ（ICU、OpenSSLなど�
 
 ### 初回セットアップ
 
+通常のセットアップではGitフックを登録し、コミットテンプレートを設定する。
+Codex用など、既存のフックや共有のGit設定を保つLinuxの専用作業ツリーでは、通常のセットアップを行わず、次の手順で依存だけを導入する。
+
+#### Linuxの専用作業ツリー
+
+1. 上記の.NET用ライブラリを用意し、チェックアウトした内容を信頼できる場合に限り、リポジトリのルートで次を実行する。
+
+   ```bash
+   mise trust
+   mise install
+   mise exec -- pnpm install --frozen-lockfile
+   ```
+
+2. .NET SDKの一覧とMarkdown用リンターのバージョンを確認する。
+
+   ```bash
+   mise exec -- dotnet --list-sdks
+   mise exec -- pnpm exec markdownlint-cli2 --version
+   ```
+
+3. Gitフックを登録せずにファイルをチェックするには、`prek run --files`で対象を指定する。
+   たとえば、`mise.toml`だけをチェックする場合は次を実行する。
+
+   ```bash
+   mise exec -- prek run --files mise.toml
+   ```
+
+4. 個別にチェックした場合も、コミット前には`mise run test`を実行する
+
+#### WindowsとLinuxの通常のセットアップ
+
 Windowsでは次を実行する。
 
 ```cmd
 mise install && mise run setup
 ```
 
-Linuxでは次を実行する。miseが管理するツールの導入に続けて、`mise run setup`と同じ工程を実行する。
+Linuxでは次を実行する。
+miseが管理するツールの導入に続けて、`mise run setup`と同じ工程を実行する。
 
 ```bash
 mise run setup-linux
 ```
+
+#### コーディングエージェントの準備
 
 コーディングエージェントで開発する場合は、共通品質基準のプラグイン`agent-basics`（マーケットプレイス`ak110-dotfiles`）を導入する。
 Claude Codeでは、`.claude/settings.json`がマーケットプレイスの登録とプラグインの有効化をプロジェクトで共有する。
@@ -48,8 +82,8 @@ agent-toolkitは任意であり、lcの開発に必須ではない。
 
 | コマンド               | 説明                                                        |
 | ---------------------- | ----------------------------------------------------------- |
-| `mise run setup`       | 開発環境のセットアップ                                      |
-| `mise run setup-linux` | Linux開発環境のセットアップ（miseのツール導入とsetup）      |
+| `mise run setup`       | 通常の開発環境のセットアップ（Gitフックの登録を含む）       |
+| `mise run setup-linux` | Linuxの通常の開発環境へのツール導入と`setup`の実行          |
 | `mise run format`      | フォーマット + 軽量lint（開発時の手動実行用。自動修正あり） |
 | `mise run test`        | 全チェック実行（これを通過すればコミット可能）              |
 | `mise run build`       | リリースビルド                                              |
