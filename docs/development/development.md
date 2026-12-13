@@ -8,6 +8,9 @@
 - mise
 - Visual Studio Code
 
+Windowsで`mise run test`を実行するには、`ReleaseWorkflowTests`が呼び出すPowerShell 7の`pwsh`が必要である。
+`pwsh --version`で7系のバージョンが表示されることを確認する。
+
 Linuxでは、.NETの実行に要るOSのライブラリ（ICU、OpenSSLなど）を事前に導入する。
 必要なライブラリはディストリビューションごとに異なるため、[.NETのLinux依存ライブラリの公式一覧](https://learn.microsoft.com/dotnet/core/install/linux-debian#dependencies)を参照する。
 
