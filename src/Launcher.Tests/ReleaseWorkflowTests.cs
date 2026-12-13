@@ -135,6 +135,8 @@ public sealed class ReleaseWorkflowTests
         env.Version.Should().Be("1.2.3");
     }
 
+    const string ProvenanceNotes = "[配布ZIPのビルド来歴を検証する](https://ak110.github.io/lc/guide/getting-started.html#配布zipのビルド来歴を検証する) · [来歴証明の一覧](https://github.com/ak110/lc/attestations)";
+
     [Theory]
     [InlineData(false, false, false, null, "create")]
     [InlineData(true, false, false, null, "upload")]
@@ -156,9 +158,23 @@ public sealed class ReleaseWorkflowTests
         state.RootElement.GetProperty("isDraft").GetBoolean().Should().BeFalse();
         state.RootElement.GetProperty("assets").EnumerateArray()
             .Select(asset => asset.GetProperty("name").GetString()).Should().Equal("lc-v1.2.4.zip");
-        state.RootElement.GetProperty("body").GetString().Should().StartWith(exists ? "既存の変更履歴" : "新規の変更履歴")
-            .And.Contain("gh attestation verify lc-v1.2.4.zip --repo ak110/lc --signer-workflow ak110/lc/.github/workflows/release.yaml")
-            .And.Contain("https://github.com/ak110/lc/attestations");
+        string changes = exists ? "既存の変更履歴" : "新規の変更履歴";
+        state.RootElement.GetProperty("body").GetString()!.ReplaceLineEndings("\n").TrimEnd('\n')
+            .Should().Be($"{changes}\n\n{ProvenanceNotes}");
+    }
+
+    [Theory]
+    [InlineData(ProvenanceNotes)]
+    [InlineData("## 配布ZIPのビルド来歴を検証する\r\n\r\n```sh\r\ngh attestation verify lc-v1.2.4.zip --repo ak110/lc\r\n```")]
+    public void リリース公開_新旧の検証案内がある場合は再実行しても本文を編集しない(string notes)
+    {
+        using var env = new ReleaseEnvironment();
+        string body = $"既存の変更履歴\r\n\r\n{notes}\r\n";
+        var result = env.Publish(exists: true, draft: false, hasAsset: true, signedAt: "tag", existingBody: body);
+        result.ExitCode.Should().Be(0, "{0}", result.Error);
+        env.PublishCommands.Should().Contain("verify").And.NotContain("edit");
+        using var state = JsonDocument.Parse(File.ReadAllText(env.PublishResultPath));
+        state.RootElement.GetProperty("body").GetString().Should().Be(body);
     }
 
     [Fact]
@@ -286,7 +302,8 @@ public sealed class ReleaseWorkflowTests
             });
         }
 
-        public ProcessResult Publish(bool exists, bool draft, bool hasAsset, string? signedAt = null, bool failUpload = false)
+        public ProcessResult Publish(bool exists, bool draft, bool hasAsset, string? signedAt = null, bool failUpload = false,
+            string existingBody = "既存の変更履歴")
         {
             string parent = Git("rev-parse", "HEAD");
             string tagCommit = CreateReleaseTag();
@@ -300,11 +317,11 @@ public sealed class ReleaseWorkflowTests
             };
             string runnerTemp = Directory.CreateDirectory(Path.Combine(root, "runner temp")).FullName;
             File.WriteAllText(Path.Combine(root, "lc-v1.2.4.zip"), "新しく署名したZIP");
-            File.WriteAllText(Path.Combine(root, "CHANGES.md"), "新規の変更履歴");
+            File.WriteAllText(Path.Combine(root, "CHANGES.md"), "新規の変更履歴" + Environment.NewLine);
             string prefix = $$"""
                 $script:exists = ${{exists.ToString().ToLowerInvariant()}}
                 $script:failUpload = ${{failUpload.ToString().ToLowerInvariant()}}
-                $script:releaseState = [pscustomobject]@{ isDraft = ${{draft.ToString().ToLowerInvariant()}}; assets = @(); body = '既存の変更履歴' }
+                $script:releaseState = [pscustomobject]@{ isDraft = ${{draft.ToString().ToLowerInvariant()}}; assets = @(); body = $env:FIXTURE_BODY }
                 if (${{hasAsset.ToString().ToLowerInvariant()}}) { $script:releaseState.assets = @([pscustomobject]@{ name = 'lc-v1.2.4.zip' }) }
                 function Save-ReleaseState {
                     $script:releaseState | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 -LiteralPath 'published.json'
@@ -349,7 +366,7 @@ public sealed class ReleaseWorkflowTests
                             if ($arguments[3] -ceq '--notes-file') {
                                 $script:releaseState.body = Get-Content -Raw -LiteralPath $arguments[4]
                             } elseif ($arguments[3] -ceq '--draft=false') {
-                                if (-not $script:releaseState.assets -or $script:releaseState.body -notlike '*gh attestation verify*') {
+                                if (-not $script:releaseState.assets -or -not $script:releaseState.body.Contains('https://github.com/ak110/lc/attestations')) {
                                     throw 'ZIPと検証案内を用意する前にdraftを公開した'
                                 }
                                 $script:releaseState.isDraft = $false
@@ -369,6 +386,7 @@ public sealed class ReleaseWorkflowTests
                 ["PRE_RELEASE_COMMIT"] = parent,
                 ["RUNNER_TEMP"] = runnerTemp,
                 ["FIXTURE_SIGNED_COMMIT"] = signedCommit,
+                ["FIXTURE_BODY"] = existingBody,
             });
         }
 

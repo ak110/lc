@@ -284,18 +284,7 @@ jobs:
           $tag = "v$env:RELEASE_VERSION"
           $asset = "lc-$tag.zip"
           $signerWorkflow = "$repo/.github/workflows/release.yaml"
-          $provenanceNotes = @'
-          ## 配布ZIPのビルド来歴を検証する
-
-          GitHub CLIで `gh auth login` を実行するか、`GH_TOKEN` を設定してから、ダウンロードしたZIPを検証する。
-
-          ```sh
-          gh attestation verify {0} --repo {1} --signer-workflow {2}
-          ```
-
-          証明のソースcommitは、公開タグのcommitか、その親（バージョン更新前のcommit）。
-          [来歴証明の一覧](https://github.com/{1}/attestations)も参照できる。
-          '@ -f $asset, $repo, $signerWorkflow
+          $provenanceNotes = "[配布ZIPのビルド来歴を検証する](https://ak110.github.io/lc/guide/getting-started.html#配布zipのビルド来歴を検証する) · [来歴証明の一覧](https://github.com/$repo/attestations)"
           $releaseJson = gh release view $tag --json=assets,body,isDraft
           if ($LASTEXITCODE -eq 0) {
             $release = $releaseJson | ConvertFrom-Json
@@ -322,7 +311,7 @@ jobs:
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             }
             $body = [string]$release.body
-            if (-not $body.Replace("`r`n", "`n").Contains($provenanceNotes.Replace("`r`n", "`n"))) {
+            if (-not $body.Contains($provenanceNotes) -and -not $body.Contains('## 配布ZIPのビルド来歴を検証する')) {
               $notesPath = Join-Path $env:RUNNER_TEMP "lc-$tag-notes.md"
               Set-Content -LiteralPath $notesPath -Value ($body + "`n`n" + $provenanceNotes)
               gh release edit $tag --notes-file $notesPath
