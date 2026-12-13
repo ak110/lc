@@ -1,5 +1,5 @@
 ---
-verified-digest: a0861431961d145e9d1c9492384aedee82cd76bc2ea05058c0cb02ce553e8459
+verified-digest: 44fa3760c2e6fde9b8f2190695c037a17f8bd68a25b39e54e06f1a9263d09da6
 name: update-batch-boundaries
 description: 自己更新バッチの配布ファイルの退避・コピー・復旧を変えた時に、失敗と中断の位置を網羅するWindows上の検査を実行する。
 verifies:

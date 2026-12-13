@@ -51,49 +51,24 @@ public sealed class SingleInstance : IDisposable
 
     public static void SetActive()
     {
-        foreach (Process p in GetProcesses())
+        using var current = Process.GetCurrentProcess();
+        var processes = Process.GetProcessesByName(current.ProcessName);
+        try
         {
-            try
+            var instances = processes.Where(process => process.Id != current.Id
+                && string.Equals(process.MainModule?.FileName, current.MainModule?.FileName, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            foreach (var process in instances)
             {
-                if (p.MainWindowHandle != IntPtr.Zero)
-                {
-                    NativeMethods.SetForegroundWindow(p.MainWindowHandle);
-                    NativeMethods.BringWindowToTop(p.MainWindowHandle);
-                }
-            }
-            finally
-            {
-                p.Dispose();
+                var handle = process.MainWindowHandle;
+                if (handle == IntPtr.Zero) continue;
+                NativeMethods.SetForegroundWindow(handle);
+                NativeMethods.BringWindowToTop(handle);
             }
         }
-    }
-
-    #region DllImport
-
-
-
-    #endregion
-
-    public static List<Process> GetProcesses()
-    {
-        List<Process> list = [];
-        using Process current = Process.GetCurrentProcess();
-        Process[] processes = Process.GetProcessesByName(current.ProcessName);
-        foreach (Process p in processes)
+        finally
         {
-            if (p.Id == current.Id)
-            {
-                p.Dispose();
-                continue;
-            }
-            if (!string.Equals(p.MainModule?.FileName,
-                current.MainModule?.FileName, StringComparison.OrdinalIgnoreCase))
-            {
-                p.Dispose();
-                continue;
-            }
-            list.Add(p);
+            foreach (var process in processes) process.Dispose();
         }
-        return list;
     }
 }

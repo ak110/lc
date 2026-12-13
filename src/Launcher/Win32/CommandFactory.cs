@@ -23,11 +23,10 @@ public static class CommandFactory
                     PathHelper.EqualsPath(Path.GetDirectoryName(targetPath) ?? string.Empty, workingDirectory),
                     link.DisplayMode);
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException or System.Runtime.InteropServices.COMException)
             {
-            }
-            catch (System.Runtime.InteropServices.COMException)
-            {
+                DiagnosticLog.Error("Command.ReadShortcut", ex,
+                    "ショートカット自体を使います。リンク先を登録したい場合は、ショートカットのプロパティを確認してください");
             }
         }
         command.Name = Path.GetFileNameWithoutExtension(file);

@@ -62,7 +62,7 @@ public static class UpdatePerformer
                 UseShellExecute = true,
                 WindowStyle = ProcessWindowStyle.Hidden,
             };
-            Process.Start(psi);
+            using var process = Process.Start(psi);
         }
         catch
         {

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Launcher.Infrastructure;
 using Launcher.Win32;
 
 namespace Launcher.UI;
@@ -117,8 +118,9 @@ public partial class RegisterStartup : UserControl
             string path = GetCommonStartupLinkName();
             common = File.Exists(path) ? 1 : 0;
         }
-        catch (IOException)
+        catch (IOException ex)
         {
+            DiagnosticLog.Error("Startup.CommonLink", ex, "設定を続けられます。全ユーザーのスタートアップの登録状態を確認してください");
         }
         try
         {
@@ -127,16 +129,18 @@ public partial class RegisterStartup : UserControl
                 common = -1;
             }
         }
-        catch (IOException)
+        catch (IOException ex)
         {
+            DiagnosticLog.Error("Startup.CommonAccess", ex, "設定を続けられます。全ユーザーのスタートアップへの書き込み権限を確認してください");
         }
         try
         {
             string path = GetStartupLinkName();
             user = File.Exists(path) ? 1 : 0;
         }
-        catch (IOException)
+        catch (IOException ex)
         {
+            DiagnosticLog.Error("Startup.UserLink", ex, "設定を続けられます。現在のユーザーのスタートアップの登録状態を確認してください");
         }
         button1.Enabled = common == 0 && user <= 0;
         button2.Enabled = common == 1;
@@ -149,11 +153,9 @@ public partial class RegisterStartup : UserControl
             {
                 sendto = File.Exists(GetSendToName()) ? 1 : 0;
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-            }
-            catch (UnauthorizedAccessException)
-            {
+                DiagnosticLog.Error("Startup.SendTo", ex, "設定を続けられます。「送る」フォルダーへのアクセス権を確認してください");
             }
             button5.Enabled = sendto == 0;
             button6.Enabled = sendto == 1;

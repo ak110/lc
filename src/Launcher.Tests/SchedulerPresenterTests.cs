@@ -14,7 +14,7 @@ public sealed class SchedulerPresenterTests
     {
         var events = new System.Collections.Concurrent.ConcurrentQueue<string>();
         using var done = new ManualResetEventSlim();
-        int completedCount = 0;
+        Thread? worker = null;
         var item = new SchedulerItem
         {
             SleepTimeMs = 100,
@@ -24,29 +24,30 @@ public sealed class SchedulerPresenterTests
                 new SchedulerTask { Type = SchedulerTaskType.MessageBox, Message = "2" },
             ],
         };
-        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        var stopwatch = new System.Diagnostics.Stopwatch();
 
         using var owner = new Control();
         SchedulerTaskRunner.ExecuteItemTasks(
             owner, item,
             (_, message) =>
             {
+                stopwatch.Start();
                 events.Enqueue("balloon");
                 throw new InvalidOperationException("タスクの例外");
             },
             (_, message) => events.Enqueue("message"),
             () =>
             {
+                stopwatch.Stop();
+                worker = Thread.CurrentThread;
                 events.Enqueue("completed");
-                Interlocked.Increment(ref completedCount);
                 done.Set();
             });
 
         done.Wait(TimeSpan.FromSeconds(10)).Should().BeTrue();
-        Thread.Sleep(200);
+        worker!.Join(TimeSpan.FromSeconds(10)).Should().BeTrue();
         events.Should().Equal("balloon", "message", "completed");
-        completedCount.Should().Be(1);
-        stopwatch.ElapsedMilliseconds.Should().BeGreaterThanOrEqualTo(190);
+        stopwatch.ElapsedMilliseconds.Should().BeGreaterThanOrEqualTo(160, "最後を含む2回の待機が完了通知より先に終わる");
     }
 
     #region SpecificTimes (IsScheduleActive 経由)

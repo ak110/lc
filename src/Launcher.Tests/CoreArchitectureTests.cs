@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using FluentAssertions;
 using Launcher.Core;
@@ -9,6 +10,13 @@ namespace Launcher.Tests;
 
 public sealed class CoreArchitectureTests
 {
+    [Fact]
+    public void 製品の内部メンバーを他のアセンブリに公開しない()
+    {
+        foreach (var assembly in new[] { typeof(Command).Assembly, typeof(WindowHelper).Assembly })
+            assembly.GetCustomAttributes<InternalsVisibleToAttribute>().Should().BeEmpty(assembly.GetName().Name);
+    }
+
     [Fact]
     public void CoreはアプリとWinFormsのアセンブリを参照しない()
     {

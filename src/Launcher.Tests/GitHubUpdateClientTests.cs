@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FluentAssertions;
 using Launcher.Updater;
 using Xunit;
@@ -7,6 +8,23 @@ namespace Launcher.Tests;
 public sealed class GitHubUpdateClientTests
 {
     private static readonly string CurrentVersion = "v" + Infrastructure.AppVersion.VersionString;
+
+    [Fact]
+    public void 公開した版情報から更新の判定とダウンロードに使う値を読み取れる()
+    {
+        const string json = """
+            {
+              "tag_name": "v1.5.27",
+              "download_url": "https://github.com/ak110/lc/releases/download/v1.5.27/lc-v1.5.27.zip"
+            }
+            """;
+
+        var release = JsonSerializer.Deserialize<GitHubRelease>(json);
+
+        release!.TagName.Should().Be("v1.5.27");
+        release.DownloadUrl.Should().Be("https://github.com/ak110/lc/releases/download/v1.5.27/lc-v1.5.27.zip");
+        GitHubUpdateClient.IsUpdateAvailable(release, "1.5.26").Should().BeTrue();
+    }
 
     [Fact]
     public void IsUpdateAvailable_releaseがnullならfalse()

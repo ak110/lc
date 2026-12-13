@@ -30,7 +30,7 @@ public static class AppBase
         started = false;
         if (restart)
         {
-            Process.Start(Environment.ProcessPath!);
+            using var process = Process.Start(Environment.ProcessPath!);
         }
     }
 
