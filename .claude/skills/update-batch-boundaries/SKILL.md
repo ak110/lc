@@ -1,5 +1,5 @@
 ---
-verified-digest: 44fa3760c2e6fde9b8f2190695c037a17f8bd68a25b39e54e06f1a9263d09da6
+verified-digest: 9850efd29a520d4c9a68a757a28eb3b2fba896ad9500ef7cdf4a4d441f5446a5
 name: update-batch-boundaries
 description: 自己更新バッチの配布ファイルの退避・コピー・復旧を変えた時に、失敗と中断の位置を網羅するWindows上の検査を実行する。
 verifies:
@@ -36,4 +36,9 @@ mise run --skip-tools check-updater-boundaries
 `src/Launcher/Updater/UpdatePerformerDocumentation.xml` の説明だけを変えた場合は、通常のビルドでXMLの参照を確かめる。復旧境界の再実行や記録の更新は不要。
 
 失敗した場合は順序、もとの有無、注入した失敗、停止位置を出力で確認する。生成したバッチで到達する操作列なら、製品コードの欠陥として扱う。到達しない操作列ならテストを直す。
-対象コードを変更したら、新しいファイル操作と分岐が探索に含まれることを確かめてから再実行する。検証後にだけ、`uvx --exclude-newer-package pyfltr=false pyfltr verification-sync --update .claude/skills/update-batch-boundaries/SKILL.md` で記録を更新する。
+対象コードを変更したら、新しいファイル操作と分岐が探索に含まれることを確かめてから再実行する。
+検証後にだけ、次のコマンドで記録を更新する。
+
+```powershell
+uvx --exclude-newer-package pyfltr2=false --from pyfltr2 pyfltr verification-sync --update .claude/skills/update-batch-boundaries/SKILL.md
+```

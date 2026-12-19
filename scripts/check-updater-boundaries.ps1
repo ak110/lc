@@ -42,7 +42,7 @@ try {
 
     $env:LC_CHECK_UPDATE_BOUNDARIES = '1'
     $env:LC_UPDATER_BOUNDARIES_DIRECT = '1'
-    & $uvx --exclude-newer-package pyfltr=false pyfltr run --commands=dotnet-test '--dotnet-test-args=--filter FullyQualifiedName~UpdatePerformerTests'
+    & $uvx --exclude-newer-package pyfltr2=false --from pyfltr2 pyfltr run --commands=dotnet-test '--dotnet-test-args=--filter FullyQualifiedName~UpdatePerformerTests'
     $exitCode = $LASTEXITCODE
 } finally {
     if ($createdSelector) {

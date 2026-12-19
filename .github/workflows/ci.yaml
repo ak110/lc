@@ -25,8 +25,8 @@ jobs:
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
       - run: mise run setup
       # pyfltrの推奨ガイドから意図して外れる個人環境向けの設定。
-      # グローバルuv設定の`exclude-newer`からpyfltrだけを除外し、公開直後のpyfltrを使う（uvxはプロジェクトの`[tool.uv]`を読まないためコマンドラインで指定する）。
-      - run: uvx --exclude-newer-package pyfltr=false pyfltr ci --output-format=github-annotations
+      # グローバルuv設定の`exclude-newer`からpyfltr2だけを除外し、公開直後のpyfltrを使う（uvxはプロジェクトの`[tool.uv]`を読まないためコマンドラインで指定する）。
+      - run: uvx --exclude-newer-package pyfltr2=false --from pyfltr2 pyfltr ci --output-format=github-annotations
 
   test-linux:
     # pyfltr推奨ガイドのcontainer実行から意図して外れる設定。
