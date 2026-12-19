@@ -1,48 +1,35 @@
 ---
 name: notification-dialog
+user-invocable: false
 description: >
-  通知UI・ダイアログ実装の不変条件。
-  NotificationForm・非同期通知の追跡・owner選定・フォーカス復元を実装・修正するとき、
-  または「通知ダイアログ」「NotificationForm」「BalloonTip」「ShowDialog」「activeNotifications」
-  等のキーワードを含む実装を扱うときに呼び出す。
+  通知UI・ダイアログ、NotificationForm、BalloonTip、ShowDialog、activeNotifications、
+  owner選定やフォーカス復元などの実装・修正時に使う。
 ---
 
-# 通知ダイアログのルール
+# 通知ダイアログ
 
-## 非同期通知ダイアログの追跡
+通知の実装担当は、ユーザーがホットキーで表示中の通知に戻り、閉じた後に元の作業を続けられるようにする。
 
-`ApplicationHostForm`は現在表示中の非同期通知（`NotificationForm`）を`activeNotifications`リストで追跡する。
-スケジューラーのMessageBoxタスクは`Invoke`経由で`NotificationForm.ShowDialog`を呼び出し、
-スケジューラーSTAスレッドは`ShowDialog`が戻るまで自然にブロックされる。
-`ShowDialog`のネストメッセージループ内でも`ApplicationHostForm.WndProc`は動作するため、
-表示中でも`WM_APPMSG_SHOWHIDE`を受信しホットキー操作を処理できる。
+## 表示中の通知の追跡
 
-通知の追跡中にホットキー押下で`ApplicationHostForm.ShowHide()`が呼ばれても、CommandLauncherFormは非表示化しない。
-代わりに通知Formを`Activate()`+`BringToFront()`で最前面化する。
-またCommandLauncherFormの`WindowHideNoActive`によるauto-hideも同じ条件でスキップする。
-具体的には`CommandLauncherForm_Deactivate`/`CommandLauncherForm_Leave`内で判定する。
-`ApplicationHostForm.HasActiveNotifications`が真のときは処理を中止する。
-通知をActivateした直後の`CommandLauncherForm_Deactivate`でCommandLauncherFormが再び隠れてしまうのを防ぐためである。
+通知を前面に出した直後にランチャーが隠れるのを防ぐため、`ApplicationHostForm`は表示中の非同期通知（`NotificationForm`）を`activeNotifications`で追跡する。
+OSが自動消去するトレイ通知の`BalloonTip`は消去後もホットキー操作を妨げないよう追跡から外す。
 
-BalloonTipはOSのトレイ通知であり自動消去されるため、この追跡対象には含めない。
+スケジューラーのMessageBoxタスクは`Invoke`経由で`NotificationForm`を`ShowDialogOver`で表示し、スケジューラーのSTAスレッドは戻りを待つ。
+その間もネストしたメッセージループで`ApplicationHostForm.WndProc`が`WM_APPMSG_SHOWHIDE`を受信できる。
 
-## 通知ダイアログのowner選定とフォーカス復元
+- 通知の追跡中は`ApplicationHostForm.ShowHide()`で`CommandLauncherForm`を隠す代わりに、通知を`Activate()`と`BringToFront()`で前面に出す
+- `CommandLauncherForm_Deactivate`と`CommandLauncherForm_Leave`では`ApplicationHostForm.HasActiveNotifications`が真なら`WindowHideNoActive`による自動非表示を中止する
+- 追跡中の通知がなければ通常の表示切り替えと自動非表示の判定に戻る
 
-`ApplicationHostForm.GetVisibleOwner()`はowner候補を順に返す。
-候補の順序はButtonLauncherForm / MemoForm / CommandLauncherForm / `Form.ActiveForm`とする。
-`Form.ActiveForm`フォールバックは、CommandLauncherFormが非表示でConfigForm等のモーダルダイアログが開いている最中に
-スケジューラーが発火したケースをカバーする。
-この場合、NotificationFormはモーダルダイアログをownerとして`ShowDialog`するため、
-閉じたときはWinFormsの標準挙動でモーダルダイアログへフォーカスが戻る。
+## ownerの選定とフォーカス復元
 
-一方、launcher内に表示フォームが一切無い状態（`HideFirst=true`での起動直後やCommandLauncherForm hide後）で
-発火したときはownerが`null`になる。
-`Form.ShowDialog(null)`は閉じるときのフォーカス復元先を持たないため、
-Windowsがz-order上の任意ウィンドウを前面化してしまう。
-これを避けるため、MessageBoxハンドラでは`NotificationForm`を表示する直前に
-`WindowHelper.GetForegroundWindowHandle()`で前景HWNDを記録する。
-`ShowDialog`終了後に`GetVisibleOwner()`が依然として`null`のときだけ
-`WindowHelper.RestoreForegroundWindow()`で記録したHWNDに前景を戻す。
+通知を閉じたときにWindowsが重なり順で別のウィンドウを前面に出すのを防ぐ。
+`ApplicationHostForm.GetVisibleOwner()`は`ButtonLauncherForm`、`MemoForm`、`CommandLauncherForm`、`Form.ActiveForm`の順で表示中のownerを探す。
+最後の候補により、ランチャーが非表示でも開いている`ConfigForm`などのモーダルダイアログに戻れる。
 
-`RestoreForegroundWindow`は自プロセス所有のHWNDには何もしない。
-launcher内へのフォーカス復帰はWinFormsの標準挙動に任せる責務分担にしている。
+1. MessageBoxハンドラは通知の表示直前に`WindowHelper.GetForegroundWindowHandle()`で前景HWNDを記録する。
+   `HideFirst=true`での起動直後など、表示フォームがなくownerが`null`でも復元先を確保できる
+2. 親の裏に通知が隠れないよう、`form.ShowDialogOver(GetVisibleOwner())`で親の`TopMost`を引き継ぎ、終了後に`GetVisibleOwner()`で復元先を再確認する
+3. 表示中のownerからフォーカスを奪わないよう、依然として`null`のときだけ`WindowHelper.RestoreForegroundWindow()`で記録したHWNDに戻す。
+   ownerがある場合や記録したHWNDが自プロセス所有の場合はWinFormsの標準動作に任せる
