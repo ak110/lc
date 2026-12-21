@@ -124,7 +124,6 @@ sealed class HookManager
         Hook.MouseHook -= OnMouseHook;
         var thread = hookThread;
         if (thread is null) return;
-        hookThread = null;
         try
         {
             Hook.PostQuit(hookThreadId);
@@ -139,6 +138,7 @@ sealed class HookManager
             DiagnosticLog.Warn("Hook.Unregister", "フックのスレッドが時間内に終了しなかった", StopFailureNextAction);
             return;
         }
+        hookThread = null;
         if (unhookFailure is { } failure)
         {
             unhookFailure = null;
