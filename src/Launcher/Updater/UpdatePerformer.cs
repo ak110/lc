@@ -14,6 +14,8 @@ public sealed record UpdateBatchOptions
 
 public static class UpdatePerformer
 {
+    static readonly TimeSpan DownloadIdleTimeout = TimeSpan.FromSeconds(60);
+
     public static async Task PerformUpdateAsync(GitHubRelease release, IProgress<string>? progress = null)
     {
         if (string.IsNullOrEmpty(release.DownloadUrl))
@@ -32,12 +34,8 @@ public static class UpdatePerformer
         {
             progress?.Report("ダウンロード中...");
             using var request = SharedHttpClient.CreateUpdateRequest(release.DownloadUrl);
-            using (var response = await SharedHttpClient.Instance.SendAsync(request).ConfigureAwait(false))
-            {
-                response.EnsureSuccessStatusCode();
-                using var fs = new FileStream(zipPath, FileMode.Create);
-                await response.Content.CopyToAsync(fs).ConfigureAwait(false);
-            }
+            await HttpFileDownloader.DownloadAsync(SharedHttpClient.Instance, request, zipPath, DownloadIdleTimeout)
+                .ConfigureAwait(false);
 
             progress?.Report("展開中...");
             ZipFile.ExtractToDirectory(zipPath, tempDir);
