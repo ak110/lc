@@ -1,12 +1,15 @@
 using System.ComponentModel;
 using System.Runtime.ExceptionServices;
 using Launcher.Core;
+using Launcher.Infrastructure;
 using Launcher.Win32;
 
 namespace Launcher.UI;
 
 sealed class HookManager
 {
+    static readonly TimeSpan HookThreadStopTimeout = TimeSpan.FromSeconds(5);
+
     readonly Func<Config> getConfig;
     readonly Func<IntPtr> getHandle;
     readonly Action<Action> beginInvoke;
@@ -19,9 +22,13 @@ sealed class HookManager
         public IntPtr Message { get; init; }
     }
 
-    List<HotkeyBinding> hotkeys = [];
+    volatile List<HotkeyBinding> hotkeys = [];
 
     readonly HookInputState inputState = new();
+
+    Thread? hookThread;
+    uint hookThreadId;
+    Exception? unhookFailure;
 
     const nint HookManagerInjectionMarker = 0x4C43_0001;
 
@@ -85,36 +92,105 @@ sealed class HookManager
 
     public void Register()
     {
+        if (hookThread is not null) throw new InvalidOperationException("フックは登録済みです。");
         Hook.KeyHook += OnKeyHook;
         Hook.MouseHook += OnMouseHook;
-        inputState.Reset();
-        int[] modifierKeys = [VK_LSHIFT, VK_RSHIFT, VK_LCONTROL, VK_RCONTROL, VK_LMENU, VK_RMENU, VK_LWIN, VK_RWIN];
-        foreach (int key in modifierKeys)
-            inputState.UpdateModifier(PhysicalKeyFor(key), NativeMethods.GetAsyncKeyState(key) < 0, false);
-        Hook.SetKeyHook();
-        Hook.SetMouseHook();
+        var started = new TaskCompletionSource<uint>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new Thread(() => RunHookThread(started))
+        {
+            IsBackground = true,
+            Name = "Hook",
+            Priority = ThreadPriority.AboveNormal,
+        };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        try
+        {
+            hookThreadId = started.Task.GetAwaiter().GetResult();
+        }
+        catch
+        {
+            thread.Join();
+            Hook.KeyHook -= OnKeyHook;
+            Hook.MouseHook -= OnMouseHook;
+            throw;
+        }
+        hookThread = thread;
     }
 
     public void Unregister()
     {
         Hook.KeyHook -= OnKeyHook;
         Hook.MouseHook -= OnMouseHook;
+        var thread = hookThread;
+        if (thread is null) return;
+        hookThread = null;
+        try
+        {
+            Hook.PostQuit(hookThreadId);
+        }
+        catch (Win32Exception ex)
+        {
+            DiagnosticLog.Error("Hook.Unregister", ex, StopFailureNextAction);
+            return;
+        }
+        if (!thread.Join(HookThreadStopTimeout))
+        {
+            DiagnosticLog.Warn("Hook.Unregister", "フックのスレッドが時間内に終了しなかった", StopFailureNextAction);
+            return;
+        }
+        if (unhookFailure is { } failure)
+        {
+            unhookFailure = null;
+            ExceptionDispatchInfo.Capture(failure).Throw();
+        }
+    }
+
+    const string StopFailureNextAction =
+        "らんちゃの終了中なら対応不要（フックは終了時にOSが解除する）。起動中に記録された場合は、タスクトレイの「再起動」でらんちゃを再起動する";
+
+    void RunHookThread(TaskCompletionSource<uint> started)
+    {
+        uint threadId;
+        // スレッドの最上位で登録の失敗を全て呼び出し元へ返すため、全例外をキャッチする。 pyfltr: allow-comment
+#pragma warning disable CA1031
+        try
+        {
+            threadId = Hook.PrepareMessageQueue();
+            inputState.Reset();
+            int[] modifierKeys = [VK_LSHIFT, VK_RSHIFT, VK_LCONTROL, VK_RCONTROL, VK_LMENU, VK_RMENU, VK_LWIN, VK_RWIN];
+            foreach (int key in modifierKeys)
+                inputState.UpdateModifier(PhysicalKeyFor(key), NativeMethods.GetAsyncKeyState(key) < 0, false);
+            Hook.SetKeyHook();
+            try { Hook.SetMouseHook(); }
+            catch
+            {
+                try { Hook.UnsetKeyHook(); } catch (Win32Exception) { }
+                throw;
+            }
+        }
+        catch (Exception ex)
+        {
+            started.SetException(ex);
+            return;
+        }
+#pragma warning restore CA1031
+        started.SetResult(threadId);
+
+        Hook.RunMessageLoop();
+
         Win32Exception? keyFailure = null;
         try { Hook.UnsetKeyHook(); }
         catch (Win32Exception ex) { keyFailure = ex; }
-        try
+        try { Hook.UnsetMouseHook(); }
+        catch (Win32Exception ex)
         {
-            try { Hook.UnsetMouseHook(); }
-            catch (Win32Exception ex) when (keyFailure is not null)
-            {
-                throw new AggregateException("キーボードとマウスのフックを解除できませんでした。", keyFailure, ex);
-            }
-            if (keyFailure is not null) ExceptionDispatchInfo.Capture(keyFailure).Throw();
+            unhookFailure = keyFailure is null
+                ? ex
+                : new AggregateException("キーボードとマウスのフックを解除できませんでした。", keyFailure, ex);
         }
-        finally
-        {
-            inputState.Reset();
-        }
+        if (unhookFailure is null && keyFailure is not null) unhookFailure = keyFailure;
+        inputState.Reset();
     }
 
     void OnKeyHook(object? sender, KeyHookEventArgs e)
@@ -147,7 +223,8 @@ sealed class HookManager
                             InjectHotkeyModifierKeyUps(hk.Modifiers);
                             // フック内からSendMessageを呼ぶとWndProc→ActivateForce→DoEventsの連鎖で
                             // フックコールバックが再入するため、マウスフックと同様にPostMessageを使う
-                            ResidentMessages.Post(getHandle(), hk.Message);
+                            var message = hk.Message;
+                            beginInvoke(() => ResidentMessages.Post(getHandle(), message));
                         }
                         break;
                     }
@@ -185,7 +262,7 @@ sealed class HookManager
             var result = inputState.ProcessMouse(left, down, config.ButtonLauncherActivation);
             e.Handled = result.Handled;
             if (result.Activate)
-                ResidentMessages.Post(getHandle(), ResidentMessages.WM_APPMSG_SHOWBUTTONLAUNCHER);
+                beginInvoke(() => ResidentMessages.Post(getHandle(), ResidentMessages.WM_APPMSG_SHOWBUTTONLAUNCHER));
 
         }
         // フックコールバック内では例外を外に漏らすとフックチェーンが破綻するため、全例外をキャッチする

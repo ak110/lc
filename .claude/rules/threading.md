@@ -17,7 +17,7 @@ paths:
 | アイコン読込スレッド (STA)       | `AsyncIconLoader`による非同期アイコン取得 | 用途別STAワーカー + リトライ（最大2回）                   |
 | 環境変数置換スレッド             | 文字列の存在確認・置換値の計算            | `ApplicationHostForm.RequestEnvironmentReplacement`で生成 |
 | スケジューラー実行スレッド (STA) | `SchedulerTaskRunner.ExecuteItemTasks`    | `StaThreadRunner`                                         |
-| フックコールバック               | キーボード/マウスフックのイベント通知     | `SafeBeginInvoke`でUIスレッドへ配送                       |
+| フックスレッド (STA)             | キーボード/マウスフックの登録・受信・解除 | `HookManager`が専用に作る。フォーム操作はUIスレッドへ配送 |
 
 スケジューラーの予定実行は`SchedulerRunCoordinator`経由で開始し、同じアイテムの実行スレッドは同時に1本までとする。
 タスク列の完了通知は`UiThreadDispatcher.SafeBeginInvoke`でUIスレッドへ配送して実行状態を解放し、配送できなければ`Release`で解放する。

@@ -242,6 +242,56 @@ public static class Hook
         handle = IntPtr.Zero;
     }
 
+    public static uint PrepareMessageQueue()
+    {
+        PeekMessage(out _, IntPtr.Zero, 0, 0, PM_NOREMOVE);
+        return GetCurrentThreadId();
+    }
+
+    public static void RunMessageLoop()
+    {
+        while (GetMessage(out var message, IntPtr.Zero, 0, 0) > 0)
+        {
+            DispatchMessage(ref message);
+        }
+    }
+
+    public static void PostQuit(uint threadId)
+    {
+        if (!PostThreadMessage(threadId, WM_QUIT, IntPtr.Zero, IntPtr.Zero))
+        {
+            throw new Win32Exception();
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct MSG
+    {
+        public IntPtr hwnd;
+        public uint message;
+        public IntPtr wParam;
+        public IntPtr lParam;
+        public uint time;
+        public POINT pt;
+        public uint lPrivate;
+    }
+
+    [DllImport("user32", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool PeekMessage(out MSG lpMsg, IntPtr hWnd, uint wMsgFilterMin, uint wMsgFilterMax, uint wRemoveMsg);
+    [DllImport("user32", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern int GetMessage(out MSG lpMsg, IntPtr hWnd, uint wMsgFilterMin, uint wMsgFilterMax);
+    [DllImport("user32", CharSet = CharSet.Unicode)]
+    static extern IntPtr DispatchMessage(ref MSG lpMsg);
+    [DllImport("user32", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool PostThreadMessage(uint idThread, uint msg, IntPtr wParam, IntPtr lParam);
+    [DllImport("kernel32")]
+    static extern uint GetCurrentThreadId();
+
+    const uint PM_NOREMOVE = 0x0000;
+    const uint WM_QUIT = 0x0012;
+
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     delegate IntPtr LowLevelMouseProc(int nCode, IntPtr wParam, ref MSLLHOOKSTRUCT lParam);
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]

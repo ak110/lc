@@ -13,7 +13,7 @@ public sealed class HookManagerTests
     {
         var config = new Config { ButtonLauncherActivation = ButtonLauncherActivation.LeftThenRight };
         int activationRequests = 0;
-        var errors = new List<Action>();
+        var posted = new List<Action>();
 
         var managerType = typeof(Launcher.UI.ConfigForm).Assembly.GetType("Launcher.UI.HookManager", throwOnError: true)!;
         var manager = Activator.CreateInstance(managerType, (Func<Config>)(() => config),
@@ -21,7 +21,7 @@ public sealed class HookManagerTests
             {
                 activationRequests++;
                 return new IntPtr(-3);
-            }), (Action<Action>)errors.Add)!;
+            }), (Action<Action>)posted.Add)!;
         var onMouseHook = managerType.GetMethod("OnMouseHook", BindingFlags.Instance | BindingFlags.NonPublic)!
             .CreateDelegate<EventHandler<MouseHookEventArgs>>(manager);
 
@@ -38,14 +38,16 @@ public sealed class HookManagerTests
         config.ButtonLauncherActivation = ButtonLauncherActivation.LeftThenRight;
         var rightDown = Dispatch(Hook.WM_RBUTTONDOWN);
 
-        errors.Should().BeEmpty();
+        posted.Should().BeEmpty();
         activationRequests.Should().Be(0);
         rightDown.Handled.Should().BeFalse();
 
         Dispatch(Hook.WM_RBUTTONUP);
         Dispatch(Hook.WM_LBUTTONDOWN);
         Dispatch(Hook.WM_RBUTTONDOWN).Handled.Should().BeTrue();
+        activationRequests.Should().Be(0);
+        posted.Should().ContainSingle();
+        posted[0]();
         activationRequests.Should().Be(1);
-        errors.Should().BeEmpty();
     }
 }
