@@ -10,12 +10,5 @@
   </PropertyGroup>
   <ItemGroup>
     <Using Include="System.Drawing" />
-    <Compile Include="../Launcher/Core/**/*.cs" Link="Core/%(RecursiveDir)%(Filename)%(Extension)" />
-    <Compile Include="../Launcher/Infrastructure/Config*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
-    <Compile Include="../Launcher/Infrastructure/LegacyConfigReader.cs" Link="Infrastructure/%(Filename)%(Extension)" />
-    <Compile Include="../Launcher/Infrastructure/IoFailureHandler.cs" Link="Infrastructure/%(Filename)%(Extension)" />
-    <Compile Include="../Launcher/Infrastructure/PathHelper.cs" Link="Infrastructure/%(Filename)%(Extension)" />
-    <Compile Include="../Launcher/Infrastructure/AppVersion.cs" Link="Infrastructure/%(Filename)%(Extension)" />
-    <Compile Include="../Launcher/Infrastructure/DiagnosticLog*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

@@ -95,20 +95,20 @@
     "/ 更新バッチはCP932で書くため、コードページが932の環境 (日本語版Windows) ではフォルダ名に日本語を含め、": 1,
     "/ 生成した更新バッチを隔離フォルダで実行する環境。": 1
   },
-  "src/Launcher/Core/MemoZoom.cs": {
+  "src/Launcher.Core/Core/MemoZoom.cs": {
     "/ </summary>": 1,
     "/ <summary>": 1,
     "/ メモパッド本文の表示倍率の段階を計算する。": 1,
     "/ 刻みと範囲はWindows標準のメモ帳にそろえ、10%刻みで10%〜500%とする。": 1,
     "RichEditから読んだ倍率は1.1が10.9999のように段数の直前へずれるため、許容幅を持たせて段数へ換算する。": 1
   },
-  "src/Launcher/Core/SchedulerRunCoordinator.cs": {
+  "src/Launcher.Core/Core/SchedulerRunCoordinator.cs": {
     "保存失敗の通知中はモーダルループから予定が届くため、保存の前に停止する。": 1
   },
-  "src/Launcher/Infrastructure/AppVersion.cs": {
+  "src/Launcher.Core/Infrastructure/AppVersion.cs": {
     "起動ホストではなく製品のAssemblyInformationalVersionを読む。": 1
   },
-  "src/Launcher/Infrastructure/ConfigFile.cs": {
+  "src/Launcher.Core/Infrastructure/ConfigFile.cs": {
     "モーダル通知はプロセス間排他を解放した後に行う。": 1,
     "通知のモーダルループへ入る前にファイルの排他を解放する。": 1
   },

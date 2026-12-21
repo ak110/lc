@@ -17,7 +17,7 @@ publish/
 *.[Ss][Nn][Kk]
 
 # グローバルgitignoreの "core" パターンによる誤除外を防止
-!src/Launcher/Core/
+!src/Launcher.Core/Core/
 
 # Node.js
 node_modules/

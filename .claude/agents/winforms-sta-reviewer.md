@@ -113,7 +113,7 @@ model: sonnet
 - (該当なし)
 
 ### 情報
-- src/Launcher/Core/Data.cs:55
+- src/Launcher.Core/Core/Data.cs:55
   新規プロパティ LastIconRefresh は頻繁に更新されるため Data (.dat) 配置で妥当。
 ```
 
