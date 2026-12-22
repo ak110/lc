@@ -30,8 +30,12 @@ STAスレッド・Shell API・Win32フック・ConfigStore派生クラスを変�
 開発環境とCIのツールの版をそろえるため、`dotnet`・`node`・`pnpm`などはシステム版を使わず、すべてmise経由で実行する。
 agent-basicsの導入と開発コマンドは[開発ガイド](docs/development/development.md#初回セットアップ)を参照する。
 
-- コミット前は`mise run test`で検証し、修正後の再実行は`--commands=dotnet-build,dotnet-test`などで対象を絞る
+- コミット前は`mise run test`で検証し、修正後の再実行は`--commands=dotnet-build,dotnet-test`などで実行するチェックを限定する（この例はテストを限定しないため、Windowsでは全テストが動く）
 - 単体実行でもチェックの設定を共有するため、極力ツールを直接呼ばず`uvx --exclude-newer-package pyfltr2=false --from pyfltr2 pyfltr run <path>`を使う
+- `pyfltr run`のパス指定では、実行するテストを限定できない。
+  指定したファイルやディレクトリの配下に`*.cs`・`*.csproj`・`*.sln`・`Directory.Build.props`のいずれかがあると、`dotnet-test`が全テストを実行する。
+  - Windowsで一部のテストだけを実行するには、`run`の後に`--commands=dotnet-test '--dotnet-test-args=--filter FullyQualifiedName~<テストクラス名>'`を付ける
+  - テストを実行しないときは、`run`の後に`--disable=dotnet-test`を付ける（Linuxの`mise run test`には指定済みだが、`pyfltr run`を直接呼ぶときは付かない）
 - Linuxでは`mise run setup-linux`の後に`mise run test`（`dotnet-test`以外の全チェック）と`mise run build`を実行できる
 - `dotnet-test`の実行と最終判定はWindows CIで行う
 - リリース時は`releaser patch`（minor・majorも同様）が未コミット変更と既定ブランチを確認し、pushとCI完了待機を経てリリースする
