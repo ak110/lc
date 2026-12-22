@@ -12,7 +12,7 @@ public static class FileHelper
         {
             return string.Empty;
         }
-        return ResolveExecutable(PathHelper.PathNormalize(path));
+        return ResolveExecutable(PathHelper.ExpandRegisteredPath(path));
     }
 
     /// <summary>

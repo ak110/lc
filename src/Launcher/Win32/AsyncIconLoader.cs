@@ -88,23 +88,21 @@ public sealed class AsyncIconLoader : IDisposable
 
     System.Drawing.Icon? DefaultExtractIcon(string fileName, bool small)
     {
-        // PathNormalize はURLのスキーム区切り文字を変形するため、URL判定は先に行う
-        if (fileName.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
-            || fileName.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        string path = PathHelper.ExpandRegisteredPath(fileName);
+        if (path.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
         {
-            return _faviconCache.Get(fileName, small);
+            return _faviconCache.Get(path, small);
         }
-
-        string normalized = PathHelper.PathNormalize(fileName);
 
         // シェル名前空間パス ("::{CLSID}"や"shell:xxx"形式) はPIDL経由で取得
-        if (normalized.StartsWith("::", StringComparison.Ordinal)
-            || normalized.StartsWith("shell:", StringComparison.OrdinalIgnoreCase))
+        if (path.StartsWith("::", StringComparison.Ordinal)
+            || path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase))
         {
-            return IconExtractor.ExtractIconByShellNamespace(normalized, small);
+            return IconExtractor.ExtractIconByShellNamespace(path, small);
         }
 
-        string resolved = FileHelper.ResolveExecutable(normalized);
+        string resolved = FileHelper.ResolveExecutable(path);
         return IconExtractor.ExtractAssociatedIcon(resolved, small);
     }
 

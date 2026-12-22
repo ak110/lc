@@ -2,6 +2,16 @@ namespace Launcher.Infrastructure;
 
 public static class PathHelper
 {
+    public static string ExpandRegisteredPath(string registeredPath)
+    {
+        string expanded = Environment.ExpandEnvironmentVariables(registeredPath);
+        // PathNormalizeは区切り文字を変えてURIを壊すため、URIには使わない。 pyfltr: allow-comment
+        return IsNonFileUri(expanded) ? expanded : PathNormalize(expanded);
+    }
+
+    public static bool IsNonFileUri(string path) =>
+        Uri.TryCreate(path, UriKind.Absolute, out var uri) && !uri.IsFile;
+
     public static string PathNormalize(string path)
     {
         path = Environment.ExpandEnvironmentVariables(path)

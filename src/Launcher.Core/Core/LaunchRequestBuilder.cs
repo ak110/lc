@@ -9,9 +9,8 @@ public static class LaunchRequestBuilder
         WindowStyle windowStyle = WindowStyle.Normal,
         ProcessPriorityLevel priority = ProcessPriorityLevel.Normal, IntPtr owner = default)
     {
-        fileName = Environment.ExpandEnvironmentVariables(fileName);
-        bool isUri = Uri.TryCreate(fileName, UriKind.Absolute, out var uri) && !uri.IsFile;
-        if (!isUri) fileName = PathHelper.PathNormalize(fileName);
+        fileName = PathHelper.ExpandRegisteredPath(fileName);
+        bool isUri = PathHelper.IsNonFileUri(fileName);
         string? directory = workingDirectory;
         if (string.IsNullOrEmpty(directory))
         {

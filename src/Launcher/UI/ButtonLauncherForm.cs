@@ -344,7 +344,7 @@ public partial class ButtonLauncherForm : Form
         string registeredPath = entry.FileName;
         StaThreadRunner.Start(() =>
         {
-            string path = Environment.ExpandEnvironmentVariables(registeredPath);
+            string path = PathHelper.ExpandRegisteredPath(registeredPath);
             string? filePath = File.Exists(path) ? Path.GetFullPath(path) : null;
             UiThreadDispatcher.SafeBeginInvoke(this, () =>
             {
@@ -396,10 +396,11 @@ public partial class ButtonLauncherForm : Form
                 longPressCandidate.PointToClient(Cursor.Position))) return;
 
         Button candidate = longPressCandidate;
-        string folderPath = longPressEntry.FileName;
+        string registeredPath = longPressEntry.FileName;
         long operationId = longPressOperationId;
         StaThreadRunner.Start(() =>
         {
+            string folderPath = PathHelper.ExpandRegisteredPath(registeredPath);
             bool isDirectory = Directory.Exists(folderPath);
             UiThreadDispatcher.SafeBeginInvoke(this, () =>
             {

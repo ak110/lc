@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Launcher.Core;
 using Launcher.Infrastructure;
 using Xunit;
 
@@ -29,6 +30,27 @@ public sealed class PathHelperTests
     {
         string systemRoot = Environment.GetEnvironmentVariable("SystemRoot")!;
         PathHelper.PathNormalize(@"%SystemRoot%\System32").Should().Be(systemRoot + @"\System32");
+    }
+
+    [Theory]
+    [InlineData("%LC_TEST_REGISTERED%", @"C:\", @"C:\")]
+    [InlineData("%LC_TEST_REGISTERED%/docs/", @"C:\Users", @"C:\Users\docs")]
+    [InlineData("%LC_TEST_REGISTERED%/path?q=a/b/", "https://example.com", "https://example.com/path?q=a/b/")]
+    [InlineData("%LC_TEST_REGISTERED%", null, "%LC_TEST_REGISTERED%")]
+    public void ExpandRegisteredPath_パスは正規化しURIは展開だけを行う(
+        string registeredPath, string? value, string expected)
+    {
+        const string name = "LC_TEST_REGISTERED";
+        Environment.SetEnvironmentVariable(name, value);
+        try
+        {
+            PathHelper.ExpandRegisteredPath(registeredPath).Should().Be(expected);
+            LaunchRequestBuilder.Create(registeredPath).FileName.Should().Be(expected);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(name, null);
+        }
     }
 
     [Fact]
