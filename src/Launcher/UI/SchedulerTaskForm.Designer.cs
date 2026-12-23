@@ -95,6 +95,7 @@ namespace Launcher.UI {
 			//
 			// buttonBrowse
 			//
+			this.buttonBrowse.AccessibleName = "ファイル名の参照";
 			this.buttonBrowse.Location = new System.Drawing.Point(328, 68);
 			this.buttonBrowse.Name = "buttonBrowse";
 			this.buttonBrowse.Size = new System.Drawing.Size(32, 23);

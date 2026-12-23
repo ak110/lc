@@ -30,6 +30,8 @@ P/Invoke宣言は`Launcher.Win32`へ置き、同じAPIの宣言を呼び出し�
 
 親フォームが`TopMost=true`の場合、子モーダルダイアログも`TopMost`に揃えないと、z-order再評価時に親の裏に回る。
 すべての子Formの`ShowDialog`は`FormsHelper.ShowDialogOver`拡張メソッド経由で呼ぶ。
+`ShowDialogOver`は、初めから`TopMost`の子も含め、子の`Load`の時点で`TopMost`を設定するため、呼び出し側では設定しない。
+`ShowDialog`の前から付いていると、親を無効化するより先に子がアクティブになり、ランチャーが自動で隠れる。
 ネストしたダイアログでも親から自動で伝播する。
 `ShowDialogOver`は`Form`派生のみを対象とする。
 `FontDialog`等の`CommonDialog`と`MessageBox`は`Form`派生でないため対象外とし、`ShowDialog(owner)`を直接使う。

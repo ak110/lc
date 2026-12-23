@@ -135,6 +135,7 @@ namespace Launcher.UI {
 			//
 			// button1
 			//
+			this.button1.AccessibleName = "リンク先の参照";
 			this.button1.Location = new System.Drawing.Point(328, 32);
 			this.button1.Name = "button1";
 			this.button1.Size = new System.Drawing.Size(32, 23);
@@ -145,6 +146,7 @@ namespace Launcher.UI {
 			//
 			// button2
 			//
+			this.button2.AccessibleName = "作業フォルダの参照";
 			this.button2.Location = new System.Drawing.Point(328, 80);
 			this.button2.Name = "button2";
 			this.button2.Size = new System.Drawing.Size(32, 23);

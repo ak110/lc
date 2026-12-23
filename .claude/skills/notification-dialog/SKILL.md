@@ -19,8 +19,14 @@ OSが自動消去するトレイ通知の`BalloonTip`は消去後もホットキ
 その間もネストしたメッセージループで`ApplicationHostForm.WndProc`が`WM_APPMSG_SHOWHIDE`を受信できる。
 
 - 通知の追跡中は`ApplicationHostForm.ShowHide()`で`CommandLauncherForm`を隠す代わりに、通知を`Activate()`と`BringToFront()`で前面に出す
-- `CommandLauncherForm_Deactivate`と`CommandLauncherForm_Leave`では`ApplicationHostForm.HasActiveNotifications`が真なら`WindowHideNoActive`による自動非表示を中止する
+- `CommandLauncherForm.OnLeftForOtherWindow`では`ApplicationHostForm.HasActiveNotifications`が真なら`WindowHideNoActive`による自動非表示を中止する
 - 追跡中の通知がなければ通常の表示切り替えと自動非表示の判定に戻る
+
+## ランチャーから開いた画面と自動非表示
+
+画面を閉じた後にランチャーが消えたままになるのを防ぐため、両ランチャーの自動非表示は`AutoHideForm.OnLeftForOtherWindow`だけに置き、`Deactivate`では隠さない。
+自分を親とする画面と、自分の操作を止めるモーダル画面へ移った時は、`AutoHideForm`がこれを呼ばない。
+`Form`派生のモーダル画面は`ShowDialogOver`で、`MessageBox`・`TaskDialog`・`CommonDialog`はownerを渡して開けば、自動非表示を止める処理を個別に書かなくてよい。
 
 ## ownerの選定とフォーカス復元
 

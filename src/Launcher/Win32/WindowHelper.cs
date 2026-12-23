@@ -5,6 +5,7 @@ namespace Launcher.Win32;
 
 public static class WM
 {
+    public const int WM_ACTIVATE = 0x0006;
     public const int WM_CLOSE = 0x0010;
     public const int WM_WININICHANGE = 0x001A;
     public const int WM_SETTINGCHANGE = WM_WININICHANGE;
@@ -12,6 +13,8 @@ public static class WM
     public const int WM_PASTE = 0x0302;
     public const int WM_APP = 0x8000;
     public const int WM_USER = 0x0400;
+
+    public const int WA_INACTIVE = 0;
 
     public const int EM_SETUNDOLIMIT = WM_USER + 82;
 
@@ -116,6 +119,17 @@ public sealed class WindowHelper
             "対応不要（ウィンドウの前面化を継続した）");
     }
 
+    public static bool IsBlockedOrOwnerOf(IntPtr hWnd, IntPtr other)
+    {
+        if (!IsWindowEnabled(hWnd)) return true;
+        while (other != IntPtr.Zero)
+        {
+            other = GetWindow(other, GW_OWNER);
+            if (other == hWnd) return true;
+        }
+        return false;
+    }
+
     public static IntPtr GetForegroundWindowHandle() => NativeMethods.GetForegroundWindow();
 
     public static void RestoreForegroundWindow(IntPtr hWnd)
@@ -141,12 +155,18 @@ public sealed class WindowHelper
     [return: MarshalAs(UnmanagedType.Bool)]
     static extern bool SystemParametersInfo(int uiAction, int uiParam, ref int pvParam, int fWinIni);
 
-
-
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     static extern bool IsWindow(IntPtr hWnd);
 
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool IsWindowEnabled(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
+
+    const uint GW_OWNER = 4;
 
     const int SPI_GETFOREGROUNDLOCKTIMEOUT = 0x2000;
     const int SPI_SETFOREGROUNDLOCKTIMEOUT = 0x2001;

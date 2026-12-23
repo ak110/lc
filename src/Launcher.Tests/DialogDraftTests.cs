@@ -1,9 +1,8 @@
-using System.Runtime.InteropServices;
-using System.Text;
 using FluentAssertions;
 using Launcher.Core;
 using Launcher.UI;
 using Xunit;
+using static Launcher.Tests.UiAcceptance;
 
 namespace Launcher.Tests;
 
@@ -287,67 +286,4 @@ public sealed class DialogDraftTests
         UiAcceptance.InspectDialog(form, operate);
         return form.DialogResult;
     }
-
-    static void OperateChild<TForm>(Action open, Action<TForm> operate) where TForm : Form
-    {
-        Exception? failure = null;
-        bool operated = false;
-        using var timer = new System.Windows.Forms.Timer { Interval = 10 };
-        timer.Tick += (_, _) =>
-        {
-            var child = Application.OpenForms.OfType<TForm>().SingleOrDefault(form => form.Visible);
-            if (child is null) return;
-            timer.Stop();
-            operated = true;
-            try
-            {
-                operate(child);
-            }
-            catch (Exception ex) when ((failure = ex) is not null)
-            {
-                child.Controls.Find("buttonCancel", true).OfType<Button>().Single().PerformClick();
-            }
-        };
-        timer.Start();
-        open();
-        if (failure is not null) throw new InvalidOperationException($"{typeof(TForm).Name}の操作に失敗した", failure);
-        operated.Should().BeTrue($"{typeof(TForm).Name}が開く");
-    }
-
-    static void AnswerConfirm(bool accept, Action open)
-    {
-        bool answered = false;
-        using var timer = new System.Windows.Forms.Timer { Interval = 10 };
-        timer.Tick += (_, _) => EnumThreadWindows(GetCurrentThreadId(), (window, _) =>
-        {
-            var text = new StringBuilder(256);
-            if (GetClassName(window, text, text.Capacity) == 0 || text.ToString() != "#32770") return true;
-            timer.Stop();
-            answered = true;
-            // WinFormsの独自ボタンのIDは100から始まり、キャンセルはIDCANCELのままである。 pyfltr: allow-comment
-            PostMessage(window, TDM_CLICK_BUTTON, accept ? 100 : 2, 0);
-            return false;
-        }, 0);
-        timer.Start();
-        open();
-        answered.Should().BeTrue("確認が開く");
-    }
-
-    const int TDM_CLICK_BUTTON = 0x0400 + 102;
-
-    delegate bool EnumThreadWindowsCallback(nint window, nint parameter);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    static extern bool EnumThreadWindows(uint thread, EnumThreadWindowsCallback callback, nint parameter);
-
-    [DllImport("kernel32.dll")]
-    static extern uint GetCurrentThreadId();
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    static extern int GetClassName(nint window, StringBuilder name, int capacity);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    static extern bool PostMessage(nint window, int message, nint wParam, nint lParam);
 }

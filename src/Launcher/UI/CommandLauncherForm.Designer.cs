@@ -185,12 +185,10 @@ namespace Launcher.UI {
             this.StartPosition = System.Windows.Forms.FormStartPosition.Manual;
             this.Text = "らんちゃ";
             this.Activated += new System.EventHandler(this.CommandLauncherForm_Activated);
-            this.Deactivate += new System.EventHandler(this.CommandLauncherForm_Deactivate);
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.CommandLauncherForm_FormClosing);
             this.Load += new System.EventHandler(this.CommandLauncherForm_Load);
             this.LocationChanged += new System.EventHandler(this.CommandLauncherForm_LocationChanged);
             this.SizeChanged += new System.EventHandler(this.CommandLauncherForm_SizeChanged);
-            this.Leave += new System.EventHandler(this.CommandLauncherForm_Leave);
             this.contextMenuStrip2.ResumeLayout(false);
             this.ResumeLayout(false);
             this.PerformLayout();

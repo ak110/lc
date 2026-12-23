@@ -5,7 +5,7 @@ using Launcher.Win32;
 
 namespace Launcher.UI;
 
-public partial class CommandLauncherForm : Form
+public partial class CommandLauncherForm : AutoHideForm
 {
     ApplicationHostForm ownerForm;
     CommandLauncherPresenter presenter;
@@ -189,25 +189,11 @@ public partial class CommandLauncherForm : Form
         textBox1.Focus();
     }
 
-    private void CommandLauncherForm_Deactivate(object sender, EventArgs e)
+    protected override void OnLeftForOtherWindow()
     {
-        if (ownerForm.Config.WindowHideNoActive)
+        if (ownerForm.Config.WindowHideNoActive && !ownerForm.HasActiveNotifications)
         {
-            if (OwnedForms.Length <= 0 && !ownerForm.HasActiveNotifications)
-            {
-                HideWindow();
-            }
-        }
-    }
-
-    private void CommandLauncherForm_Leave(object sender, EventArgs e)
-    {
-        if (ownerForm.Config.WindowHideNoActive)
-        {
-            if (OwnedForms.Length <= 0 && !ownerForm.HasActiveNotifications)
-            {
-                HideWindow();
-            }
+            HideWindow();
         }
     }
 

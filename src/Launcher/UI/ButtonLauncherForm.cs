@@ -5,7 +5,7 @@ using Launcher.Win32;
 
 namespace Launcher.UI;
 
-public partial class ButtonLauncherForm : Form
+public partial class ButtonLauncherForm : AutoHideForm
 {
     readonly ApplicationHostForm owner;
     readonly AsyncIconLoader iconLoader = new();
@@ -285,9 +285,8 @@ public partial class ButtonLauncherForm : Form
         return base.ProcessCmdKey(ref msg, keyData);
     }
 
-    protected override void OnDeactivate(EventArgs e)
+    protected override void OnLeftForOtherWindow()
     {
-        base.OnDeactivate(e);
         if (!Data.IsLocked)
         {
             Hide();
