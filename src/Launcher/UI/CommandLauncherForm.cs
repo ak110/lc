@@ -428,7 +428,7 @@ public partial class CommandLauncherForm : Form
         {
             Command command = (Command)listView1.SelectedItems[0].Tag!;
             ActivateTextBox();
-            using var form = new EditCommandForm(command, "保存");
+            using var form = new EditCommandForm(command, "保存", ownerForm.Drafts.Child(command));
             if (form.ShowDialogOver(this) == DialogResult.OK)
             {
                 ownerForm.SaveEditedCommand(command);
@@ -445,8 +445,7 @@ public partial class CommandLauncherForm : Form
             var removeItem = listView1.SelectedItems[0];
             var command = (Command)removeItem.Tag!;
             ActivateTextBox();
-            if (ConfirmDialog.Show(this, "コマンド " + command.Name + " を削除します。", "確認",
-                "削除", MessageBoxIcon.Information))
+            if (ConfirmDialog.ShowDelete(this, $"「{command.Name}」"))
             {
                 ownerForm.CommandList.Commands.Remove(command);
                 ownerForm.CommandList.Save(ownerForm.ReportSaveFailure, ownerForm.ConfigurationBaseName);
@@ -460,9 +459,10 @@ public partial class CommandLauncherForm : Form
     {
         if (listView1.SelectedItems.Count == 1)
         {
-            Command command = ((Command)listView1.SelectedItems[0].Tag!).Clone();
+            var source = (Command)listView1.SelectedItems[0].Tag!;
+            Command command = source.Clone();
             ActivateTextBox();
-            using var form = new EditCommandForm(command, "登録");
+            using var form = new EditCommandForm(command, "登録", ownerForm.Drafts.Child(("複製", source)));
             form.Text += " (複製の作成)";
             if (form.ShowDialogOver(this) == DialogResult.OK)
             {
@@ -558,7 +558,8 @@ public partial class CommandLauncherForm : Form
                 {
                     var command = new Command();
                     command.Name = GetInputText();
-                    using EditCommandForm form = new EditCommandForm(command, "登録");
+                    using EditCommandForm form = new EditCommandForm(command, "登録",
+                        ownerForm.Drafts.Child(("追加", command.Name)));
                     if (form.ShowDialogOver(this) == DialogResult.OK)
                     {
                         new ReplaceEnvList(ownerForm.Config.ReplaceEnv).Replace(command);
@@ -572,7 +573,8 @@ public partial class CommandLauncherForm : Form
 
             case MainAction.EditCommand:
                 {
-                    using EditCommandForm form = new EditCommandForm(result.TargetCommand!, "保存");
+                    using EditCommandForm form = new EditCommandForm(result.TargetCommand!, "保存",
+                        ownerForm.Drafts.Child(result.TargetCommand!));
                     if (form.ShowDialogOver(this) == DialogResult.OK)
                     {
                         ownerForm.SaveEditedCommand(result.TargetCommand!);

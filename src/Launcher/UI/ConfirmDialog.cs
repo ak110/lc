@@ -9,6 +9,9 @@ public static class ConfirmDialog
         return Show(owner, CreatePage(text, caption, acceptText, icon, defaultCancel));
     }
 
+    public static bool ShowDelete(IWin32Window? owner, string target) =>
+        Show(owner, $"{target}を削除しますか？", "確認", "削除", MessageBoxIcon.Warning);
+
     public static bool Show(IWin32Window? owner, TaskDialogPage page)
     {
         var result = owner is null ? TaskDialog.ShowDialog(page) : TaskDialog.ShowDialog(owner, page);

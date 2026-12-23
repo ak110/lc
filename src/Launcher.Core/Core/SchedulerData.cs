@@ -80,7 +80,18 @@ public sealed class SchedulerTask : ICloneable
 
     public string Message { get; set; } = string.Empty;
 
+    // 書きかけを編集の対象と結び付ける。Cloneは同じ対象を指し、CloneAsNewは別の対象にする。 pyfltr: allow-comment
+    [XmlIgnore]
+    public object EditKey { get; private set; } = new();
+
     public SchedulerTask Clone() => (SchedulerTask)MemberwiseClone();
+
+    public SchedulerTask CloneAsNew()
+    {
+        var copy = Clone();
+        copy.EditKey = new object();
+        return copy;
+    }
     object ICloneable.Clone() => Clone();
 
     public override string ToString()
@@ -113,11 +124,21 @@ public sealed class Schedule : ICloneable
     public MonthDay DateIntervalEnd { get; set; } = new(12, 31);
     public int DateIntervalDays { get; set; } = 1;
 
+    [XmlIgnore]
+    public object EditKey { get; private set; } = new();
+
     public Schedule Clone()
     {
         var copy = (Schedule)MemberwiseClone();
         copy.Times = new List<HourMinute>(Times);
         copy.Weekdays = (bool[])Weekdays.Clone();
+        return copy;
+    }
+
+    public Schedule CloneAsNew()
+    {
+        var copy = Clone();
+        copy.EditKey = new object();
         return copy;
     }
     object ICloneable.Clone() => Clone();

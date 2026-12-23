@@ -101,7 +101,7 @@ public partial class CommandManagementForm : Form
         var item = listView1.SelectedItems[0];
         var cmd = (Command)item.Tag!;
 
-        using var form = new EditCommandForm(cmd, "保存");
+        using var form = new EditCommandForm(cmd, "保存", owner.Drafts.Child(cmd));
         if (form.ShowDialogOver(this) == DialogResult.OK)
         {
             owner.SaveEditedCommand(cmd);
@@ -113,11 +113,11 @@ public partial class CommandManagementForm : Form
         int count = listView1.SelectedItems.Count;
         if (count <= 0) return;
 
-        string msg = count == 1
-            ? $"「{listView1.SelectedItems[0].Text}」を削除しますか？"
-            : $"{count}件のコマンドを削除しますか？";
+        string target = count == 1
+            ? $"「{listView1.SelectedItems[0].Text}」"
+            : $"{count}件のコマンド";
 
-        if (!ConfirmDialog.Show(this, msg, "確認", "削除", MessageBoxIcon.Question))
+        if (!ConfirmDialog.ShowDelete(this, target))
         {
             return;
         }

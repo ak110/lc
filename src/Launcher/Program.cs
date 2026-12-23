@@ -34,6 +34,10 @@ static class Program
                 "致命的なエラー", MessageBoxButtons.OK, MessageBoxIcon.Error);
         };
 
+        // 引数で開く登録の画面もConfirmDialogを使うため、画面を作る前に有効にする。 pyfltr: allow-comment
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+
         using var app = new AppBase.Initializer();
         using var singleInstance = new SingleInstance();
 
@@ -107,8 +111,6 @@ static class Program
             return;
         }
 
-        Application.EnableVisualStyles();
-        Application.SetCompatibleTextRenderingDefault(false);
         using var applicationHostForm = new ApplicationHostForm();
         Application.Run(applicationHostForm);
     }

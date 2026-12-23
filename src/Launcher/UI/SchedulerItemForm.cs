@@ -4,7 +4,11 @@ namespace Launcher.UI;
 
 public partial class SchedulerItemForm : Form
 {
+    const string NewSchedule = "新規のスケジュール";
+    const string NewTask = "新規のタスク";
+
     SchedulerItem v;
+    readonly DraftNode? draft;
     readonly Action<string, string>? showBalloonTip;
     readonly Action<string, string>? showMessageBox;
 
@@ -12,14 +16,25 @@ public partial class SchedulerItemForm : Form
         SchedulerItem item,
         string acceptText,
         Action<string, string>? showBalloonTip = null,
-        Action<string, string>? showMessageBox = null)
+        Action<string, string>? showMessageBox = null,
+        DraftNode? draft = null)
     {
         InitializeComponent();
         buttonOk.Text = acceptText;
         v = item;
+        this.draft = draft;
         this.showBalloonTip = showBalloonTip;
         this.showMessageBox = showMessageBox;
+        DialogDraft.Attach(this, draft, buttonCancel, v, ShowValue, () =>
+        {
+            var value = new SchedulerItem();
+            WriteTo(value);
+            return value;
+        });
+    }
 
+    private void ShowValue(SchedulerItem v)
+    {
         checkBoxEnable.Checked = v.Enable;
         textBoxName.Text = v.Name;
         numSleepTime.Value = v.SleepTimeMs;
@@ -28,6 +43,11 @@ public partial class SchedulerItemForm : Form
     }
 
     private void buttonOk_Click(object? sender, EventArgs e)
+    {
+        WriteTo(v);
+    }
+
+    private void WriteTo(SchedulerItem v)
     {
         v.Enable = checkBoxEnable.Checked;
         v.Name = textBoxName.Text;
@@ -39,7 +59,7 @@ public partial class SchedulerItemForm : Form
     private void buttonScheduleAdd_Click(object? sender, EventArgs e)
     {
         var schedule = new Schedule();
-        using var form = new ScheduleEditForm(schedule, "登録");
+        using var form = new ScheduleEditForm(schedule, "登録", draft?.Child(NewSchedule));
         if (form.ShowDialogOver(this) == DialogResult.OK)
         {
             FormsHelper.Insert(listBoxSchedules, schedule);
@@ -52,7 +72,7 @@ public partial class SchedulerItemForm : Form
         {
             if (!ConfirmDialog.Show(this, "選択中のスケジュールを複製しますか？", Text,
                 "複製", MessageBoxIcon.Question)) return;
-            FormsHelper.Insert(listBoxSchedules, selected.Clone());
+            FormsHelper.Insert(listBoxSchedules, selected.CloneAsNew());
         }
     }
 
@@ -65,8 +85,7 @@ public partial class SchedulerItemForm : Form
     {
         if (listBoxSchedules.SelectedItem is not null)
         {
-            if (!ConfirmDialog.Show(this, "選択中のスケジュールを削除しますか？", Text,
-                "削除", MessageBoxIcon.Warning)) return;
+            if (!ConfirmDialog.ShowDelete(this, "選択中のスケジュール")) return;
         }
         FormsHelper.RemoveSelected(listBoxSchedules);
     }
@@ -80,7 +99,7 @@ public partial class SchedulerItemForm : Form
     {
         if (listBoxSchedules.SelectedItem is Schedule selected)
         {
-            using var form = new ScheduleEditForm(selected, "変更");
+            using var form = new ScheduleEditForm(selected, "変更", draft?.Child(selected.EditKey));
             if (form.ShowDialogOver(this) == DialogResult.OK)
             {
                 int index = listBoxSchedules.SelectedIndex;
@@ -92,7 +111,7 @@ public partial class SchedulerItemForm : Form
     private void buttonTaskAdd_Click(object? sender, EventArgs e)
     {
         var task = new SchedulerTask();
-        using var form = new SchedulerTaskForm(task, "登録");
+        using var form = new SchedulerTaskForm(task, "登録", draft?.Child(NewTask));
         if (form.ShowDialogOver(this) == DialogResult.OK)
         {
             FormsHelper.Insert(listBoxTasks, task);
@@ -105,7 +124,7 @@ public partial class SchedulerItemForm : Form
         {
             if (!ConfirmDialog.Show(this, "選択中のタスクを複製しますか？", Text,
                 "複製", MessageBoxIcon.Question)) return;
-            FormsHelper.Insert(listBoxTasks, selected.Clone());
+            FormsHelper.Insert(listBoxTasks, selected.CloneAsNew());
         }
     }
 
@@ -128,8 +147,7 @@ public partial class SchedulerItemForm : Form
     {
         if (listBoxTasks.SelectedItem is not null)
         {
-            if (!ConfirmDialog.Show(this, "選択中のタスクを削除しますか？", Text,
-                "削除", MessageBoxIcon.Warning)) return;
+            if (!ConfirmDialog.ShowDelete(this, "選択中のタスク")) return;
         }
         FormsHelper.RemoveSelected(listBoxTasks);
     }
@@ -154,7 +172,7 @@ public partial class SchedulerItemForm : Form
     {
         if (listBoxTasks.SelectedItem is SchedulerTask selected)
         {
-            using var form = new SchedulerTaskForm(selected, "変更");
+            using var form = new SchedulerTaskForm(selected, "変更", draft?.Child(selected.EditKey));
             if (form.ShowDialogOver(this) == DialogResult.OK)
             {
                 int index = listBoxTasks.SelectedIndex;

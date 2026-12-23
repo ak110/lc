@@ -7,13 +7,22 @@ public partial class EditCommandForm : Form
 {
     Command v;
 
-    public EditCommandForm(Command vv, string acceptText)
+    public EditCommandForm(Command vv, string acceptText, DraftNode? draft = null)
     {
         InitializeComponent();
         buttonOk.Text = acceptText;
 
         v = vv;
+        DialogDraft.Attach(this, draft, buttonCancel, v, ShowValue, () =>
+        {
+            var value = new Command();
+            WriteTo(value);
+            return value;
+        });
+    }
 
+    private void ShowValue(Command v)
+    {
         textBox1.Text = v.Name;
         textBox2.Text = v.FileName;
         textBox3.Text = v.Param;
@@ -24,6 +33,11 @@ public partial class EditCommandForm : Form
     }
 
     private void buttonOk_Click(object? sender, EventArgs e)
+    {
+        WriteTo(v);
+    }
+
+    private void WriteTo(Command v)
     {
         v.Name = textBox1.Text;
         v.FileName = textBox2.Text;

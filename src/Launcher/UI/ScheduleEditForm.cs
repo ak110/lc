@@ -6,12 +6,21 @@ public partial class ScheduleEditForm : Form
 {
     Schedule v;
 
-    public ScheduleEditForm(Schedule schedule, string acceptText)
+    public ScheduleEditForm(Schedule schedule, string acceptText, DraftNode? draft = null)
     {
         InitializeComponent();
         buttonOk.Text = acceptText;
         v = schedule;
+        DialogDraft.Attach(this, draft, buttonCancel, v, ShowValue, () =>
+        {
+            var value = new Schedule();
+            WriteTo(value);
+            return value;
+        });
+    }
 
+    private void ShowValue(Schedule v)
+    {
         checkBoxEnable.Checked = v.Enable;
 
         radioTimeSpecific.Checked = v.TimeType == ScheduleTimeType.SpecificTimes;
@@ -47,6 +56,11 @@ public partial class ScheduleEditForm : Form
     }
 
     private void buttonOk_Click(object? sender, EventArgs e)
+    {
+        WriteTo(v);
+    }
+
+    private void WriteTo(Schedule v)
     {
         v.Enable = checkBoxEnable.Checked;
 

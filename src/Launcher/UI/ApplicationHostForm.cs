@@ -78,6 +78,8 @@ public partial class ApplicationHostForm : Form
 
     public string? ConfigurationBaseName { get; }
 
+    public DraftNode Drafts { get; } = new();
+
     public ApplicationHostForm(string? baseName = null, int schedulerCheckIntervalMilliseconds = 30000,
         TimeProvider? schedulerTimeProvider = null)
     {
@@ -363,7 +365,7 @@ public partial class ApplicationHostForm : Form
 
     public void ShowConfigDialog()
     {
-        using var form = new ConfigForm(config, ButtonLauncherData);
+        using var form = new ConfigForm(config, ButtonLauncherData, Drafts.Child("設定"));
         if (form.ShowDialogOver(GetVisibleOwner()) == DialogResult.OK)
         {
             config = form.Config;
@@ -435,7 +437,8 @@ public partial class ApplicationHostForm : Form
 
     private void スケジューラー設定SToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        using var form = new SchedulerConfigForm(schedulerData, schedulerShowBalloonTip, schedulerShowMessageBox);
+        using var form = new SchedulerConfigForm(schedulerData, schedulerShowBalloonTip, schedulerShowMessageBox,
+            Drafts.Child("スケジューラー設定"));
         if (form.ShowDialogOver(GetVisibleOwner()) == DialogResult.OK)
         {
             schedulerData.Items = form.Value.Items;

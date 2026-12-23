@@ -1,3 +1,5 @@
+using Launcher.Core;
+
 namespace Launcher.UI;
 
 public partial class EnvConfigForm : Form
@@ -9,20 +11,27 @@ public partial class EnvConfigForm : Form
         get { return replaceEnv; }
     }
 
-    public EnvConfigForm(List<string> replaceEnv)
+    public EnvConfigForm(List<string> replaceEnv, DraftNode? draft = null)
     {
         InitializeComponent();
 
         this.replaceEnv = [.. replaceEnv];
-        FormsHelper.SetArray(listBox2, this.replaceEnv);
+        DialogDraft.Attach(this, draft, buttonCancel, this.replaceEnv, ShowValue,
+            () => FormsHelper.GetArray<string>(listBox2));
+    }
 
+    private void ShowValue(List<string> names)
+    {
+        FormsHelper.SetArray(listBox2, names);
+
+        listBox1.Items.Clear();
         foreach (System.Collections.DictionaryEntry p in Environment.GetEnvironmentVariables())
         {
             string? value = p.Value?.ToString();
             if (value is not null && (Directory.Exists(value) || File.Exists(value)))
             {
                 string? name = p.Key?.ToString();
-                if (name is not null && !this.replaceEnv.Contains(name))
+                if (name is not null && !names.Contains(name))
                 {
                     listBox1.Items.Add(name);
                 }

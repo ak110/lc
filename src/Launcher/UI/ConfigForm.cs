@@ -6,6 +6,8 @@ namespace Launcher.UI;
 public partial class ConfigForm : Form
 {
     Config config;
+    List<string> replaceEnv = [];
+    readonly DraftNode? draft;
 
     public Config Config
     {
@@ -15,17 +17,29 @@ public partial class ConfigForm : Form
     public int ButtonColumns { get; private set; }
     public int ButtonRows { get; private set; }
 
-    public ConfigForm(Config v, ButtonLauncherData btnData)
+    public ConfigForm(Config v, ButtonLauncherData btnData, DraftNode? draft = null)
     {
         InitializeComponent();
 
+        this.draft = draft;
         config = v.Clone();
         ButtonColumns = btnData.Columns;
         ButtonRows = btnData.Rows;
 
         comboBox1.Items.AddRange(
             KeyTable.GetKeyNames(false));
+        comboBoxM.Items.Add("");
+        comboBoxM.Items.AddRange(KeyTable.GetKeyNames(false));
+        DialogDraft.Attach(this, draft, buttonCancel, new Values(config.Clone(), ButtonColumns, ButtonRows),
+            ShowValue, ReadValue);
+    }
 
+    sealed record Values(Config Config, int Columns, int Rows);
+
+    private void ShowValue(Values value)
+    {
+        var config = value.Config;
+        replaceEnv = config.ReplaceEnv;
         var hk = KeyTable.GetKeyWithModifiers(config.HotKey);
         checkBox1.Checked = (hk.Modifiers & KeyTable.Modifiers.Ctrl) != 0;
         checkBox2.Checked = (hk.Modifiers & KeyTable.Modifiers.Alt) != 0;
@@ -43,8 +57,6 @@ public partial class ConfigForm : Form
         {
             comboBox1.SelectedItem = "Space";
         }
-        comboBoxM.Items.Add("");
-        comboBoxM.Items.AddRange(KeyTable.GetKeyNames(false));
         var mhk = KeyTable.GetKeyWithModifiers(config.MemoHotKey);
         checkBoxM1.Checked = (mhk.Modifiers & KeyTable.Modifiers.Ctrl) != 0;
         checkBoxM2.Checked = (mhk.Modifiers & KeyTable.Modifiers.Alt) != 0;
@@ -63,12 +75,19 @@ public partial class ConfigForm : Form
         checkBox11.Checked = config.HideOnRun;
         comboBox2.SelectedIndex = (int)config.CloseButton;
         comboBox3.SelectedIndex = (int)config.ButtonLauncherActivation;
-        numericUpDown1.Value = ButtonColumns;
-        numericUpDown2.Value = ButtonRows;
+        numericUpDown1.Value = value.Columns;
+        numericUpDown2.Value = value.Rows;
     }
 
     private void buttonOk_Click(object? sender, EventArgs e)
     {
+        (config, ButtonColumns, ButtonRows) = ReadValue();
+    }
+
+    private Values ReadValue()
+    {
+        var config = this.config.Clone();
+        config.ReplaceEnv = [.. replaceEnv];
         config.HotKey = ReadHotkey(comboBox1, checkBox1, checkBox2, checkBox3, checkBox4);
         config.MemoHotKey = ReadHotkey(comboBoxM, checkBoxM1, checkBoxM2, checkBoxM3, checkBoxM4);
 
@@ -83,16 +102,15 @@ public partial class ConfigForm : Form
         config.HideOnRun = checkBox11.Checked;
         config.CloseButton = (CloseButtonBehavior)comboBox2.SelectedIndex;
         config.ButtonLauncherActivation = (ButtonLauncherActivation)comboBox3.SelectedIndex;
-        ButtonColumns = (int)numericUpDown1.Value;
-        ButtonRows = (int)numericUpDown2.Value;
+        return new Values(config, (int)numericUpDown1.Value, (int)numericUpDown2.Value);
     }
 
     private void button1_Click(object? sender, EventArgs e)
     {
-        using var form = new EnvConfigForm(config.ReplaceEnv);
+        using var form = new EnvConfigForm(replaceEnv, draft?.Child("置換環境変数"));
         if (form.ShowDialogOver(this) == DialogResult.OK)
         {
-            config.ReplaceEnv = form.ReplaceEnv;
+            replaceEnv = form.ReplaceEnv;
         }
     }
 

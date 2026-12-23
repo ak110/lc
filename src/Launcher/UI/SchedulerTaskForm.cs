@@ -6,12 +6,21 @@ public partial class SchedulerTaskForm : Form
 {
     SchedulerTask v;
 
-    public SchedulerTaskForm(SchedulerTask task, string acceptText)
+    public SchedulerTaskForm(SchedulerTask task, string acceptText, DraftNode? draft = null)
     {
         InitializeComponent();
         buttonOk.Text = acceptText;
         v = task;
+        DialogDraft.Attach(this, draft, buttonCancel, v, ShowValue, () =>
+        {
+            var value = new SchedulerTask();
+            WriteTo(value);
+            return value;
+        });
+    }
 
+    private void ShowValue(SchedulerTask v)
+    {
         checkBoxEnable.Checked = v.Enable;
         comboBoxType.SelectedIndex = (int)v.Type;
         textBoxFileName.Text = v.FileName;
@@ -23,6 +32,11 @@ public partial class SchedulerTaskForm : Form
     }
 
     private void buttonOk_Click(object? sender, EventArgs e)
+    {
+        WriteTo(v);
+    }
+
+    private void WriteTo(SchedulerTask v)
     {
         v.Enable = checkBoxEnable.Checked;
         v.Type = (SchedulerTaskType)comboBoxType.SelectedIndex;

@@ -4,7 +4,10 @@ namespace Launcher.UI;
 
 public partial class SchedulerConfigForm : Form
 {
+    const string NewItem = "新規のアイテム";
+
     SchedulerData data;
+    readonly DraftNode? draft;
     readonly Action<string, string>? showBalloonTip;
     readonly Action<string, string>? showMessageBox;
 
@@ -13,29 +16,32 @@ public partial class SchedulerConfigForm : Form
     public SchedulerConfigForm(
         SchedulerData original,
         Action<string, string>? showBalloonTip = null,
-        Action<string, string>? showMessageBox = null)
+        Action<string, string>? showMessageBox = null,
+        DraftNode? draft = null)
     {
         InitializeComponent();
         this.showBalloonTip = showBalloonTip;
         this.showMessageBox = showMessageBox;
-        data = new SchedulerData
-        {
-            Items = original.Items.Select(i => i.Clone()).ToList(),
-        };
-        FormsHelper.SetArray(listBoxItems, data.Items);
+        this.draft = draft;
+        data = original;
+        DialogDraft.Attach(this, draft, buttonCancel, original,
+            value => FormsHelper.SetArray(listBoxItems, value.Items), ReadValue);
     }
+
+    private SchedulerData ReadValue() => new() { Items = FormsHelper.GetArray<SchedulerItem>(listBoxItems) };
 
     private void buttonOk_Click(object? sender, EventArgs e)
     {
-        data.Items = FormsHelper.GetArray<SchedulerItem>(listBoxItems);
+        data = ReadValue();
     }
 
     private void buttonAdd_Click(object? sender, EventArgs e)
     {
         var item = new SchedulerItem { Id = SchedulerItem.NewId(), Name = "新規アイテム" };
-        using var form = new SchedulerItemForm(item, "登録", showBalloonTip, showMessageBox);
+        using var form = new SchedulerItemForm(item, "登録", showBalloonTip, showMessageBox, draft?.Child(NewItem));
         if (form.ShowDialogOver(this) == DialogResult.OK)
         {
+            draft?.Move(NewItem, item.Id);
             FormsHelper.Insert(listBoxItems, item);
         }
     }
@@ -69,8 +75,7 @@ public partial class SchedulerConfigForm : Form
     {
         if (listBoxItems.SelectedItem is SchedulerItem selected)
         {
-            if (!ConfirmDialog.Show(this, $"「{selected.Name}」を削除しますか？", Text,
-                "削除", MessageBoxIcon.Warning)) return;
+            if (!ConfirmDialog.ShowDelete(this, $"「{selected.Name}」")) return;
         }
         FormsHelper.RemoveSelected(listBoxItems);
     }
@@ -84,7 +89,8 @@ public partial class SchedulerConfigForm : Form
     {
         if (listBoxItems.SelectedItem is SchedulerItem selected)
         {
-            using var form = new SchedulerItemForm(selected, "変更", showBalloonTip, showMessageBox);
+            using var form = new SchedulerItemForm(selected, "変更", showBalloonTip, showMessageBox,
+                draft?.Child(selected.Id));
             if (form.ShowDialogOver(this) == DialogResult.OK)
             {
                 int index = listBoxItems.SelectedIndex;

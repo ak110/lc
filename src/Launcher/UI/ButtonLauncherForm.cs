@@ -510,7 +510,8 @@ public partial class ButtonLauncherForm : Form
             entry = new ButtonEntry { Row = pos.Row, Col = pos.Col };
         }
 
-        using var form = new EditCommandForm(entry!, isNew ? "登録" : "保存");
+        using var form = new EditCommandForm(entry!, isNew ? "登録" : "保存",
+            owner.Drafts.Child(isNew ? (tabData, pos.Row, pos.Col) : entry!));
         if (form.ShowDialogOver(this) == DialogResult.OK)
         {
             if (isNew)
@@ -563,6 +564,9 @@ public partial class ButtonLauncherForm : Form
         var pos = (ButtonPosition)contextMenuTarget.Tag!;
         var tabData = GetCurrentTabData();
         if (tabData is null) return;
+
+        string? name = tabData.GetButton(pos.Row, pos.Col)?.Name;
+        if (!ConfirmDialog.ShowDelete(this, string.IsNullOrEmpty(name) ? "このボタン" : $"「{name}」")) return;
 
         tabData.SetButton(pos.Row, pos.Col, null);
         contextMenuTarget.Text = "";
@@ -746,8 +750,7 @@ public partial class ButtonLauncherForm : Form
         if (tabPage is null) return;
 
         var tabData = (ButtonTab)tabPage.Tag!;
-        if (!ConfirmDialog.Show(this, $"タブ「{tabData.Name}」を削除しますか？", "確認",
-            "削除", MessageBoxIcon.Question)) return;
+        if (!ConfirmDialog.ShowDelete(this, $"タブ「{tabData.Name}」")) return;
 
         int tabIndex = Data.Tabs.IndexOf(tabData);
         var result = ButtonLauncherPresenter.DeleteTab(Data, tabIndex);
