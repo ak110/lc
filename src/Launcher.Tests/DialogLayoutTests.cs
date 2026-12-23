@@ -102,6 +102,18 @@ public sealed class DialogLayoutTests
         }
     });
 
+    [Fact]
+    public void 設定画面のボタンは表示の文字を含む互いに異なる名前で読み上げられる() => UiAcceptance.Run(() =>
+    {
+        using var form = new ConfigForm(new Config(), new ButtonLauncherData());
+        UiAcceptance.InspectDialog(form, () =>
+        {
+            var buttons = Descendants(form).OfType<Button>().ToList();
+            buttons.Select(button => button.AccessibilityObject.Name).Should().OnlyHaveUniqueItems();
+            buttons.Should().OnlyContain(button => button.AccessibilityObject.Name!.Contains(button.Text, StringComparison.Ordinal));
+        });
+    });
+
     static IEnumerable<Control> Descendants(Control parent) =>
         parent.Controls.Cast<Control>().SelectMany(control =>
             control is NumericUpDown ? [control] : Descendants(control).Prepend(control));

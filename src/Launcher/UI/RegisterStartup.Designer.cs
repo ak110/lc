@@ -34,6 +34,7 @@ namespace Launcher.UI {
 			//
 			// button4
 			//
+			this.button4.AccessibleName = "スタートアップから削除";
 			this.button4.Location = new System.Drawing.Point(224, 40);
 			this.button4.Name = "button4";
 			this.button4.Size = new System.Drawing.Size(56, 23);
@@ -44,6 +45,7 @@ namespace Launcher.UI {
 			//
 			// button2
 			//
+			this.button2.AccessibleName = "共有のスタートアップから削除";
 			this.button2.Location = new System.Drawing.Point(224, 8);
 			this.button2.Name = "button2";
 			this.button2.Size = new System.Drawing.Size(56, 23);
@@ -84,6 +86,7 @@ namespace Launcher.UI {
 			//
 			// button6
 			//
+			this.button6.AccessibleName = "送るから削除";
 			this.button6.Location = new System.Drawing.Point(224, 72);
 			this.button6.Name = "button6";
 			this.button6.Size = new System.Drawing.Size(56, 23);
