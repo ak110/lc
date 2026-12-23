@@ -53,6 +53,13 @@ public partial class RegisterStartup : UserControl
         set { sendToName = value; }
     }
 
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public ShortcutFolders Folders { get; set; } = new(
+        () => ShellEnvironment.GetFolderPath(ShellEnvironment.SpecialFolder.CommonStartup),
+        () => Environment.GetFolderPath(Environment.SpecialFolder.Startup),
+        () => Environment.GetFolderPath(Environment.SpecialFolder.SendTo));
+
     #endregion
 
     private string InnerGetBaseName()
@@ -142,10 +149,8 @@ public partial class RegisterStartup : UserControl
         {
             DiagnosticLog.Error("Startup.UserLink", ex, "設定を続けられます。現在のユーザーのスタートアップの登録状態を確認してください");
         }
-        button1.Enabled = common == 0 && user <= 0;
-        button2.Enabled = common == 1;
-        button3.Enabled = common <= 0 && user == 0;
-        button4.Enabled = user == 1;
+        SetEnabled(button1, common == 0 && user <= 0, button2, common == 1);
+        SetEnabled(button3, common <= 0 && user == 0, button4, user == 1);
         if (UseSendTo)
         {
             int sendto = -1;
@@ -157,34 +162,47 @@ public partial class RegisterStartup : UserControl
             {
                 DiagnosticLog.Error("Startup.SendTo", ex, "設定を続けられます。「送る」フォルダーへのアクセス権を確認してください");
             }
-            button5.Enabled = sendto == 0;
-            button6.Enabled = sendto == 1;
+            SetEnabled(button5, sendto == 0, button6, sendto == 1);
         }
     }
 
-    private static bool IsCommonStartupWritable()
+    // フォーカスのあるボタンを無効にするとWinFormsが別の対象のボタンへ移すことがあるため、無効にする前に移す。 pyfltr: allow-comment
+    private void SetEnabled(Button register, bool canRegister, Button remove, bool canRemove)
     {
-        return FileHelper.IsWritable(ShellEnvironment.GetFolderPath(
-            ShellEnvironment.SpecialFolder.CommonStartup));
+        if (canRegister) register.Enabled = true;
+        if (canRemove) remove.Enabled = true;
+        if (register.Focused && !canRegister) MoveFocus(remove, canRemove);
+        else if (remove.Focused && !canRemove) MoveFocus(register, canRegister);
+        register.Enabled = canRegister;
+        remove.Enabled = canRemove;
+    }
+
+    private void MoveFocus(Button pair, bool canUsePair)
+    {
+        if (canUsePair) pair.Select();
+        else FindForm()?.SelectNextControl(button6, forward: true, tabStopOnly: true, nested: true, wrap: false);
+    }
+
+    private bool IsCommonStartupWritable()
+    {
+        return FileHelper.IsWritable(Folders.CommonStartup());
     }
 
     private string GetCommonStartupLinkName()
     {
-        string startupDir = ShellEnvironment.GetFolderPath(
-            ShellEnvironment.SpecialFolder.CommonStartup);
-        return Path.Combine(startupDir, InnerGetBaseName() + ".lnk");
+        return Path.Combine(Folders.CommonStartup(), InnerGetBaseName() + ".lnk");
     }
 
     private string GetStartupLinkName()
     {
-        string startupDir = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
-        return Path.Combine(startupDir, InnerGetBaseName() + ".lnk");
+        return Path.Combine(Folders.Startup(), InnerGetBaseName() + ".lnk");
     }
 
     private string GetSendToName()
     {
-        string startupDir = Environment.GetFolderPath(Environment.SpecialFolder.SendTo);
         string baseName = string.IsNullOrEmpty(sendToName) ? InnerGetBaseName() : sendToName;
-        return Path.Combine(startupDir, baseName + ".lnk");
+        return Path.Combine(Folders.SendTo(), baseName + ".lnk");
     }
 }
+
+public sealed record ShortcutFolders(Func<string> CommonStartup, Func<string> Startup, Func<string> SendTo);
