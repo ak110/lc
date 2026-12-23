@@ -81,10 +81,10 @@ namespace Launcher.UI {
             //
             this.buttonOk.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.buttonOk.DialogResult = System.Windows.Forms.DialogResult.OK;
-            this.buttonOk.Location = new System.Drawing.Point(286, 580);
+            this.buttonOk.Location = new System.Drawing.Point(361, 460);
             this.buttonOk.Name = "buttonOk";
             this.buttonOk.Size = new System.Drawing.Size(75, 23);
-            this.buttonOk.TabIndex = 0;
+            this.buttonOk.TabIndex = 7;
             this.buttonOk.Text = "保存";
             this.buttonOk.UseVisualStyleBackColor = true;
             this.buttonOk.Click += new System.EventHandler(this.buttonOk_Click);
@@ -93,10 +93,10 @@ namespace Launcher.UI {
             //
             this.buttonCancel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.buttonCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            this.buttonCancel.Location = new System.Drawing.Point(366, 580);
+            this.buttonCancel.Location = new System.Drawing.Point(441, 460);
             this.buttonCancel.Name = "buttonCancel";
             this.buttonCancel.Size = new System.Drawing.Size(75, 23);
-            this.buttonCancel.TabIndex = 1;
+            this.buttonCancel.TabIndex = 8;
             this.buttonCancel.Text = "キャンセル";
             this.buttonCancel.UseVisualStyleBackColor = true;
             //
@@ -111,12 +111,13 @@ namespace Launcher.UI {
             this.groupBox1.Location = new System.Drawing.Point(8, 8);
             this.groupBox1.Name = "groupBox1";
             this.groupBox1.Size = new System.Drawing.Size(200, 100);
-            this.groupBox1.TabIndex = 2;
+            this.groupBox1.TabIndex = 0;
             this.groupBox1.TabStop = false;
             this.groupBox1.Text = "ホットキー";
             //
             // comboBox1
             //
+            this.comboBox1.AccessibleName = "キー";
             this.comboBox1.DropDownHeight = 206;
             this.comboBox1.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.comboBox1.FormattingEnabled = true;
@@ -130,7 +131,7 @@ namespace Launcher.UI {
             // label1
             //
             this.label1.AutoSize = true;
-            this.label1.Location = new System.Drawing.Point(72, 48);
+            this.label1.Location = new System.Drawing.Point(72, 44);
             this.label1.Name = "label1";
             this.label1.Size = new System.Drawing.Size(11, 12);
             this.label1.TabIndex = 4;
@@ -181,10 +182,10 @@ namespace Launcher.UI {
             this.groupBox2.Controls.Add(this.radioButtonList1);
             this.groupBox2.Controls.Add(this.label2);
             this.groupBox2.Controls.Add(this.checkBox5);
-            this.groupBox2.Location = new System.Drawing.Point(8, 120);
+            this.groupBox2.Location = new System.Drawing.Point(8, 224);
             this.groupBox2.Name = "groupBox2";
-            this.groupBox2.Size = new System.Drawing.Size(200, 112);
-            this.groupBox2.TabIndex = 3;
+            this.groupBox2.Size = new System.Drawing.Size(200, 100);
+            this.groupBox2.TabIndex = 2;
             this.groupBox2.TabStop = false;
             this.groupBox2.Text = "トレイアイコン";
             //
@@ -193,7 +194,7 @@ namespace Launcher.UI {
             this.radioButtonList1.Items = new object[] {
         ((object)("ウィンドウの表示")),
         ((object)("設定"))};
-            this.radioButtonList1.Location = new System.Drawing.Point(80, 56);
+            this.radioButtonList1.Location = new System.Drawing.Point(80, 48);
             this.radioButtonList1.Name = "radioButtonList1";
             this.radioButtonList1.SelectedItem = "ウィンドウの表示";
             this.radioButtonList1.Size = new System.Drawing.Size(100, 32);
@@ -205,7 +206,7 @@ namespace Launcher.UI {
             // label2
             //
             this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(8, 56);
+            this.label2.Location = new System.Drawing.Point(16, 48);
             this.label2.Name = "label2";
             this.label2.Size = new System.Drawing.Size(63, 12);
             this.label2.TabIndex = 1;
@@ -225,10 +226,10 @@ namespace Launcher.UI {
             //
             this.groupBox3.Controls.Add(this.radioButtonList2);
             this.groupBox3.Controls.Add(this.label3);
-            this.groupBox3.Location = new System.Drawing.Point(8, 240);
+            this.groupBox3.Location = new System.Drawing.Point(8, 332);
             this.groupBox3.Name = "groupBox3";
-            this.groupBox3.Size = new System.Drawing.Size(200, 136);
-            this.groupBox3.TabIndex = 4;
+            this.groupBox3.Size = new System.Drawing.Size(200, 120);
+            this.groupBox3.TabIndex = 3;
             this.groupBox3.TabStop = false;
             this.groupBox3.Text = "コマンドリスト";
             //
@@ -272,14 +273,14 @@ namespace Launcher.UI {
             this.groupBox4.Controls.Add(this.checkBox6);
             this.groupBox4.Location = new System.Drawing.Point(216, 8);
             this.groupBox4.Name = "groupBox4";
-            this.groupBox4.Size = new System.Drawing.Size(232, 199);
-            this.groupBox4.TabIndex = 5;
+            this.groupBox4.Size = new System.Drawing.Size(300, 212);
+            this.groupBox4.TabIndex = 4;
             this.groupBox4.TabStop = false;
             this.groupBox4.Text = "動作・表示";
             //
             // button1
             //
-            this.button1.Location = new System.Drawing.Point(88, 168);
+            this.button1.Location = new System.Drawing.Point(70, 176);
             this.button1.Name = "button1";
             this.button1.Size = new System.Drawing.Size(136, 23);
             this.button1.TabIndex = 8;
@@ -295,18 +296,18 @@ namespace Launcher.UI {
             "無効にする",
             "ウィンドウを隠す",
             "らんちゃを終了する"});
-            this.comboBox2.Location = new System.Drawing.Point(70, 132);
+            this.comboBox2.Location = new System.Drawing.Point(70, 138);
             this.comboBox2.Name = "comboBox2";
             this.comboBox2.Size = new System.Drawing.Size(121, 20);
-            this.comboBox2.TabIndex = 6;
+            this.comboBox2.TabIndex = 7;
             //
             // label4
             //
             this.label4.AutoSize = true;
-            this.label4.Location = new System.Drawing.Point(14, 140);
+            this.label4.Location = new System.Drawing.Point(14, 142);
             this.label4.Name = "label4";
             this.label4.Size = new System.Drawing.Size(44, 12);
-            this.label4.TabIndex = 5;
+            this.label4.TabIndex = 6;
             this.label4.Text = "×ボタン";
             //
             // checkBox10
@@ -365,16 +366,16 @@ namespace Launcher.UI {
             this.registerStartup1.Location = new System.Drawing.Point(8, 16);
             this.registerStartup1.Name = "registerStartup1";
             this.registerStartup1.SendToName = "らんちゃに登録";
-            this.registerStartup1.Size = new System.Drawing.Size(216, 102);
-            this.registerStartup1.TabIndex = 6;
+            this.registerStartup1.Size = new System.Drawing.Size(284, 102);
+            this.registerStartup1.TabIndex = 0;
             //
             // groupBox5
             //
             this.groupBox5.Controls.Add(this.registerStartup1);
-            this.groupBox5.Location = new System.Drawing.Point(216, 213);
+            this.groupBox5.Location = new System.Drawing.Point(216, 228);
             this.groupBox5.Name = "groupBox5";
-            this.groupBox5.Size = new System.Drawing.Size(232, 128);
-            this.groupBox5.TabIndex = 7;
+            this.groupBox5.Size = new System.Drawing.Size(300, 128);
+            this.groupBox5.TabIndex = 5;
             this.groupBox5.TabStop = false;
             this.groupBox5.Text = "ショートカット";
             //
@@ -384,7 +385,7 @@ namespace Launcher.UI {
             this.checkBox11.Location = new System.Drawing.Point(16, 105);
             this.checkBox11.Name = "checkBox11";
             this.checkBox11.Size = new System.Drawing.Size(98, 16);
-            this.checkBox11.TabIndex = 4;
+            this.checkBox11.TabIndex = 5;
             this.checkBox11.Text = "実行後隠す(&H)";
             this.checkBox11.UseVisualStyleBackColor = true;
             //
@@ -396,10 +397,10 @@ namespace Launcher.UI {
             this.groupBox6.Controls.Add(this.label6);
             this.groupBox6.Controls.Add(this.numericUpDown2);
             this.groupBox6.Controls.Add(this.label7);
-            this.groupBox6.Location = new System.Drawing.Point(8, 384);
+            this.groupBox6.Location = new System.Drawing.Point(216, 364);
             this.groupBox6.Name = "groupBox6";
-            this.groupBox6.Size = new System.Drawing.Size(440, 80);
-            this.groupBox6.TabIndex = 8;
+            this.groupBox6.Size = new System.Drawing.Size(300, 88);
+            this.groupBox6.TabIndex = 6;
             this.groupBox6.TabStop = false;
             this.groupBox6.Text = "ボタンランチャー";
             //
@@ -411,15 +412,15 @@ namespace Launcher.UI {
             "無効",
             "左ボタンを押しながら右クリック",
             "右ボタンを押しながら左クリック"});
-            this.comboBox3.Location = new System.Drawing.Point(80, 20);
+            this.comboBox3.Location = new System.Drawing.Point(80, 22);
             this.comboBox3.Name = "comboBox3";
-            this.comboBox3.Size = new System.Drawing.Size(220, 20);
+            this.comboBox3.Size = new System.Drawing.Size(212, 20);
             this.comboBox3.TabIndex = 1;
             //
             // label5
             //
             this.label5.AutoSize = true;
-            this.label5.Location = new System.Drawing.Point(14, 24);
+            this.label5.Location = new System.Drawing.Point(14, 26);
             this.label5.Name = "label5";
             this.label5.Size = new System.Drawing.Size(55, 12);
             this.label5.TabIndex = 0;
@@ -428,7 +429,7 @@ namespace Launcher.UI {
             // label6
             //
             this.label6.AutoSize = true;
-            this.label6.Location = new System.Drawing.Point(14, 52);
+            this.label6.Location = new System.Drawing.Point(14, 56);
             this.label6.Name = "label6";
             this.label6.Size = new System.Drawing.Size(29, 12);
             this.label6.TabIndex = 2;
@@ -436,7 +437,7 @@ namespace Launcher.UI {
             //
             // numericUpDown1
             //
-            this.numericUpDown1.Location = new System.Drawing.Point(80, 48);
+            this.numericUpDown1.Location = new System.Drawing.Point(80, 52);
             this.numericUpDown1.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
             this.numericUpDown1.Maximum = new decimal(new int[] { 30, 0, 0, 0 });
             this.numericUpDown1.Name = "numericUpDown1";
@@ -447,7 +448,7 @@ namespace Launcher.UI {
             // label7
             //
             this.label7.AutoSize = true;
-            this.label7.Location = new System.Drawing.Point(160, 52);
+            this.label7.Location = new System.Drawing.Point(160, 56);
             this.label7.Name = "label7";
             this.label7.Size = new System.Drawing.Size(29, 12);
             this.label7.TabIndex = 4;
@@ -455,7 +456,7 @@ namespace Launcher.UI {
             //
             // numericUpDown2
             //
-            this.numericUpDown2.Location = new System.Drawing.Point(200, 48);
+            this.numericUpDown2.Location = new System.Drawing.Point(200, 52);
             this.numericUpDown2.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
             this.numericUpDown2.Maximum = new decimal(new int[] { 30, 0, 0, 0 });
             this.numericUpDown2.Name = "numericUpDown2";
@@ -471,15 +472,16 @@ namespace Launcher.UI {
             this.groupBox7.Controls.Add(this.checkBoxM3);
             this.groupBox7.Controls.Add(this.checkBoxM2);
             this.groupBox7.Controls.Add(this.checkBoxM1);
-            this.groupBox7.Location = new System.Drawing.Point(8, 472);
+            this.groupBox7.Location = new System.Drawing.Point(8, 116);
             this.groupBox7.Name = "groupBox7";
             this.groupBox7.Size = new System.Drawing.Size(200, 100);
-            this.groupBox7.TabIndex = 9;
+            this.groupBox7.TabIndex = 1;
             this.groupBox7.TabStop = false;
             this.groupBox7.Text = "メモパッドのホットキー";
             //
             // comboBoxM
             //
+            this.comboBoxM.AccessibleName = "キー";
             this.comboBoxM.DropDownHeight = 206;
             this.comboBoxM.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.comboBoxM.FormattingEnabled = true;
@@ -493,7 +495,7 @@ namespace Launcher.UI {
             // labelM
             //
             this.labelM.AutoSize = true;
-            this.labelM.Location = new System.Drawing.Point(72, 48);
+            this.labelM.Location = new System.Drawing.Point(72, 44);
             this.labelM.Name = "labelM";
             this.labelM.Size = new System.Drawing.Size(11, 12);
             this.labelM.TabIndex = 4;
@@ -545,7 +547,7 @@ namespace Launcher.UI {
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.CancelButton = this.buttonCancel;
-            this.ClientSize = new System.Drawing.Size(458, 610);
+            this.ClientSize = new System.Drawing.Size(524, 491);
             this.Controls.Add(this.groupBox7);
             this.Controls.Add(this.groupBox6);
             this.Controls.Add(this.groupBox5);

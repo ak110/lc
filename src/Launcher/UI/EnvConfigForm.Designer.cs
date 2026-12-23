@@ -41,7 +41,7 @@ namespace Launcher.UI {
 			this.buttonOk.Location = new System.Drawing.Point(191, 239);
 			this.buttonOk.Name = "buttonOk";
 			this.buttonOk.Size = new System.Drawing.Size(75, 23);
-			this.buttonOk.TabIndex = 0;
+			this.buttonOk.TabIndex = 6;
 			this.buttonOk.Text = "変更";
 			this.buttonOk.UseVisualStyleBackColor = true;
 			this.buttonOk.Click += new System.EventHandler(this.buttonOk_Click);
@@ -53,7 +53,7 @@ namespace Launcher.UI {
 			this.buttonCancel.Location = new System.Drawing.Point(271, 239);
 			this.buttonCancel.Name = "buttonCancel";
 			this.buttonCancel.Size = new System.Drawing.Size(75, 23);
-			this.buttonCancel.TabIndex = 1;
+			this.buttonCancel.TabIndex = 7;
 			this.buttonCancel.Text = "キャンセル";
 			this.buttonCancel.UseVisualStyleBackColor = true;
 			//
@@ -63,7 +63,7 @@ namespace Launcher.UI {
 			this.label1.Location = new System.Drawing.Point(21, 8);
 			this.label1.Name = "label1";
 			this.label1.Size = new System.Drawing.Size(105, 12);
-			this.label1.TabIndex = 2;
+			this.label1.TabIndex = 0;
 			this.label1.Text = "追加できる環境変数";
 			//
 			// listBox1
@@ -75,14 +75,14 @@ namespace Launcher.UI {
 			this.listBox1.Name = "listBox1";
 			this.listBox1.Size = new System.Drawing.Size(120, 192);
 			this.listBox1.Sorted = true;
-			this.listBox1.TabIndex = 3;
+			this.listBox1.TabIndex = 1;
 			//
 			// button1
 			//
 			this.button1.Location = new System.Drawing.Point(144, 72);
 			this.button1.Name = "button1";
 			this.button1.Size = new System.Drawing.Size(75, 23);
-			this.button1.TabIndex = 4;
+			this.button1.TabIndex = 2;
 			this.button1.Text = "追加 =>";
 			this.button1.UseVisualStyleBackColor = true;
 			this.button1.Click += new System.EventHandler(this.button1_Click);
@@ -92,7 +92,7 @@ namespace Launcher.UI {
 			this.button2.Location = new System.Drawing.Point(144, 136);
 			this.button2.Name = "button2";
 			this.button2.Size = new System.Drawing.Size(75, 23);
-			this.button2.TabIndex = 5;
+			this.button2.TabIndex = 3;
 			this.button2.Text = "<= 削除";
 			this.button2.UseVisualStyleBackColor = true;
 			this.button2.Click += new System.EventHandler(this.button2_Click);
@@ -103,7 +103,7 @@ namespace Launcher.UI {
 			this.label2.Location = new System.Drawing.Point(232, 8);
 			this.label2.Name = "label2";
 			this.label2.Size = new System.Drawing.Size(96, 12);
-			this.label2.TabIndex = 6;
+			this.label2.TabIndex = 4;
 			this.label2.Text = "置換する環境変数";
 			//
 			// listBox2
@@ -115,7 +115,7 @@ namespace Launcher.UI {
 			this.listBox2.Name = "listBox2";
 			this.listBox2.Size = new System.Drawing.Size(120, 192);
 			this.listBox2.Sorted = true;
-			this.listBox2.TabIndex = 7;
+			this.listBox2.TabIndex = 5;
 			//
 			// EnvConfigForm
 			//

@@ -10,6 +10,7 @@ public sealed class LaunchOptionsControl : UserControl
 
     public LaunchOptionsControl()
     {
+        AccessibleName = "起動時の表示と優先度";
         AutoScaleMode = AutoScaleMode.None;
         Size = new Size(280, 152);
         var showGroup = new GroupBox { Text = "表示(&S)", Location = Point.Empty, Size = new Size(280, 72) };

@@ -161,7 +161,7 @@ namespace Launcher.UI {
 			this.checkBox1.Location = new System.Drawing.Point(296, 120);
 			this.checkBox1.Name = "checkBox1";
 			this.checkBox1.Size = new System.Drawing.Size(118, 16);
-			this.checkBox1.TabIndex = 14;
+			this.checkBox1.TabIndex = 11;
 			this.checkBox1.Text = "管理者権限で実行";
 			this.checkBox1.UseVisualStyleBackColor = true;
 			//

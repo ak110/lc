@@ -34,8 +34,7 @@ namespace Launcher.UI {
 			//
 			// button4
 			//
-			this.button4.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-			this.button4.Location = new System.Drawing.Point(160, 40);
+			this.button4.Location = new System.Drawing.Point(224, 40);
 			this.button4.Name = "button4";
 			this.button4.Size = new System.Drawing.Size(56, 23);
 			this.button4.TabIndex = 3;
@@ -45,8 +44,7 @@ namespace Launcher.UI {
 			//
 			// button2
 			//
-			this.button2.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-			this.button2.Location = new System.Drawing.Point(160, 8);
+			this.button2.Location = new System.Drawing.Point(224, 8);
 			this.button2.Name = "button2";
 			this.button2.Size = new System.Drawing.Size(56, 23);
 			this.button2.TabIndex = 1;
@@ -58,7 +56,7 @@ namespace Launcher.UI {
 			//
 			this.button3.Location = new System.Drawing.Point(8, 40);
 			this.button3.Name = "button3";
-			this.button3.Size = new System.Drawing.Size(144, 23);
+			this.button3.Size = new System.Drawing.Size(208, 23);
 			this.button3.TabIndex = 2;
 			this.button3.Text = "ｽﾀｰﾄｱｯﾌﾟに登録";
 			this.button3.UseVisualStyleBackColor = true;
@@ -68,7 +66,7 @@ namespace Launcher.UI {
 			//
 			this.button1.Location = new System.Drawing.Point(8, 8);
 			this.button1.Name = "button1";
-			this.button1.Size = new System.Drawing.Size(144, 23);
+			this.button1.Size = new System.Drawing.Size(208, 23);
 			this.button1.TabIndex = 0;
 			this.button1.Text = "共有のｽﾀｰﾄｱｯﾌﾟに登録";
 			this.button1.UseVisualStyleBackColor = true;
@@ -78,7 +76,7 @@ namespace Launcher.UI {
 			//
 			this.button5.Location = new System.Drawing.Point(8, 72);
 			this.button5.Name = "button5";
-			this.button5.Size = new System.Drawing.Size(144, 23);
+			this.button5.Size = new System.Drawing.Size(208, 23);
 			this.button5.TabIndex = 4;
 			this.button5.Text = "送るに登録";
 			this.button5.UseVisualStyleBackColor = true;
@@ -86,8 +84,7 @@ namespace Launcher.UI {
 			//
 			// button6
 			//
-			this.button6.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-			this.button6.Location = new System.Drawing.Point(160, 72);
+			this.button6.Location = new System.Drawing.Point(224, 72);
 			this.button6.Name = "button6";
 			this.button6.Size = new System.Drawing.Size(56, 23);
 			this.button6.TabIndex = 5;
@@ -106,7 +103,7 @@ namespace Launcher.UI {
 			this.Controls.Add(this.button3);
 			this.Controls.Add(this.button1);
 			this.Name = "RegisterStartup";
-			this.Size = new System.Drawing.Size(220, 102);
+			this.Size = new System.Drawing.Size(284, 102);
 			this.Load += new System.EventHandler(this.RegisterStartup_Load);
 			this.ResumeLayout(false);
 

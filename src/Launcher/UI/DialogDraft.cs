@@ -54,6 +54,7 @@ public static class DialogDraft
     static void AddRestoredNotice(Form form, Button cancel, Action reset)
     {
         int margin = form.ClientSize.Width - cancel.Right;
+        var accept = (Button)form.AcceptButton!;
         var button = new Button
         {
             Name = "buttonResetDraft",
@@ -61,7 +62,7 @@ public static class DialogDraft
             Location = new Point(margin, cancel.Top),
             Size = cancel.Size,
             Anchor = AnchorStyles.Bottom | AnchorStyles.Left,
-            TabIndex = cancel.TabIndex + 1,
+            TabIndex = accept.TabIndex,
             UseVisualStyleBackColor = true,
         };
         var label = new Label
@@ -81,6 +82,8 @@ public static class DialogDraft
             form.SelectNextControl(null, true, true, true, false);
             button.Visible = label.Visible = false;
         };
+        accept.TabIndex++;
+        cancel.TabIndex++;
         form.Controls.Add(button);
         form.Controls.Add(label);
     }
