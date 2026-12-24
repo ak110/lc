@@ -260,7 +260,7 @@ namespace Launcher.UI {
 			//
 			this.buttonOk.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
 			this.buttonOk.DialogResult = System.Windows.Forms.DialogResult.OK;
-			this.buttonOk.Location = new System.Drawing.Point(296, 392);
+			this.buttonOk.Location = new System.Drawing.Point(296, 404);
 			this.buttonOk.Name = "buttonOk";
 			this.buttonOk.Size = new System.Drawing.Size(75, 23);
 			this.buttonOk.TabIndex = 8;
@@ -272,11 +272,11 @@ namespace Launcher.UI {
 			//
 			this.buttonCancel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
 			this.buttonCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-			this.buttonCancel.Location = new System.Drawing.Point(376, 392);
+			this.buttonCancel.Location = new System.Drawing.Point(376, 404);
 			this.buttonCancel.Name = "buttonCancel";
 			this.buttonCancel.Size = new System.Drawing.Size(75, 23);
 			this.buttonCancel.TabIndex = 9;
-			this.buttonCancel.Text = "キャンセル";
+			this.buttonCancel.Text = "閉じる";
 			this.buttonCancel.UseVisualStyleBackColor = true;
 			//
 			// SchedulerItemForm

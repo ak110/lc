@@ -54,6 +54,17 @@ public sealed class ErrorReporterTests
     }
 
     [Fact]
+    public void 報告画面_Escは続行と同じ結果で閉じる() => UiAcceptance.Run(() =>
+    {
+        using var form = new ErrorReporterForm(new InvalidOperationException("想定外の失敗"));
+        UiAcceptance.InspectDialog(form, () =>
+        {
+            UiAcceptance.PreProcessShortcut(form.Controls["button1"]!, Keys.Escape);
+            form.DialogResult.Should().Be(DialogResult.Ignore);
+        });
+    });
+
+    [Fact]
     public void 報告画面_続行してよいかと報告先を表示し詳細欄やボタンと重ならない() => UiAcceptance.Run(() =>
     {
         using var form = new ErrorReporterForm(new InvalidOperationException("想定外の失敗")) { Opacity = 0 };

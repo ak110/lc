@@ -106,7 +106,7 @@ public sealed class ConfigFile<T> where T : ConfigStore, new()
         {
             using var mutex = ConfigStore.Lock(fileName);
             var result = Load(baseName);
-            if (result.Status == ConfigLoadStatus.Failed)
+            if (result.Status == ConfigLoadStatus.Failed && (ProtectOriginal || !ConfigFailure.IsXml(result.Error!)))
             {
                 rejected = result;
             }

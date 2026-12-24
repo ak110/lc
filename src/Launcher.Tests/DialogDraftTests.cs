@@ -13,14 +13,46 @@ public sealed class DialogDraftTests
     {
         TitleBarClose,
         Escape,
-        CancelButton,
+        CloseButton,
     }
 
     [Theory]
-    [InlineData(CloseBy.TitleBarClose, true)]
-    [InlineData(CloseBy.Escape, true)]
-    [InlineData(CloseBy.CancelButton, false)]
-    public void コマンドの書きかけは閉じるとEscで残りキャンセルで消える(CloseBy closeBy, bool kept) => UiAcceptance.Run(() =>
+    [InlineData(CloseBy.TitleBarClose)]
+    [InlineData(CloseBy.Escape)]
+    [InlineData(CloseBy.CloseButton)]
+    public void 編集画面はどの閉じ方でも確認せずに閉じて書きかけを残す(CloseBy closeBy) => UiAcceptance.Run(() =>
+    {
+        var item = new SchedulerItem { Id = "a", Name = "元の名前" };
+        (Func<DraftNode, Form> Open, Action<Form> Edit)[] dialogs =
+        [
+            (draft => new ConfigForm(new Config(), new ButtonLauncherData(), draft), form => Find<NumericUpDown>(form, "numericUpDown1")!.Value = 5),
+            (draft => new EnvConfigForm(["LC_TEST_ENV"], draft), form => Find<Button>(form, "button2")!.PerformClick()),
+            (draft => new EditCommandForm(new Command(), "保存", draft), form => Find<TextBox>(form, "textBox1")!.Text = "書きかけ"),
+            (draft => new SchedulerConfigForm(new SchedulerData { Items = [item, new SchedulerItem { Id = "b" }] }, draft),
+                form => Find<Button>(form, "buttonDown")!.PerformClick()),
+            (draft => new SchedulerItemForm(item, "変更", draft), form => Find<TextBox>(form, "textBoxName")!.Text = "書きかけ"),
+            (draft => new ScheduleEditForm(new Schedule(), "変更", draft), form => Find<Button>(form, "buttonTimeAdd")!.PerformClick()),
+            (draft => new SchedulerTaskForm(new SchedulerTask(), "変更", draft), form => Find<TextBox>(form, "textBoxFileName")!.Text = "書きかけ"),
+        ];
+        foreach (var (open, edit) in dialogs)
+        {
+            var draft = new DraftNode();
+            using var form = open(draft);
+            Operate(form, () =>
+            {
+                Find<Button>(form, "buttonCancel")!.Text.Should().Be("閉じる");
+                edit(form);
+                CloseForm(form, closeBy);
+                form.DialogResult.Should().Be(DialogResult.Cancel);
+            });
+            draft.Value.Should().NotBeNull(form.Text);
+            using var reopened = open(draft);
+            Find<Button>(reopened, "buttonResetDraft").Should().NotBeNull(reopened.Text);
+        }
+    });
+
+    [Fact]
+    public void コマンドの書きかけは開き直すと戻り登録すると消える() => UiAcceptance.Run(() =>
     {
         var draft = new DraftNode();
         var command = new Command { Name = "元の名前", FileName = "a.exe" };
@@ -30,7 +62,7 @@ public sealed class DialogDraftTests
             {
                 Find<Button>(form, "buttonResetDraft").Should().BeNull();
                 Find<TextBox>(form, "textBox3")!.Text = "書きかけの引数";
-                CloseForm(form, closeBy);
+                form.Close();
             }).Should().Be(DialogResult.Cancel);
         }
         command.Param.Should().BeEmpty("保存するまで登録は変わらない");
@@ -38,11 +70,11 @@ public sealed class DialogDraftTests
         using var reopened = new EditCommandForm(command, "保存", draft);
         Operate(reopened, () =>
         {
-            Find<TextBox>(reopened, "textBox3")!.Text.Should().Be(kept ? "書きかけの引数" : "");
-            (Find<Button>(reopened, "buttonResetDraft") is not null).Should().Be(kept);
+            Find<TextBox>(reopened, "textBox3")!.Text.Should().Be("書きかけの引数");
+            Find<Button>(reopened, "buttonResetDraft").Should().NotBeNull();
             reopened.AcceptButton!.PerformClick();
         }).Should().Be(DialogResult.OK);
-        command.Param.Should().Be(kept ? "書きかけの引数" : "");
+        command.Param.Should().Be("書きかけの引数");
 
         using var saved = new EditCommandForm(command, "保存", draft);
         Find<Button>(saved, "buttonResetDraft").Should().BeNull("保存した内容は書きかけとして残さない");
@@ -81,7 +113,7 @@ public sealed class DialogDraftTests
         };
         draft.Child("a").Value = new SchedulerItem { Id = "a", Name = "書きかけの名前" };
         var original = new SchedulerData { Items = [new SchedulerItem { Id = "a", Name = "元の名前" }] };
-        using var form = new SchedulerConfigForm(original, draft: draft);
+        using var form = new SchedulerConfigForm(original, draft);
         Operate(form, () =>
         {
             AnswerConfirm(accept, Find<Button>(form, "buttonResetDraft")!.PerformClick);
@@ -97,27 +129,12 @@ public sealed class DialogDraftTests
         });
     });
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void 次に開く機会がない登録は書きかけを閉じる前に確認する(bool accept) => UiAcceptance.Run(() =>
-    {
-        using var form = new EditCommandForm(new Command(), "登録");
-        Operate(form, () =>
-        {
-            Find<TextBox>(form, "textBox1")!.Text = "書きかけ";
-            AnswerConfirm(accept, form.Close);
-            form.DialogResult.Should().Be(accept ? DialogResult.Cancel : DialogResult.None);
-            Find<TextBox>(form, "textBox1")!.Text = "";
-        });
-    });
-
     [Fact]
     public void スケジュールの追加は最上位を閉じても残り開き直して保存できる() => UiAcceptance.Run(() =>
     {
         var draft = new DraftNode();
         var original = new SchedulerData();
-        using (var form = new SchedulerConfigForm(original, draft: draft))
+        using (var form = new SchedulerConfigForm(original, draft))
         {
             Operate(form, () =>
             {
@@ -136,7 +153,7 @@ public sealed class DialogDraftTests
         }
         original.Items.Should().BeEmpty("保存するまで予定は動かない");
 
-        using var reopened = new SchedulerConfigForm(original, draft: draft);
+        using var reopened = new SchedulerConfigForm(original, draft);
         Operate(reopened, () => reopened.AcceptButton!.PerformClick());
         var saved = reopened.Value.Items.Should().ContainSingle().Which;
         saved.Name.Should().Be("朝の予定");
@@ -147,7 +164,7 @@ public sealed class DialogDraftTests
     public void 子の画面の書きかけは親を登録した後も同じ対象にだけ戻る() => UiAcceptance.Run(() =>
     {
         var draft = new DraftNode();
-        using var form = new SchedulerConfigForm(new SchedulerData(), draft: draft);
+        using var form = new SchedulerConfigForm(new SchedulerData(), draft);
         Operate(form, () =>
         {
             var add = Find<Button>(form, "buttonAdd")!;
@@ -184,7 +201,7 @@ public sealed class DialogDraftTests
             {
                 OperateChild<SchedulerTaskForm>(Find<Button>(item, "buttonTaskEdit")!.PerformClick, task =>
                 {
-                    Find<TextBox>(task, "textBoxFileName")!.Text.Should().BeEmpty("親のキャンセルで子の書きかけも捨てる");
+                    Find<TextBox>(task, "textBoxFileName")!.Text.Should().Be("書きかけ.exe", "親を「閉じる」で閉じても子の書きかけは残る");
                     task.Close();
                 });
                 item.Close();
@@ -273,9 +290,9 @@ public sealed class DialogDraftTests
                 form.Close();
                 break;
             case CloseBy.Escape:
-                UiAcceptance.PreProcessShortcut(Find<TextBox>(form, "textBox3")!, Keys.Escape);
+                UiAcceptance.PreProcessShortcut(Find<Button>(form, "buttonCancel")!, Keys.Escape);
                 break;
-            case CloseBy.CancelButton:
+            case CloseBy.CloseButton:
                 Find<Button>(form, "buttonCancel")!.PerformClick();
                 break;
         }

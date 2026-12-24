@@ -154,8 +154,8 @@ public sealed class LauncherAutoHideTests
     [Fact]
     public void 参照ボタンの読み上げ名から参照先の欄が分かる() => UiAcceptance.Run(() =>
     {
-        using var edit = new EditCommandForm(new Command(), "登録");
-        using var task = new SchedulerTaskForm(new SchedulerTask(), "登録");
+        using var edit = new EditCommandForm(new Command(), "登録", new DraftNode());
+        using var task = new SchedulerTaskForm(new SchedulerTask(), "登録", new DraftNode());
 
         BrowseButtonNames(edit).Should().BeEquivalentTo("リンク先の参照", "作業フォルダの参照");
         BrowseButtonNames(task).Should().BeEquivalentTo("ファイル名の参照");

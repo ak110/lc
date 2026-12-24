@@ -437,8 +437,8 @@ public partial class ApplicationHostForm : Form
 
     private void スケジューラー設定SToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        using var form = new SchedulerConfigForm(schedulerData, schedulerShowBalloonTip, schedulerShowMessageBox,
-            Drafts.Child("スケジューラー設定"));
+        using var form = new SchedulerConfigForm(schedulerData, Drafts.Child("スケジューラー設定"),
+            schedulerShowBalloonTip, schedulerShowMessageBox);
         if (form.ShowDialogOver(GetVisibleOwner()) == DialogResult.OK)
         {
             schedulerData.Items = form.Value.Items;

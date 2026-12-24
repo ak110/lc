@@ -6,7 +6,7 @@ public partial class SchedulerTaskForm : Form
 {
     SchedulerTask v;
 
-    public SchedulerTaskForm(SchedulerTask task, string acceptText, DraftNode? draft = null)
+    public SchedulerTaskForm(SchedulerTask task, string acceptText, DraftNode draft)
     {
         InitializeComponent();
         buttonOk.Text = acceptText;

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Launcher.Core;
 using Launcher.Infrastructure;
 using Launcher.UI;
@@ -70,32 +71,7 @@ static class Program
             }
             else if (File.Exists(args[i]) || Directory.Exists(args[i]))
             {
-                Command command = CommandFactory.FromFile(args[i]);
-                new ReplaceEnvList(Config.Load().Value.ReplaceEnv).Replace(command);
-                using var form = new EditCommandForm(command, "登録");
-                if (form.ShowDialog() == DialogResult.OK)
-                {
-                    bool saved = CommandList.AddAndSave(command,
-                        failure => MessageBox.Show(failure.Message, AppVersion.Title,
-                            MessageBoxButtons.OK, MessageBoxIcon.Warning),
-                        result => MessageBox.Show(
-                            $"コマンド一覧({result.Kind})を読み込めないため、コマンドを追加しませんでした。\r\n原因: {result.Error?.Message}\r\n\r\n"
-                                + "らんちゃを起動すると、読込失敗の通知からバックアップを使って復元できます。",
-                            AppVersion.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning));
-                    if (!saved)
-                    {
-                        exit = true;
-                        continue;
-                    }
-
-                    ResidentMessages.TryPostMessageToResident(
-                        ResidentMessages.WM_APPMSG, ResidentMessages.WM_APPMSG_WPARAM, ResidentMessages.WM_APPMSG_RELOAD,
-                        "コマンド登録",
-                        "リロードメッセージを送信しました。",
-                        "リロードメッセージの送信に失敗しました。",
-                        "コマンドは保存済みです。常駐中のらんちゃへ反映するには、らんちゃ.exe /restart を実行して再起動してください。"
-                            + "らんちゃが起動していない場合は、次の起動時に反映されます。");
-                }
+                Register(args[i]);
                 exit = true;
             }
             else
@@ -114,4 +90,67 @@ static class Program
         using var applicationHostForm = new ApplicationHostForm();
         Application.Run(applicationHostForm);
     }
+
+    static void Register(string argument)
+    {
+        Command command = CommandFactory.FromFile(argument);
+        new ReplaceEnvList(Config.Load().Value.ReplaceEnv).Replace(command);
+        string file = Path.GetFullPath(argument);
+        var kept = SendToDrafts.Find(file);
+        var draft = new DraftNode { Value = kept };
+        string? failureMessage = null;
+        using var form = new EditCommandForm(command, "登録", draft);
+        form.FormClosing += (_, e) =>
+        {
+            bool canAsk = e.CloseReason is not (CloseReason.WindowsShutDown or CloseReason.TaskManagerClosing);
+            if (form.DialogResult == DialogResult.OK)
+            {
+                if (AddCommand()) return;
+                e.Cancel = true;
+                // 案内を閉じる前にプロセスが終わっても入力が残るよう、先に書きかけを残す。 pyfltr: allow-comment
+                if (SendToDrafts.Keep(file, command)) kept = command.Clone();
+                MessageBox.Show(form, failureMessage, AppVersion.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            // 変えていない書きかけは書き直さず、同じファイルを開いた別の画面が残した内容を守る。 pyfltr: allow-comment
+            else if (!SameContent(draft.Value, kept))
+            {
+                if (draft.Value is not Command edited)
+                {
+                    if (!SendToDrafts.Discard(file) && canAsk) NotifyDiscardFailure(form, "");
+                }
+                else if (!SendToDrafts.Keep(file, edited) && canAsk)
+                {
+                    e.Cancel = !ConfirmDialog.Show(form,
+                        "らんちゃのフォルダーへ書き込めないため、書きかけを残せません。\r\n閉じると、入力した内容は失われます。",
+                        "確認", "閉じる", MessageBoxIcon.Warning, defaultCancel: true);
+                }
+            }
+        };
+        if (form.ShowDialog() != DialogResult.OK) return;
+
+        ResidentMessages.TryPostMessageToResident(
+            ResidentMessages.WM_APPMSG, ResidentMessages.WM_APPMSG_WPARAM, ResidentMessages.WM_APPMSG_RELOAD,
+            "コマンド登録",
+            "リロードメッセージを送信しました。",
+            "リロードメッセージの送信に失敗しました。",
+            "コマンドは保存済みです。常駐中のらんちゃへ反映するには、らんちゃ.exe /restart を実行して再起動してください。"
+                + "らんちゃが起動していない場合は、次の起動時に反映されます。");
+        // 常駐側が登録前の一覧で上書きする時間を延ばさないよう、再読込を先に知らせる。 pyfltr: allow-comment
+        if (!SendToDrafts.Discard(file)) NotifyDiscardFailure(null, "コマンドは登録しました。\r\n");
+
+        // 同じ失敗は初回だけ通知されるため、2回目以降は前回の文を使う。 pyfltr: allow-comment
+        bool AddCommand() => CommandList.AddAndSave(command,
+            failure => failureMessage = failure.Message,
+            result => failureMessage =
+                $"コマンド一覧({result.Kind})を読み込めないため、コマンドを追加しませんでした。\r\n原因: {result.Error?.Message}\r\n\r\n"
+                    + "らんちゃを起動すると、読込失敗の通知からバックアップを使って復元できます。");
+    }
+
+    static bool SameContent(object? left, object? right) =>
+        JsonSerializer.Serialize(left) == JsonSerializer.Serialize(right);
+
+    static void NotifyDiscardFailure(IWin32Window? owner, string result) => MessageBox.Show(owner,
+        result + "前の書きかけは消せませんでした。\r\n"
+            + "次に同じファイルを「送る」で開いた時に「前回の書きかけ」と出たら、「元に戻す」を押してください。",
+        AppVersion.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
 }

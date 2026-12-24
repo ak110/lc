@@ -102,6 +102,7 @@ namespace Launcher.UI {
 			//
 			this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
 			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+			this.CancelButton = this.button5;
 			this.ClientSize = new System.Drawing.Size(379, 286);
 			this.Controls.Add(this.button5);
 			this.Controls.Add(this.button4);

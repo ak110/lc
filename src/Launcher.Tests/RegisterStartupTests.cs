@@ -37,7 +37,7 @@ public sealed class RegisterStartupTests : IDisposable
         string sendTo = root.CreateSubdirectory("SendTo").FullName;
         // 存在しないフォルダーは、書き込めない共有のスタートアップと同じ扱いになる。 pyfltr: allow-comment
         if (commonWritable) Directory.CreateDirectory(common);
-        using var form = new ConfigForm(new Config(), new ButtonLauncherData());
+        using var form = new ConfigForm(new Config(), new ButtonLauncherData(), new DraftNode());
         var shortcuts = (RegisterStartup)form.Controls.Find("registerStartup1", true).Single();
         shortcuts.Folders = new ShortcutFolders(() => common, () => user, () => sendTo);
         foreach (string name in registered.Split(',', StringSplitOptions.RemoveEmptyEntries))

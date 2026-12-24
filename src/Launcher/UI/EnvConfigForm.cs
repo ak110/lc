@@ -11,7 +11,7 @@ public partial class EnvConfigForm : Form
         get { return replaceEnv; }
     }
 
-    public EnvConfigForm(List<string> replaceEnv, DraftNode? draft = null)
+    public EnvConfigForm(List<string> replaceEnv, DraftNode draft)
     {
         InitializeComponent();
 

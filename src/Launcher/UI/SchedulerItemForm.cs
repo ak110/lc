@@ -8,16 +8,16 @@ public partial class SchedulerItemForm : Form
     const string NewTask = "新規のタスク";
 
     SchedulerItem v;
-    readonly DraftNode? draft;
+    readonly DraftNode draft;
     readonly Action<string, string>? showBalloonTip;
     readonly Action<string, string>? showMessageBox;
 
     public SchedulerItemForm(
         SchedulerItem item,
         string acceptText,
+        DraftNode draft,
         Action<string, string>? showBalloonTip = null,
-        Action<string, string>? showMessageBox = null,
-        DraftNode? draft = null)
+        Action<string, string>? showMessageBox = null)
     {
         InitializeComponent();
         buttonOk.Text = acceptText;
@@ -59,7 +59,7 @@ public partial class SchedulerItemForm : Form
     private void buttonScheduleAdd_Click(object? sender, EventArgs e)
     {
         var schedule = new Schedule();
-        using var form = new ScheduleEditForm(schedule, "登録", draft?.Child(NewSchedule));
+        using var form = new ScheduleEditForm(schedule, "登録", draft.Child(NewSchedule));
         if (form.ShowDialogOver(this) == DialogResult.OK)
         {
             FormsHelper.Insert(listBoxSchedules, schedule);
@@ -99,7 +99,7 @@ public partial class SchedulerItemForm : Form
     {
         if (listBoxSchedules.SelectedItem is Schedule selected)
         {
-            using var form = new ScheduleEditForm(selected, "変更", draft?.Child(selected.EditKey));
+            using var form = new ScheduleEditForm(selected, "変更", draft.Child(selected.EditKey));
             if (form.ShowDialogOver(this) == DialogResult.OK)
             {
                 int index = listBoxSchedules.SelectedIndex;
@@ -111,7 +111,7 @@ public partial class SchedulerItemForm : Form
     private void buttonTaskAdd_Click(object? sender, EventArgs e)
     {
         var task = new SchedulerTask();
-        using var form = new SchedulerTaskForm(task, "登録", draft?.Child(NewTask));
+        using var form = new SchedulerTaskForm(task, "登録", draft.Child(NewTask));
         if (form.ShowDialogOver(this) == DialogResult.OK)
         {
             FormsHelper.Insert(listBoxTasks, task);
@@ -172,7 +172,7 @@ public partial class SchedulerItemForm : Form
     {
         if (listBoxTasks.SelectedItem is SchedulerTask selected)
         {
-            using var form = new SchedulerTaskForm(selected, "変更", draft?.Child(selected.EditKey));
+            using var form = new SchedulerTaskForm(selected, "変更", draft.Child(selected.EditKey));
             if (form.ShowDialogOver(this) == DialogResult.OK)
             {
                 int index = listBoxTasks.SelectedIndex;

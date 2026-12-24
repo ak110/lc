@@ -660,7 +660,7 @@ namespace Launcher.UI {
 			this.buttonCancel.Name = "buttonCancel";
 			this.buttonCancel.Size = new System.Drawing.Size(75, 23);
 			this.buttonCancel.TabIndex = 4;
-			this.buttonCancel.Text = "キャンセル";
+			this.buttonCancel.Text = "閉じる";
 			this.buttonCancel.UseVisualStyleBackColor = true;
 			//
 			// ScheduleEditForm

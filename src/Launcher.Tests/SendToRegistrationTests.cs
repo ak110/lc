@@ -2,44 +2,164 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using FluentAssertions;
+using Launcher.Infrastructure;
 using Xunit;
 
 namespace Launcher.Tests;
 
 [Collection("UI受入")]
-public sealed class SendToRegistrationTests
+public sealed class SendToRegistrationTests : IDisposable
 {
-    [Fact]
-    public void 送るから開いた登録は入力を変えて閉じると確認し取り消すと入力が残る()
+    static readonly string Executable = Path.Combine(AppContext.BaseDirectory, "らんちゃ.exe");
+    static readonly string BaseName = Path.ChangeExtension(Executable, null);
+
+    public enum CloseBy
     {
-        string executable = Path.Combine(AppContext.BaseDirectory, "らんちゃ.exe");
-        using var process = Process.Start(new ProcessStartInfo(executable, $"\"{executable}\"") { UseShellExecute = false })!;
+        TitleBarClose,
+        Escape,
+        CloseButton,
+    }
+
+    public SendToRegistrationTests() => DeleteSavedFiles();
+
+    public void Dispose() => DeleteSavedFiles();
+
+    static void DeleteSavedFiles()
+    {
+        foreach (string extension in new[] { ".drafts.dat", ".cmd.cfg", ".cmd.cfg.bak" }) File.Delete(BaseName + extension);
+    }
+
+    [Theory]
+    [InlineData(CloseBy.TitleBarClose)]
+    [InlineData(CloseBy.Escape)]
+    [InlineData(CloseBy.CloseButton)]
+    public void 送るから開いた登録はどの閉じ方でも確認せずに終わり開き直すと続きから登録できる(CloseBy closeBy)
+    {
+        Register(form =>
+        {
+            GetInput(form).Text.Should().NotBe("書きかけの入力");
+            SendMessage(GetInput(form).Window, WM_SETTEXT, 0, "書きかけの入力");
+            switch (closeBy)
+            {
+                case CloseBy.TitleBarClose:
+                    PostMessage(form, WM_SYSCOMMAND, SC_CLOSE, 0).Should().BeTrue();
+                    break;
+                case CloseBy.Escape:
+                    PostMessage(GetInput(form).Window, WM_KEYDOWN, VK_ESCAPE, 0).Should().BeTrue();
+                    break;
+                case CloseBy.CloseButton:
+                    Click(form, "閉じる");
+                    break;
+            }
+        });
+        File.Exists(BaseName + ".cmd.cfg").Should().BeFalse("閉じただけでは登録しない");
+
+        Register(form =>
+        {
+            GetInput(form).Text.Should().Be("書きかけの入力");
+            Click(form, "登録");
+        });
+        File.ReadAllText(BaseName + ".cmd.cfg").Should().Contain("書きかけの入力");
+
+        Register(form =>
+        {
+            GetInput(form).Text.Should().NotBe("書きかけの入力", "登録した内容は書きかけとして残さない");
+            Click(form, "閉じる");
+        });
+    }
+
+    [Fact]
+    public void 同じ書きかけを開いた別の画面を変えずに閉じても新しい書きかけを上書きしない()
+    {
+        Register(form => Edit(form, "最初の入力"));
+        Register(unchanged =>
+        {
+            Register(form => Edit(form, "新しい入力"));
+            Click(unchanged, "閉じる");
+        });
+        Register(form =>
+        {
+            GetInput(form).Text.Should().Be("新しい入力");
+            Click(form, "閉じる");
+        });
+    }
+
+    [Fact]
+    public void 登録に失敗した入力は案内を閉じる前に終わっても残る()
+    {
+        File.WriteAllText(BaseName + ".cmd.cfg", "<CommandList>");
+        Run((process, form) =>
+        {
+            SendMessage(GetInput(form).Window, WM_SETTEXT, 0, "書きかけの入力");
+            Click(form, "登録");
+            WaitFor(process, AppVersion.Title);
+            process.Kill();
+            process.WaitForExit();
+        });
+        Register(form =>
+        {
+            GetInput(form).Text.Should().Be("書きかけの入力");
+            Click(form, "閉じる");
+        });
+    }
+
+    [Fact]
+    public void 登録も書きかけの保存も失敗した時は入力を残した画面へ戻り直した後に登録できる()
+    {
+        string drafts = BaseName + ".drafts.dat.tmp";
+        Directory.CreateDirectory(drafts);
+        File.WriteAllText(BaseName + ".cmd.cfg", "<CommandList>");
         try
         {
-            nint form = WaitFor(process, "らんちゃ : コマンドの編集");
-            nint input = 0;
-            EnumChildWindows(form, (window, _) =>
+            Run((process, form) =>
             {
-                if (!GetText(GetClassName, window).Contains("EDIT", StringComparison.OrdinalIgnoreCase)) return true;
-                input = window;
-                return false;
-            }, 0);
-            input.Should().NotBe(0, "入力欄がある");
-            SendMessage(input, WM_SETTEXT, 0, "書きかけの入力");
+                SendMessage(GetInput(form).Window, WM_SETTEXT, 0, "書きかけの入力");
+                for (int i = 0; i < 2; i++)
+                {
+                    Click(form, "登録");
+                    Dismiss(WaitFor(process, AppVersion.Title), WM_CLOSE);
+                }
+                Click(form, "閉じる");
+                Dismiss(WaitFor(process, "確認"), TDM_CLICK_BUTTON, IDCANCEL);
+                GetInput(form).Text.Should().Be("書きかけの入力");
 
-            PostMessage(form, WM_SYSCOMMAND, SC_CLOSE, 0).Should().BeTrue();
-            nint confirm = WaitFor(process, "確認");
-            PostMessage(confirm, TDM_CLICK_BUTTON, IDCANCEL, 0).Should().BeTrue();
-            SpinWait.SpinUntil(() => !IsWindow(confirm), Timeout).Should().BeTrue();
-            process.HasExited.Should().BeFalse();
-            var text = new StringBuilder(256);
-            _ = SendMessage(input, WM_GETTEXT, text.Capacity, text);
-            text.ToString().Should().Be("書きかけの入力");
+                File.Delete(BaseName + ".cmd.cfg");
+                Click(form, "登録");
+                process.WaitForExit(Timeout).Should().BeTrue();
+            });
+        }
+        finally
+        {
+            Directory.Delete(drafts);
+        }
+        File.ReadAllText(BaseName + ".cmd.cfg").Should().Contain("書きかけの入力");
+    }
 
-            PostMessage(form, WM_SYSCOMMAND, SC_CLOSE, 0).Should().BeTrue();
-            PostMessage(WaitFor(process, "確認"), TDM_CLICK_BUTTON, FirstCustomButton, 0).Should().BeTrue();
-            process.WaitForExit(Timeout).Should().BeTrue("確認で閉じると終わる");
-            process.ExitCode.Should().Be(0);
+    static void Dismiss(nint window, int message, nint wParam = 0)
+    {
+        PostMessage(window, message, wParam, 0).Should().BeTrue();
+        SpinWait.SpinUntil(() => !IsWindow(window), Timeout).Should().BeTrue("案内が閉じる");
+    }
+
+    static void Edit(nint form, string text)
+    {
+        SendMessage(GetInput(form).Window, WM_SETTEXT, 0, text);
+        Click(form, "閉じる");
+    }
+
+    static void Register(Action<nint> operate) => Run((process, form) =>
+    {
+        operate(form);
+        process.WaitForExit(Timeout).Should().BeTrue("確認を出さずに終わる");
+        process.ExitCode.Should().Be(0);
+    });
+
+    static void Run(Action<Process, nint> operate)
+    {
+        using var process = Process.Start(new ProcessStartInfo(Executable, $"\"{Executable}\"") { UseShellExecute = false })!;
+        try
+        {
+            operate(process, WaitFor(process, "らんちゃ : コマンドの編集"));
         }
         finally
         {
@@ -49,6 +169,30 @@ public sealed class SendToRegistrationTests
                 process.WaitForExit();
             }
         }
+    }
+
+    static (nint Window, string Text) GetInput(nint form)
+    {
+        nint input = FindChild(form, window => GetText(GetClassName, window).Contains("EDIT", StringComparison.OrdinalIgnoreCase));
+        var text = new StringBuilder(256);
+        _ = SendMessage(input, WM_GETTEXT, text.Capacity, text);
+        return (input, text.ToString());
+    }
+
+    static void Click(nint form, string text) =>
+        PostMessage(FindChild(form, window => GetText(GetWindowText, window) == text), BM_CLICK, 0, 0).Should().BeTrue();
+
+    static nint FindChild(nint form, Func<nint, bool> matches)
+    {
+        nint found = 0;
+        EnumChildWindows(form, (window, _) =>
+        {
+            if (!matches(window)) return true;
+            found = window;
+            return false;
+        }, 0);
+        found.Should().NotBe(0, "操作する部品がある");
+        return found;
     }
 
     static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
@@ -86,9 +230,12 @@ public sealed class SendToRegistrationTests
     const int WM_GETTEXT = 0x000D;
     const int WM_SYSCOMMAND = 0x0112;
     const int SC_CLOSE = 0xF060;
+    const int WM_KEYDOWN = 0x0100;
+    const int VK_ESCAPE = 0x1B;
+    const int BM_CLICK = 0x00F5;
+    const int WM_CLOSE = 0x0010;
     const int TDM_CLICK_BUTTON = 0x0400 + 102;
     const int IDCANCEL = 2;
-    const int FirstCustomButton = 100;
 
     delegate bool EnumWindowsCallback(nint window, nint parameter);
 

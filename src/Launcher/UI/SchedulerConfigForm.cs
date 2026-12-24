@@ -7,7 +7,7 @@ public partial class SchedulerConfigForm : Form
     const string NewItem = "新規のアイテム";
 
     SchedulerData data;
-    readonly DraftNode? draft;
+    readonly DraftNode draft;
     readonly Action<string, string>? showBalloonTip;
     readonly Action<string, string>? showMessageBox;
 
@@ -15,9 +15,9 @@ public partial class SchedulerConfigForm : Form
 
     public SchedulerConfigForm(
         SchedulerData original,
+        DraftNode draft,
         Action<string, string>? showBalloonTip = null,
-        Action<string, string>? showMessageBox = null,
-        DraftNode? draft = null)
+        Action<string, string>? showMessageBox = null)
     {
         InitializeComponent();
         this.showBalloonTip = showBalloonTip;
@@ -38,10 +38,10 @@ public partial class SchedulerConfigForm : Form
     private void buttonAdd_Click(object? sender, EventArgs e)
     {
         var item = new SchedulerItem { Id = SchedulerItem.NewId(), Name = "新規アイテム" };
-        using var form = new SchedulerItemForm(item, "登録", showBalloonTip, showMessageBox, draft?.Child(NewItem));
+        using var form = new SchedulerItemForm(item, "登録", draft.Child(NewItem), showBalloonTip, showMessageBox);
         if (form.ShowDialogOver(this) == DialogResult.OK)
         {
-            draft?.Move(NewItem, item.Id);
+            draft.Move(NewItem, item.Id);
             FormsHelper.Insert(listBoxItems, item);
         }
     }
@@ -89,8 +89,8 @@ public partial class SchedulerConfigForm : Form
     {
         if (listBoxItems.SelectedItem is SchedulerItem selected)
         {
-            using var form = new SchedulerItemForm(selected, "変更", showBalloonTip, showMessageBox,
-                draft?.Child(selected.Id));
+            using var form = new SchedulerItemForm(selected, "変更", draft.Child(selected.Id),
+                showBalloonTip, showMessageBox);
             if (form.ShowDialogOver(this) == DialogResult.OK)
             {
                 int index = listBoxItems.SelectedIndex;

@@ -7,7 +7,7 @@ public partial class ConfigForm : Form
 {
     Config config;
     List<string> replaceEnv = [];
-    readonly DraftNode? draft;
+    readonly DraftNode draft;
 
     public Config Config
     {
@@ -17,7 +17,7 @@ public partial class ConfigForm : Form
     public int ButtonColumns { get; private set; }
     public int ButtonRows { get; private set; }
 
-    public ConfigForm(Config v, ButtonLauncherData btnData, DraftNode? draft = null)
+    public ConfigForm(Config v, ButtonLauncherData btnData, DraftNode draft)
     {
         InitializeComponent();
 
@@ -107,7 +107,7 @@ public partial class ConfigForm : Form
 
     private void button1_Click(object? sender, EventArgs e)
     {
-        using var form = new EnvConfigForm(replaceEnv, draft?.Child("置換環境変数"));
+        using var form = new EnvConfigForm(replaceEnv, draft.Child("置換環境変数"));
         if (form.ShowDialogOver(this) == DialogResult.OK)
         {
             replaceEnv = form.ReplaceEnv;

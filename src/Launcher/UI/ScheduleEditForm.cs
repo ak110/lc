@@ -6,7 +6,7 @@ public partial class ScheduleEditForm : Form
 {
     Schedule v;
 
-    public ScheduleEditForm(Schedule schedule, string acceptText, DraftNode? draft = null)
+    public ScheduleEditForm(Schedule schedule, string acceptText, DraftNode draft)
     {
         InitializeComponent();
         buttonOk.Text = acceptText;

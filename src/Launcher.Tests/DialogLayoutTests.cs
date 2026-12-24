@@ -10,12 +10,12 @@ public sealed class DialogLayoutTests
 {
     const int TaskbarHeight = 48;
     static readonly Size SmallScreen = new(1024, 768 - TaskbarHeight);
-    static readonly string[] AcceptAndCancel = ["buttonOk", "buttonCancel"];
+    static readonly string[] AcceptAndClose = ["buttonOk", "buttonCancel"];
 
     [Fact]
     public void 設定画面は小さい画面に収まり全項目と登録ボタンの文字が欠けない() => UiAcceptance.Run(() =>
     {
-        using var form = new ConfigForm(new Config(), new ButtonLauncherData());
+        using var form = new ConfigForm(new Config(), new ButtonLauncherData(), new DraftNode());
         UiAcceptance.InspectDialog(form, () =>
         {
             float scale = form.DeviceDpi / 96f;
@@ -42,7 +42,7 @@ public sealed class DialogLayoutTests
     [InlineData("置換環境変数の設定", true)]
     [InlineData("コマンドの編集", false)]
     [InlineData("コマンドの編集", true)]
-    public void Tabキーは他の項目を通った後に確定と取り消しへ移る(string name, bool restored) => UiAcceptance.Run(() =>
+    public void Tabキーは他の項目を通った後に確定と閉じるへ移る(string name, bool restored) => UiAcceptance.Run(() =>
     {
         var draft = new DraftNode();
         if (restored)
@@ -53,7 +53,7 @@ public sealed class DialogLayoutTests
         using var form = Open(name, draft);
         UiAcceptance.InspectDialog(form, () =>
         {
-            string[] expectedLast = restored ? ["buttonResetDraft", .. AcceptAndCancel] : AcceptAndCancel;
+            string[] expectedLast = restored ? ["buttonResetDraft", .. AcceptAndClose] : AcceptAndClose;
             var stops = new List<string>();
             for (var control = form.GetNextControl(null, true); control is not null; control = form.GetNextControl(control, true))
             {
@@ -90,8 +90,8 @@ public sealed class DialogLayoutTests
     [Fact]
     public void 起動方法の群は置いた画面によらず同じ内容の名前で読み上げられる() => UiAcceptance.Run(() =>
     {
-        using var command = new EditCommandForm(new Command(), "保存");
-        using var task = new SchedulerTaskForm(new SchedulerTask { Type = SchedulerTaskType.Execute }, "変更");
+        using var command = new EditCommandForm(new Command(), "保存", new DraftNode());
+        using var task = new SchedulerTaskForm(new SchedulerTask { Type = SchedulerTaskType.Execute }, "変更", new DraftNode());
         foreach (Form form in new Form[] { command, task })
         {
             UiAcceptance.InspectDialog(form, () =>
@@ -105,7 +105,7 @@ public sealed class DialogLayoutTests
     [Fact]
     public void 設定画面のボタンは表示の文字を含む互いに異なる名前で読み上げられる() => UiAcceptance.Run(() =>
     {
-        using var form = new ConfigForm(new Config(), new ButtonLauncherData());
+        using var form = new ConfigForm(new Config(), new ButtonLauncherData(), new DraftNode());
         UiAcceptance.InspectDialog(form, () =>
         {
             var buttons = Descendants(form).OfType<Button>().ToList();

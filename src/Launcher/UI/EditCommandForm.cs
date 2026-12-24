@@ -7,13 +7,13 @@ public partial class EditCommandForm : Form
 {
     Command v;
 
-    public EditCommandForm(Command vv, string acceptText, DraftNode? draft = null)
+    public EditCommandForm(Command vv, string acceptText, DraftNode draft)
     {
         InitializeComponent();
         buttonOk.Text = acceptText;
 
         v = vv;
-        DialogDraft.Attach(this, draft, buttonCancel, v, ShowValue, () =>
+        DialogDraft.Attach(this, draft, buttonCancel, v.Clone(), ShowValue, () =>
         {
             var value = new Command();
             WriteTo(value);

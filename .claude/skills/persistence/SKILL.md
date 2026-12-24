@@ -13,7 +13,7 @@ description: >
 
 設定を頻繁な書き換えから守るため、設定は`*.cfg`、頻繁に更新するランタイムデータは`*.dat`に分ける。
 保存先の指定がなければアプリケーションと同じディレクトリとし、`ApplicationHostForm`の`baseName`を読込・保存・再読込・終了保存で共用する。
-6種類とも`ConfigFile<T>`で読み書きし、基底クラス`ConfigStore`がXML変換と原子的な置換を担う。
+どの種類も`ConfigFile<T>`で読み書きし、基底クラス`ConfigStore`がXML変換と原子的な置換を担う。
 置換時は一時ファイルへ書き込んでから`File.Move`で置き換える。
 保存先や型を変更するときは`.claude/skills/persistence/references/settings.md`「設定ファイル一覧」で対応を確認する。
 
@@ -35,12 +35,14 @@ description: >
 - 復元（`ConfigFile<T>.RestoreFromBackup`）は`.bak`を読めることを確かめ、本体を`.broken-<日時>`へ移してから置換し、保存を再開する
 - 旧形式（`キー = 値`の行）として受理するのは、XMLとして読めずXMLの開始で始まらない内容に限る。
   破損したXMLを空の旧形式として上書きしないよう、XMLの開始で始まる読込不能な内容は失敗とする
-- `らんちゃ.dat`はランタイムデータの保存を続けるため、共通の窓口を使うが、`ProtectOriginal`を無効にして保存停止とバックアップの対象から外す
+- `らんちゃ.dat`と`らんちゃ.drafts.dat`は保存を続けるため、共通の窓口を使うが、`ProtectOriginal`を無効にして保存停止とバックアップの対象から外す。
+  `らんちゃ.drafts.dat`は、XMLとして壊れていれば作り直し、一時的に読めなければほかの書きかけを消さないよう、その回の保存を失敗とする
 
 ## 保存結果と連動する操作
 
 未保存の内容を反映しないよう、「送る」からの登録は`CommandList.AddAndSave`が読込から保存までを排他し、成功した場合だけProgramがRELOADを送る。
-保存に失敗したらRELOADを見送る。
+保存に失敗したらRELOADを見送り、画面を閉じずに入力を保つ。
+「送る」の登録画面は別のプロセスで動くため、書きかけは`SendToDrafts`が読込から保存までを排他してファイルへ残す。
 `SchedulerRunCoordinator.EnsureIds`は保存の失敗後に予定実行を止め、保存の再試行に成功してから再開する。
 通常終了と更新の強制終了は`ApplicationHostForm.PrepareShutdown`を呼ぶ。
 タイマー停止とフック解除の後、メモと設定の遅延保存を確定し、datの`WindowHandle`を消去する。

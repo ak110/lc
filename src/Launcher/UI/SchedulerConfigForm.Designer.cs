@@ -66,7 +66,7 @@ namespace Launcher.UI {
 			//
 			// buttonUp
 			//
-			this.buttonUp.Location = new System.Drawing.Point(336, 96);
+			this.buttonUp.Location = new System.Drawing.Point(336, 92);
 			this.buttonUp.Name = "buttonUp";
 			this.buttonUp.Size = new System.Drawing.Size(30, 23);
 			this.buttonUp.TabIndex = 4;
@@ -76,7 +76,7 @@ namespace Launcher.UI {
 			//
 			// buttonDown
 			//
-			this.buttonDown.Location = new System.Drawing.Point(370, 96);
+			this.buttonDown.Location = new System.Drawing.Point(370, 92);
 			this.buttonDown.Name = "buttonDown";
 			this.buttonDown.Size = new System.Drawing.Size(30, 23);
 			this.buttonDown.TabIndex = 5;
@@ -86,7 +86,7 @@ namespace Launcher.UI {
 			//
 			// buttonDelete
 			//
-			this.buttonDelete.Location = new System.Drawing.Point(336, 124);
+			this.buttonDelete.Location = new System.Drawing.Point(336, 120);
 			this.buttonDelete.Name = "buttonDelete";
 			this.buttonDelete.Size = new System.Drawing.Size(64, 23);
 			this.buttonDelete.TabIndex = 6;
@@ -114,7 +114,7 @@ namespace Launcher.UI {
 			this.buttonCancel.Name = "buttonCancel";
 			this.buttonCancel.Size = new System.Drawing.Size(75, 23);
 			this.buttonCancel.TabIndex = 8;
-			this.buttonCancel.Text = "キャンセル";
+			this.buttonCancel.Text = "閉じる";
 			this.buttonCancel.UseVisualStyleBackColor = true;
 			//
 			// SchedulerConfigForm

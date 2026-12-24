@@ -74,7 +74,7 @@ public sealed class LauncherDialogTests
         KeyTable.Modifiers[] modifiers = [KeyTable.Modifiers.Ctrl, KeyTable.Modifiers.Alt, KeyTable.Modifiers.Shift, KeyTable.Modifiers.Win];
         for (int bits = 0; bits < 16; bits++)
         {
-            using var form = new ConfigForm(new Config(), new ButtonLauncherData());
+            using var form = new ConfigForm(new Config(), new ButtonLauncherData(), new DraftNode());
             KeyTable.Modifiers expected = 0;
             UiAcceptance.InspectDialog(form, () =>
             {
