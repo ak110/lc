@@ -41,6 +41,8 @@ public sealed class SingleInstance : IDisposable
     public void Dispose()
     {
         GC.SuppressFinalize(this);
+        // 閉じるだけでは、ほかのプロセスが同じmutexを開いている間、所有したままになり、再起動で起動した側が二重起動と判定する。 pyfltr: allow-comment
+        if (firstRun) mutex?.ReleaseMutex();
         mutex?.Close();
     }
 
