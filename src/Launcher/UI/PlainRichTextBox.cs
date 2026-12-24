@@ -33,7 +33,23 @@ public sealed class PlainRichTextBox : RichTextBox
         var window = new WindowHelper(Handle);
         window.SendMessage(WM.EM_SETUNDOLIMIT, (IntPtr)UndoLimit, IntPtr.Zero);
         DisableAutomaticFontBinding(window);
+        SetSpokenName(window);
         ApplyPadding();
+    }
+
+    // RichEditは読み上げソフトへ自分で名前を答え、AccessibleNameを使わないため、同じ名前をRichEditへ渡す。 pyfltr: allow-comment
+    void SetSpokenName(WindowHelper window)
+    {
+        if (AccessibleName is null) return;
+        nint name = Marshal.StringToHGlobalUni(AccessibleName);
+        try
+        {
+            window.SendMessage(EM_SETUIANAME, IntPtr.Zero, name);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(name);
+        }
     }
 
     /// <summary>
@@ -202,6 +218,7 @@ public sealed class PlainRichTextBox : RichTextBox
     #region RichEditメッセージ
 
     const int EM_SETRECT = 0x00B3;
+    const int EM_SETUIANAME = 0x0400 + 320;
 
     // 言語オプションのビット定義 (Windows SDK 10.0.19041.0 の richedit.h)
     const int IMF_AUTOFONT = 0x0002;

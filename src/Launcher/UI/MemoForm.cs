@@ -453,7 +453,7 @@ public partial class MemoForm : Form
 #pragma warning disable CA2000
         var page = new TabPage(tab.Name) { Tag = tab };
 #pragma warning restore CA2000
-        var textBox = new PlainRichTextBox { Text = tab.Text };
+        var textBox = new PlainRichTextBox { AccessibleName = "メモの本文", Text = tab.Text };
         if (memoFont is not null)
         {
             textBox.ApplyFont(memoFont);

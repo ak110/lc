@@ -1,7 +1,9 @@
 using System.Runtime.InteropServices;
+using System.Windows.Automation;
 using FluentAssertions;
 using Launcher.Core;
 using Launcher.UI;
+using Launcher.Updater;
 using Xunit;
 
 namespace Launcher.Tests;
@@ -232,6 +234,78 @@ public sealed class DialogLayoutTests
             buttons.Should().OnlyContain(button => button.AccessibilityObject.Name!.Contains(button.Text, StringComparison.Ordinal));
         });
     });
+
+    static readonly string[] FormsWithoutInput =
+        [nameof(ApplicationHostForm), nameof(AutoHideForm), nameof(ButtonLauncherForm), nameof(NotificationForm), nameof(UpdateForm)];
+
+    static readonly Dictionary<string, string[]> InputNames = new()
+    {
+        [nameof(CommandLauncherForm)] = ["コマンド入力", "コマンド一覧"],
+        [nameof(CommandManagementForm)] = ["コマンド一覧"],
+        ["CommandSelectDialog"] = ["コマンド一覧"],
+        [nameof(ConfigForm)] = ["キー", "キー", "×ボタン", "起動方法", "列数", "行数"],
+        [nameof(EditCommandForm)] = ["コマンド名", "リンク先", "パラメータ", "作業フォルダ"],
+        [nameof(EnvConfigForm)] = ["追加できる環境変数", "置換する環境変数"],
+        [nameof(ErrorReporterForm)] = ["詳細"],
+        [nameof(FindReplaceDialog)] = ["検索文字列(N):", "置換後(P):"],
+        [nameof(InputDialog)] = ["タブ名"],
+        [nameof(MemoForm)] = ["メモの本文"],
+        [nameof(ScheduleEditForm)] =
+        [
+            "指定時刻", "追加する時刻（時）", "追加する時刻（分）",
+            "間隔の開始時刻（時）", "間隔の開始時刻（分）", "間隔の終了時刻（時）", "間隔の終了時刻（分）", "間隔（分）",
+            "曜日の期間の開始月", "曜日の期間の開始日", "曜日の期間の終了月", "曜日の期間の終了日",
+            "日数間隔の開始月", "日数間隔の開始日", "日数間隔の終了月", "日数間隔の終了日", "日数間隔の日数",
+        ],
+        [nameof(SchedulerConfigForm)] = ["アイテム一覧"],
+        [nameof(SchedulerItemForm)] = ["名前", "タスク間隔", "スケジュール", "タスク"],
+        [nameof(SchedulerTaskForm)] = ["種類", "ファイル名", "パラメータ", "メッセージ"],
+    };
+
+    public static TheoryData<string> FormNames => [.. typeof(ConfigForm).Assembly.GetTypes()
+        .Where(type => type.IsSubclassOf(typeof(Form))).Select(type => type.Name).Except(FormsWithoutInput)];
+
+    [Theory]
+    [MemberData(nameof(FormNames))]
+    public void 一覧と入力欄はその欄の内容を表す名前で読み上げられる(string formName) => UiAcceptance.Run(() =>
+    {
+        InputNames.Should().ContainKey(formName, "画面を足したら、欄の名前を決めてここへ書く");
+        using var data = new UiHostData(new Config { TrayIcon = false, HideFirst = true, HotKey = "" });
+        data.Write(".memo.cfg", new MemoData { Tabs = [new MemoTab()] });
+        using var host = new ApplicationHostForm(data.BaseName);
+        using Form form = formName switch
+        {
+            nameof(CommandLauncherForm) => host.OwnedForms.OfType<CommandLauncherForm>().Single(),
+            nameof(CommandManagementForm) => new CommandManagementForm(host),
+            "CommandSelectDialog" => (Form)Activator.CreateInstance(
+                typeof(ConfigForm).Assembly.GetType("Launcher.UI.CommandSelectDialog", throwOnError: true)!, new CommandList())!,
+            nameof(ConfigForm) => Open("設定", new DraftNode()),
+            nameof(EditCommandForm) => Open("コマンドの編集", new DraftNode()),
+            nameof(EnvConfigForm) => Open("置換環境変数の設定", new DraftNode()),
+            nameof(ErrorReporterForm) => Open("エラー", new DraftNode()),
+            nameof(FindReplaceDialog) => new FindReplaceDialog(),
+            nameof(InputDialog) => new InputDialog("タブ名", "タブ名の変更", "", "変更"),
+            nameof(MemoForm) => new MemoForm(host),
+            nameof(ScheduleEditForm) => Open("スケジュールの編集", new DraftNode()),
+            nameof(SchedulerConfigForm) => Open("スケジューラーの設定", new DraftNode()),
+            nameof(SchedulerItemForm) => Open("スケジュール項目の編集", new DraftNode()),
+            nameof(SchedulerTaskForm) => Open("タスクの編集", new DraftNode()),
+            _ => throw new ArgumentOutOfRangeException(nameof(formName), formName, null),
+        };
+        form.Show();
+        Descendants(form).Where(control => control is ListControl or ListView or TextBoxBase or UpDownBase)
+            .Select(SpokenName).Should().BeEquivalentTo(InputNames[formName]);
+    });
+
+    static string? SpokenName(Control input)
+    {
+        // 数値の欄でフォーカスを受けるのは、中にある入力欄である。 pyfltr: allow-comment
+        nint window = (input is UpDownBase ? input.Controls.OfType<TextBox>().Single() : input).Handle;
+        // メモの本文はAccessibilityObjectと違う名前を答えるため、読み上げソフトと同じ経路で読む。 pyfltr: allow-comment
+        var name = Task.Run(() => AutomationElement.FromHandle(window).Current.Name);
+        while (!name.IsCompleted) Application.DoEvents();
+        return name.GetAwaiter().GetResult();
+    }
 
     static IEnumerable<Control> Descendants(Control parent) =>
         parent.Controls.Cast<Control>().SelectMany(control =>

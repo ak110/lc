@@ -18,6 +18,7 @@ internal sealed class CommandSelectDialog : Form
 
         listView = new ListView
         {
+            AccessibleName = "コマンド一覧",
             Dock = DockStyle.Top,
             Height = 300,
             View = View.Details,

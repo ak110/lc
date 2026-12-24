@@ -164,6 +164,7 @@ namespace Launcher.UI {
 			//
 			// listBoxTimes
 			//
+			this.listBoxTimes.AccessibleName = "指定時刻";
 			this.listBoxTimes.FormattingEnabled = true;
 			this.listBoxTimes.IntegralHeight = false;
 			this.listBoxTimes.Font = new System.Drawing.Font("MS ゴシック", 11F);
@@ -176,6 +177,7 @@ namespace Launcher.UI {
 			//
 			// numTimeAddH
 			//
+			this.numTimeAddH.AccessibleName = "追加する時刻（時）";
 			this.numTimeAddH.Location = new System.Drawing.Point(176, 8);
 			this.numTimeAddH.Maximum = new decimal(new int[] { 23, 0, 0, 0 });
 			this.numTimeAddH.Name = "numTimeAddH";
@@ -193,6 +195,7 @@ namespace Launcher.UI {
 			//
 			// numTimeAddM
 			//
+			this.numTimeAddM.AccessibleName = "追加する時刻（分）";
 			this.numTimeAddM.Location = new System.Drawing.Point(232, 8);
 			this.numTimeAddM.Maximum = new decimal(new int[] { 59, 0, 0, 0 });
 			this.numTimeAddM.Name = "numTimeAddM";
@@ -248,6 +251,7 @@ namespace Launcher.UI {
 			//
 			// numTimeIntervalStartH
 			//
+			this.numTimeIntervalStartH.AccessibleName = "間隔の開始時刻（時）";
 			this.numTimeIntervalStartH.Location = new System.Drawing.Point(40, 8);
 			this.numTimeIntervalStartH.Maximum = new decimal(new int[] { 23, 0, 0, 0 });
 			this.numTimeIntervalStartH.Name = "numTimeIntervalStartH";
@@ -265,6 +269,7 @@ namespace Launcher.UI {
 			//
 			// numTimeIntervalStartM
 			//
+			this.numTimeIntervalStartM.AccessibleName = "間隔の開始時刻（分）";
 			this.numTimeIntervalStartM.Location = new System.Drawing.Point(96, 8);
 			this.numTimeIntervalStartM.Maximum = new decimal(new int[] { 59, 0, 0, 0 });
 			this.numTimeIntervalStartM.Name = "numTimeIntervalStartM";
@@ -282,6 +287,7 @@ namespace Launcher.UI {
 			//
 			// numTimeIntervalEndH
 			//
+			this.numTimeIntervalEndH.AccessibleName = "間隔の終了時刻（時）";
 			this.numTimeIntervalEndH.Location = new System.Drawing.Point(164, 8);
 			this.numTimeIntervalEndH.Maximum = new decimal(new int[] { 23, 0, 0, 0 });
 			this.numTimeIntervalEndH.Name = "numTimeIntervalEndH";
@@ -299,6 +305,7 @@ namespace Launcher.UI {
 			//
 			// numTimeIntervalEndM
 			//
+			this.numTimeIntervalEndM.AccessibleName = "間隔の終了時刻（分）";
 			this.numTimeIntervalEndM.Location = new System.Drawing.Point(220, 8);
 			this.numTimeIntervalEndM.Maximum = new decimal(new int[] { 59, 0, 0, 0 });
 			this.numTimeIntervalEndM.Name = "numTimeIntervalEndM";
@@ -316,6 +323,7 @@ namespace Launcher.UI {
 			//
 			// numTimeInterval
 			//
+			this.numTimeInterval.AccessibleName = "間隔（分）";
 			this.numTimeInterval.Location = new System.Drawing.Point(296, 8);
 			this.numTimeInterval.Maximum = new decimal(new int[] { 1440, 0, 0, 0 });
 			this.numTimeInterval.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
@@ -393,6 +401,7 @@ namespace Launcher.UI {
 			//
 			// numWeeksStartM
 			//
+			this.numWeeksStartM.AccessibleName = "曜日の期間の開始月";
 			this.numWeeksStartM.Location = new System.Drawing.Point(4, 4);
 			this.numWeeksStartM.Maximum = new decimal(new int[] { 12, 0, 0, 0 });
 			this.numWeeksStartM.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
@@ -412,6 +421,7 @@ namespace Launcher.UI {
 			//
 			// numWeeksStartD
 			//
+			this.numWeeksStartD.AccessibleName = "曜日の期間の開始日";
 			this.numWeeksStartD.Location = new System.Drawing.Point(56, 4);
 			this.numWeeksStartD.Maximum = new decimal(new int[] { 31, 0, 0, 0 });
 			this.numWeeksStartD.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
@@ -431,6 +441,7 @@ namespace Launcher.UI {
 			//
 			// numWeeksEndM
 			//
+			this.numWeeksEndM.AccessibleName = "曜日の期間の終了月";
 			this.numWeeksEndM.Location = new System.Drawing.Point(120, 4);
 			this.numWeeksEndM.Maximum = new decimal(new int[] { 12, 0, 0, 0 });
 			this.numWeeksEndM.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
@@ -450,6 +461,7 @@ namespace Launcher.UI {
 			//
 			// numWeeksEndD
 			//
+			this.numWeeksEndD.AccessibleName = "曜日の期間の終了日";
 			this.numWeeksEndD.Location = new System.Drawing.Point(172, 4);
 			this.numWeeksEndD.Maximum = new decimal(new int[] { 31, 0, 0, 0 });
 			this.numWeeksEndD.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
@@ -547,6 +559,7 @@ namespace Launcher.UI {
 			//
 			// numDateIntervalStartM
 			//
+			this.numDateIntervalStartM.AccessibleName = "日数間隔の開始月";
 			this.numDateIntervalStartM.Location = new System.Drawing.Point(4, 8);
 			this.numDateIntervalStartM.Maximum = new decimal(new int[] { 12, 0, 0, 0 });
 			this.numDateIntervalStartM.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
@@ -566,6 +579,7 @@ namespace Launcher.UI {
 			//
 			// numDateIntervalStartD
 			//
+			this.numDateIntervalStartD.AccessibleName = "日数間隔の開始日";
 			this.numDateIntervalStartD.Location = new System.Drawing.Point(56, 8);
 			this.numDateIntervalStartD.Maximum = new decimal(new int[] { 31, 0, 0, 0 });
 			this.numDateIntervalStartD.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
@@ -585,6 +599,7 @@ namespace Launcher.UI {
 			//
 			// numDateIntervalEndM
 			//
+			this.numDateIntervalEndM.AccessibleName = "日数間隔の終了月";
 			this.numDateIntervalEndM.Location = new System.Drawing.Point(120, 8);
 			this.numDateIntervalEndM.Maximum = new decimal(new int[] { 12, 0, 0, 0 });
 			this.numDateIntervalEndM.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
@@ -604,6 +619,7 @@ namespace Launcher.UI {
 			//
 			// numDateIntervalEndD
 			//
+			this.numDateIntervalEndD.AccessibleName = "日数間隔の終了日";
 			this.numDateIntervalEndD.Location = new System.Drawing.Point(172, 8);
 			this.numDateIntervalEndD.Maximum = new decimal(new int[] { 31, 0, 0, 0 });
 			this.numDateIntervalEndD.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
@@ -623,6 +639,7 @@ namespace Launcher.UI {
 			//
 			// numDateInterval
 			//
+			this.numDateInterval.AccessibleName = "日数間隔の日数";
 			this.numDateInterval.Location = new System.Drawing.Point(244, 8);
 			this.numDateInterval.Maximum = new decimal(new int[] { 366, 0, 0, 0 });
 			this.numDateInterval.Minimum = new decimal(new int[] { 1, 0, 0, 0 });

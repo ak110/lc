@@ -36,6 +36,7 @@ namespace Launcher.UI {
 			//
 			// textBox2
 			//
+			this.textBox2.AccessibleName = "詳細";
 			this.textBox2.Location = new System.Drawing.Point(24, 96);
 			this.textBox2.Multiline = true;
 			this.textBox2.Name = "textBox2";

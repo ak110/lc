@@ -26,6 +26,7 @@ namespace Launcher.UI {
 			//
 			// listBoxItems
 			//
+			this.listBoxItems.AccessibleName = "アイテム一覧";
 			this.listBoxItems.Font = new System.Drawing.Font("MS ゴシック", 11F);
 			this.listBoxItems.HorizontalScrollbar = true;
 			this.listBoxItems.Location = new System.Drawing.Point(8, 8);
