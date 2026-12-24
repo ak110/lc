@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using Launcher.Win32;
 
@@ -51,14 +52,13 @@ public sealed class SingleInstance : IDisposable
         get { return firstRun; }
     }
 
-    public static void SetActive()
+    public static void SetActive(string executable)
     {
-        using var current = Process.GetCurrentProcess();
-        var processes = Process.GetProcessesByName(current.ProcessName);
+        var processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(executable));
         try
         {
-            var instances = processes.Where(process => process.Id != current.Id
-                && string.Equals(process.MainModule?.FileName, current.MainModule?.FileName, StringComparison.OrdinalIgnoreCase))
+            var instances = processes.Where(process => process.Id != Environment.ProcessId
+                && string.Equals(ReadFileName(process), executable, StringComparison.OrdinalIgnoreCase))
                 .ToList();
             foreach (var process in instances)
             {
@@ -71,6 +71,19 @@ public sealed class SingleInstance : IDisposable
         finally
         {
             foreach (var process in processes) process.Dispose();
+        }
+    }
+
+    static string? ReadFileName(Process process)
+    {
+        try
+        {
+            return process.MainModule?.FileName;
+        }
+        // 管理者として動くプロセスの場所は読めず、終わったプロセスの場所は残らない。 pyfltr: allow-comment
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            return null;
         }
     }
 }

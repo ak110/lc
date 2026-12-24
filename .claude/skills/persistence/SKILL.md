@@ -41,6 +41,7 @@ description: >
 ## 保存結果と連動する操作
 
 未保存の内容を反映しないよう、「送る」からの登録は`CommandList.AddAndSave`が読込から保存までを排他し、成功した場合だけProgramがRELOADを送る。
+常駐側は起動の途中の登録も取り込めるよう、datへ`WindowHandle`を書いた後に一覧を読み直す。
 保存に失敗したらRELOADを見送り、画面を閉じずに入力を保つ。
 「送る」の登録画面は別のプロセスで動くため、書きかけは`SendToDrafts`が読込から保存までを排他してファイルへ残す。
 `SchedulerRunCoordinator.EnsureIds`は保存の失敗後に予定実行を止め、保存の再試行に成功してから再開する。

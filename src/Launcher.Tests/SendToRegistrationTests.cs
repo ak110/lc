@@ -148,12 +148,7 @@ public sealed class SendToRegistrationTests : IDisposable
         using var probe = new LaunchProbe();
         using var resident = WaitForResident();
         Register(form => Click(form, "登録"), probe.FileName);
-
-        ResidentMessages.Post(ResidentWindow, ResidentMessages.WM_APPMSG_SHOWHIDE).Should().BeTrue();
-        nint launcher = WaitFor(resident, AppVersion.Title);
-        SendMessage(GetInput(launcher).Window, WM_SETTEXT, 0, LaunchProbe.Name);
-        Click(launcher, "実行");
-        SpinWait.SpinUntil(() => probe.ReadRuns().Length > 0, Timeout).Should().BeTrue("登録したプログラムが起動する");
+        RunFromLauncher(resident, probe);
 
         SendOption("/close");
         resident.WaitForExit(Timeout).Should().BeTrue("常駐が終わる");
@@ -169,6 +164,35 @@ public sealed class SendToRegistrationTests : IDisposable
         using var after = WaitForResident();
         after.Id.Should().NotBe(before.Id);
     });
+
+    [Fact]
+    public void 登録画面を2つ開いたまま起動しても常駐は1つだけで登録した内容をすぐに起動できる()
+    {
+        using var probe = new LaunchProbe();
+        Run((registration, form) => Run((_, _) => WithResident(() =>
+        {
+            using var resident = WaitForResident();
+            using (var second = Process.Start(new ProcessStartInfo(Executable) { UseShellExecute = false })!)
+            {
+                second.WaitForExit(Timeout).Should().BeTrue("2つ目は常駐しない");
+                second.ExitCode.Should().Be(0);
+            }
+            resident.HasExited.Should().BeFalse();
+
+            Click(form, "登録");
+            registration.WaitForExit(Timeout).Should().BeTrue();
+            RunFromLauncher(resident, probe);
+        })), probe.FileName);
+    }
+
+    static void RunFromLauncher(Process resident, LaunchProbe probe)
+    {
+        ResidentMessages.Post(ResidentWindow, ResidentMessages.WM_APPMSG_SHOWHIDE).Should().BeTrue();
+        nint launcher = WaitFor(resident, AppVersion.Title);
+        SendMessage(GetInput(launcher).Window, WM_SETTEXT, 0, LaunchProbe.Name);
+        Click(launcher, "実行");
+        SpinWait.SpinUntil(() => probe.ReadRuns().Length > 0, Timeout).Should().BeTrue("登録したプログラムが起動する");
+    }
 
     static void WithResident(Action operate)
     {

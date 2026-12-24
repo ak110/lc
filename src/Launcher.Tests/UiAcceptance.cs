@@ -138,9 +138,10 @@ internal static class UiAcceptance
     public static void AnswerConfirm(bool accept, Action open) =>
         PostToNativeDialog(TDM_CLICK_BUTTON, accept ? 100 : 2, open);
 
-    public static void CloseMessageBox(Action open) => PostToNativeDialog(WM_CLOSE, 0, open);
+    public static void CloseMessageBox(Action open, Action? whileOpen = null) =>
+        PostToNativeDialog(WM_CLOSE, 0, open, whileOpen);
 
-    static void PostToNativeDialog(int message, nint wParam, Action open)
+    static void PostToNativeDialog(int message, nint wParam, Action open, Action? whileOpen = null)
     {
         bool answered = false;
         using var timer = new System.Windows.Forms.Timer { Interval = 10 };
@@ -148,8 +149,12 @@ internal static class UiAcceptance
         {
             var text = new StringBuilder(256);
             if (GetClassName(window, text, text.Capacity) == 0 || text.ToString() != "#32770") return true;
+            // 案内に続けて確認が開く時に取り違えないよう、選択肢のある確認だけが持つ部品で見分ける。 pyfltr: allow-comment
+            bool isConfirm = FindWindowEx(window, 0, "DirectUIHWND", null) != 0;
+            if (isConfirm != (message == TDM_CLICK_BUTTON)) return true;
             timer.Stop();
             answered = true;
+            whileOpen?.Invoke();
             PostMessage(window, message, wParam, 0);
             return false;
         }, 0);
@@ -168,6 +173,9 @@ internal static class UiAcceptance
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     static extern bool EnumThreadWindows(uint thread, EnumThreadWindowsCallback callback, nint parameter);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern nint FindWindowEx(nint parent, nint after, string className, string? title);
 
     [DllImport("kernel32.dll")]
     static extern uint GetCurrentThreadId();

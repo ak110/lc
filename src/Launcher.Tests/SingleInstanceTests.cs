@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using FluentAssertions;
 using Launcher.Infrastructure;
 using Xunit;
@@ -27,6 +29,26 @@ public sealed class SingleInstanceTests
             });
             firstRun.Should().BeTrue("再起動した側が常駐になる");
         }
+    }
+
+    [Fact]
+    public void 場所を読めないプロセスがあっても二重起動した側は例外を出さない()
+    {
+        string executable = Path.Combine(Environment.SystemDirectory, "csrss.exe");
+        var processes = Process.GetProcessesByName("csrss");
+        try
+        {
+            processes.Should().NotBeEmpty();
+            foreach (var process in processes)
+            {
+                process.Invoking(target => target.MainModule).Should().Throw<Win32Exception>("管理者の権限でも場所を読めない");
+            }
+        }
+        finally
+        {
+            foreach (var process in processes) process.Dispose();
+        }
+        FluentActions.Invoking(() => SingleInstance.SetActive(executable)).Should().NotThrow();
     }
 
     static void OnOtherThread(ThreadStart action)

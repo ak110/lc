@@ -44,6 +44,47 @@ public sealed class ApplicationStateTests
     }
 
     [Fact]
+    public void 起動の途中で送るから登録したコマンドも一覧に入る() => UiAcceptance.Run(() =>
+    {
+        using var data = new UiHostData(new Config { TrayIcon = false, HideFirst = true, HotKey = "" });
+        // 一覧の後に読むメモを壊し、読込失敗の案内が開いている間に登録する。 pyfltr: allow-comment
+        File.WriteAllText(data.BaseName + ".memo.cfg", "<MemoData>");
+        ApplicationHostForm? host = null;
+        bool added = false;
+        UiAcceptance.CloseMessageBox(() => host = new ApplicationHostForm(data.BaseName), () =>
+            added = CommandList.AddAndSave(new Command { Name = "追加", FileName = "a.exe" }, _ => { }, _ => { }, data.BaseName));
+        using (host)
+        {
+            added.Should().BeTrue();
+            host!.CommandList.Commands.Should().ContainSingle().Which.Name.Should().Be("追加");
+            host.Close();
+        }
+    });
+
+    [Fact]
+    public void 起動の途中で一覧を読めなくなったら案内し読めていた一覧を保つ() => UiAcceptance.Run(() =>
+    {
+        using var data = new UiHostData(new Config { TrayIcon = false, HideFirst = true, HotKey = "" });
+        data.Write(".cmd.cfg", new CommandList { Commands = [new Command { Name = "登録済み", FileName = "a.exe" }] });
+        File.WriteAllText(data.BaseName + ".memo.cfg", "<MemoData>");
+        ApplicationHostForm? host = null;
+        FileStream? otherReader = null;
+        try
+        {
+            UiAcceptance.AnswerConfirm(accept: false, () => UiAcceptance.CloseMessageBox(
+                () => host = new ApplicationHostForm(data.BaseName),
+                () => otherReader = new FileStream(data.BaseName + ".cmd.cfg", FileMode.Open, FileAccess.Read, FileShare.None)));
+            host!.CommandList.Commands.Should().ContainSingle().Which.Name.Should().Be("登録済み");
+        }
+        finally
+        {
+            otherReader?.Dispose();
+            host?.Close();
+            host?.Dispose();
+        }
+    });
+
+    [Fact]
     public void 再読込で両コマンド画面を更新し保持した編集参照を保存できる()
     {
         RunWithHost((host, baseName) =>

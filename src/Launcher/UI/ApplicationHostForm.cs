@@ -111,6 +111,17 @@ public partial class ApplicationHostForm : Form
 
         data.WindowHandle = Handle.ToInt64();
         data.Save(ReportSaveFailure, ConfigurationBaseName);
+        // 上で一覧を読んでからここまでに「送る」で登録されると、再読込の知らせは届かない。知らせが届くようにした後で読み直す。 pyfltr: allow-comment
+        var latest = CommandList.Load(baseName);
+        if (latest.Status == ConfigLoadStatus.Loaded)
+        {
+            CommandList.ReplaceContents(latest.Value);
+        }
+        // 読めないと保存が止まるため、1回目に案内していなければ案内する。 pyfltr: allow-comment
+        else if (latest.Status == ConfigLoadStatus.Failed && commandResult.Status != ConfigLoadStatus.Failed)
+        {
+            CommandList.ReplaceContents(AcceptLoadResult(latest, CommandList.Store, CommandList));
+        }
 
         // Control作成時にWinFormsが登録するコンテキストは専用の配送用HWNDを持つ。
         // ホストのHWND取得が失敗しても、そのホストへBeginInvokeせずに報告を届ける。

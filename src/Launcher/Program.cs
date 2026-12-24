@@ -40,7 +40,6 @@ static class Program
         Application.SetCompatibleTextRenderingDefault(false);
 
         using var app = new AppBase.Initializer();
-        using var singleInstance = new SingleInstance();
 
         // WinExe でもコマンドプロンプトから実行した際に結果を表示するため、親コンソールへアタッチする。
         if (args.Length > 0)
@@ -81,9 +80,11 @@ static class Program
 
         if (exit) return;
 
+        // 登録の画面だけを開くプロセスが常駐の印を持つと、その間に起動したらんちゃが常駐せずに終わる。 pyfltr: allow-comment
+        using var singleInstance = new SingleInstance();
         if (!singleInstance.FirstRun)
         {
-            SingleInstance.SetActive();
+            SingleInstance.SetActive(Environment.ProcessPath!);
             return;
         }
 
