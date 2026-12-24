@@ -24,6 +24,8 @@ namespace Launcher.UI {
 		/// コード エディタで変更しないでください。
 		/// </summary>
 		private void InitializeComponent() {
+            this.panelContents = new Launcher.UI.ContentsPanel();
+            this.panelFooter = new System.Windows.Forms.Panel();
             this.buttonOk = new System.Windows.Forms.Button();
             this.buttonCancel = new System.Windows.Forms.Button();
             this.groupBox1 = new System.Windows.Forms.GroupBox();
@@ -66,6 +68,8 @@ namespace Launcher.UI {
             this.checkBoxM3 = new System.Windows.Forms.CheckBox();
             this.checkBoxM2 = new System.Windows.Forms.CheckBox();
             this.checkBoxM1 = new System.Windows.Forms.CheckBox();
+            this.panelContents.SuspendLayout();
+            this.panelFooter.SuspendLayout();
             this.groupBox1.SuspendLayout();
             this.groupBox2.SuspendLayout();
             this.groupBox3.SuspendLayout();
@@ -77,11 +81,37 @@ namespace Launcher.UI {
             ((System.ComponentModel.ISupportInitialize)(this.numericUpDown2)).BeginInit();
             this.SuspendLayout();
             //
+            // panelContents
+            //
+            this.panelContents.AutoScroll = true;
+            this.panelContents.Controls.Add(this.groupBox7);
+            this.panelContents.Controls.Add(this.groupBox6);
+            this.panelContents.Controls.Add(this.groupBox5);
+            this.panelContents.Controls.Add(this.groupBox4);
+            this.panelContents.Controls.Add(this.groupBox3);
+            this.panelContents.Controls.Add(this.groupBox2);
+            this.panelContents.Controls.Add(this.groupBox1);
+            this.panelContents.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.panelContents.Location = new System.Drawing.Point(0, 0);
+            this.panelContents.Name = "panelContents";
+            this.panelContents.Size = new System.Drawing.Size(524, 456);
+            this.panelContents.TabIndex = 0;
+            //
+            // panelFooter
+            //
+            this.panelFooter.Controls.Add(this.buttonCancel);
+            this.panelFooter.Controls.Add(this.buttonOk);
+            this.panelFooter.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.panelFooter.Location = new System.Drawing.Point(0, 456);
+            this.panelFooter.Name = "panelFooter";
+            this.panelFooter.Size = new System.Drawing.Size(524, 35);
+            this.panelFooter.TabIndex = 1;
+            //
             // buttonOk
             //
-            this.buttonOk.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
+            this.buttonOk.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.buttonOk.DialogResult = System.Windows.Forms.DialogResult.OK;
-            this.buttonOk.Location = new System.Drawing.Point(361, 460);
+            this.buttonOk.Location = new System.Drawing.Point(361, 4);
             this.buttonOk.Name = "buttonOk";
             this.buttonOk.Size = new System.Drawing.Size(75, 23);
             this.buttonOk.TabIndex = 7;
@@ -91,9 +121,9 @@ namespace Launcher.UI {
             //
             // buttonCancel
             //
-            this.buttonCancel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
+            this.buttonCancel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.buttonCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            this.buttonCancel.Location = new System.Drawing.Point(441, 460);
+            this.buttonCancel.Location = new System.Drawing.Point(441, 4);
             this.buttonCancel.Name = "buttonCancel";
             this.buttonCancel.Size = new System.Drawing.Size(75, 23);
             this.buttonCancel.TabIndex = 8;
@@ -548,15 +578,8 @@ namespace Launcher.UI {
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.CancelButton = this.buttonCancel;
             this.ClientSize = new System.Drawing.Size(524, 491);
-            this.Controls.Add(this.groupBox7);
-            this.Controls.Add(this.groupBox6);
-            this.Controls.Add(this.groupBox5);
-            this.Controls.Add(this.groupBox4);
-            this.Controls.Add(this.groupBox3);
-            this.Controls.Add(this.groupBox2);
-            this.Controls.Add(this.groupBox1);
-            this.Controls.Add(this.buttonCancel);
-            this.Controls.Add(this.buttonOk);
+            this.Controls.Add(this.panelContents);
+            this.Controls.Add(this.panelFooter);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
             this.Name = "ConfigForm";
@@ -577,12 +600,17 @@ namespace Launcher.UI {
             this.groupBox7.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.numericUpDown1)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.numericUpDown2)).EndInit();
+            this.panelContents.ResumeLayout(false);
+            this.panelContents.PerformLayout();
+            this.panelFooter.ResumeLayout(false);
             this.ResumeLayout(false);
 
 		}
 
 		#endregion
 
+		private Launcher.UI.ContentsPanel panelContents;
+		private System.Windows.Forms.Panel panelFooter;
 		private System.Windows.Forms.Button buttonOk;
 		private System.Windows.Forms.Button buttonCancel;
 		private System.Windows.Forms.GroupBox groupBox1;

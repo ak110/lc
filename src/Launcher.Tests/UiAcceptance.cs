@@ -78,6 +78,28 @@ internal static class UiAcceptance
         }
     }
 
+    public static void PressMouse(Control control)
+    {
+        var original = new byte[256];
+        GetKeyboardState(original).Should().BeTrue();
+        var state = new byte[256];
+        state[(int)Keys.LButton] = 0x80;
+        try
+        {
+            SetKeyboardState(state).Should().BeTrue();
+            nint position = (control.Height / 2 << 16) | 8;
+            SendMessage(control.Handle, WM_LBUTTONDOWN, 1, position);
+            SendMessage(control.Handle, WM_LBUTTONUP, 0, position);
+        }
+        finally
+        {
+            SetKeyboardState(original).Should().BeTrue();
+        }
+    }
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    static extern nint SendMessage(nint window, int message, nint wParam, nint lParam);
+
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     static extern bool GetKeyboardState([Out] byte[] state);
@@ -137,6 +159,8 @@ internal static class UiAcceptance
     }
 
     const int WM_CLOSE = 0x0010;
+    const int WM_LBUTTONDOWN = 0x0201;
+    const int WM_LBUTTONUP = 0x0202;
     const int TDM_CLICK_BUTTON = 0x0400 + 102;
 
     delegate bool EnumThreadWindowsCallback(nint window, nint parameter);

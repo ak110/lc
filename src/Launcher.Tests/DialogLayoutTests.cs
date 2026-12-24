@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using FluentAssertions;
 using Launcher.Core;
 using Launcher.UI;
@@ -36,12 +37,121 @@ public sealed class DialogLayoutTests
     });
 
     [Theory]
+    [InlineData("設定")]
+    [InlineData("置換環境変数の設定")]
+    [InlineData("コマンドの編集")]
+    [InlineData("スケジューラーの設定")]
+    [InlineData("スケジュール項目の編集")]
+    [InlineData("スケジュールの編集")]
+    [InlineData("タスクの編集")]
+    [InlineData("エラー")]
+    public void 固定サイズの画面は125パーセント表示の小さい画面でも下端のボタンまで見えて全項目へ移れる(string name) => UiAcceptance.Run(() =>
+    {
+        var area = SmallScreenArea(125);
+        using var form = Open(name, new DraftNode(), area);
+        UiAcceptance.InspectDialog(form, () =>
+        {
+            if (form is ErrorReporterForm) ((Button)form.Controls["button4"]!).PerformClick();
+            form.Width.Should().BeLessThanOrEqualTo(area.Width);
+            form.Height.Should().BeLessThanOrEqualTo(area.Height);
+            var footer = form.Controls["panelFooter"] ?? form;
+            footer.Controls.OfType<Button>().Should().NotBeEmpty();
+            foreach (var button in footer.Controls.OfType<Button>()) ShouldBeInView(button);
+            if (form is SchedulerItemForm) ((Panel)form.Controls["panelContents"]!).VerticalScroll.Visible.Should().BeFalse();
+            foreach (var control in Descendants(form).Where(control => control.CanSelect))
+            {
+                control.Select();
+                ShouldBeInView(control);
+            }
+        });
+    });
+
+    [Theory]
+    [InlineData("設定")]
+    [InlineData("スケジュール項目の編集")]
+    public void 縮めた画面は縦にだけスクロールしホイールで設定値を変えない(string name) => UiAcceptance.Run(() =>
+    {
+        var area = SmallScreenArea(150);
+        using var form = Open(name, new DraftNode(), area);
+        UiAcceptance.InspectDialog(form, () =>
+        {
+            area.Contains(form.Bounds).Should().BeTrue($"{form.Bounds}が{area}に収まる");
+            var contents = (Panel)form.Controls["panelContents"]!;
+            contents.VerticalScroll.Visible.Should().BeTrue();
+            contents.HorizontalScroll.Visible.Should().BeFalse();
+            var inputs = Descendants(contents).Where(control => control is ComboBox or NumericUpDown).ToList();
+            inputs.Should().NotBeEmpty();
+            foreach (var input in inputs)
+            {
+                if (input is ComboBox comboBox) comboBox.SelectedIndex = 0;
+                contents.AutoScrollPosition = Point.Empty;
+                string value = input.Text;
+                SendMessage(input.Handle, WM_MOUSEWHEEL, -120 << 16, 0);
+                input.Text.Should().Be(value, input.Name);
+                contents.AutoScrollPosition.Y.Should().BeNegative(input.Name);
+            }
+        });
+    });
+
+    [Fact]
+    public void 縮めた設定画面の選択肢はマウスで押しても動かずキーで移ると全体が見える() => UiAcceptance.Run(() =>
+    {
+        using var form = Open("設定", new DraftNode(), SmallScreenArea(125));
+        UiAcceptance.InspectDialog(form, () =>
+        {
+            var contents = (Panel)form.Controls["panelContents"]!;
+            var list = form.Controls.Find("radioButtonList2", true).Single();
+            var options = list.Controls.OfType<RadioButton>().ToList();
+            options.Should().HaveCount(4);
+            foreach (var option in options)
+            {
+                ((Control)form.CancelButton!).Select();
+                contents.AutoScrollPosition = Point.Empty;
+                var position = option.PointToScreen(Point.Empty);
+                UiAcceptance.PressMouse(option);
+                option.Focused.Should().BeTrue(option.Text);
+                option.PointToScreen(Point.Empty).Should().Be(position, option.Text);
+
+                contents.AutoScrollPosition = Point.Empty;
+                options.First(other => other != option).Select();
+                ShouldBeInView(list);
+            }
+        });
+    });
+
+    const int WM_MOUSEWHEEL = 0x020A;
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    static extern nint SendMessage(nint window, int message, nint wParam, nint lParam);
+
+    static Rectangle SmallScreenArea(int percent)
+    {
+        using var probe = new Control();
+        float scale = probe.DeviceDpi / 96f;
+        int width = 1024 * 100 / percent;
+        int height = 768 * 100 / percent - TaskbarHeight;
+        return new Rectangle(0, 0, (int)(width * scale), (int)(height * scale));
+    }
+
+    static void ShouldBeInView(Control control)
+    {
+        var bounds = control.RectangleToScreen(new Rectangle(Point.Empty, control.Size));
+        for (var parent = control.Parent; parent is not null; parent = parent.Parent)
+        {
+            parent.RectangleToScreen(parent.ClientRectangle).Contains(bounds).Should().BeTrue(
+                $"{control.Name}（{control.Text}）{bounds}が{parent.Name}の表示範囲に収まる");
+        }
+    }
+
+    [Theory]
     [InlineData("設定", false)]
     [InlineData("設定", true)]
     [InlineData("置換環境変数の設定", false)]
     [InlineData("置換環境変数の設定", true)]
     [InlineData("コマンドの編集", false)]
     [InlineData("コマンドの編集", true)]
+    [InlineData("スケジュール項目の編集", false)]
+    [InlineData("スケジュール項目の編集", true)]
     public void Tabキーは他の項目を通った後に確定と閉じるへ移る(string name, bool restored) => UiAcceptance.Run(() =>
     {
         var draft = new DraftNode();
@@ -64,11 +174,17 @@ public sealed class DialogLayoutTests
         });
     });
 
-    static Form Open(string name, DraftNode draft) => name switch
+    static Form Open(string name, DraftNode draft, Rectangle? workingArea = null) => name switch
     {
-        "設定" => new ConfigForm(new Config(), new ButtonLauncherData(), draft),
+        "設定" => new ConfigForm(new Config(), new ButtonLauncherData(), draft, workingArea),
         "置換環境変数の設定" => new EnvConfigForm(["LC_TEST_ENV"], draft),
-        _ => new EditCommandForm(new Command(), "保存", draft),
+        "コマンドの編集" => new EditCommandForm(new Command(), "保存", draft),
+        "スケジューラーの設定" => new SchedulerConfigForm(new SchedulerData(), draft),
+        "スケジュール項目の編集" => new SchedulerItemForm(new SchedulerItem(), "変更", draft, workingArea: workingArea),
+        "スケジュールの編集" => new ScheduleEditForm(new Schedule(), "変更", draft),
+        "タスクの編集" => new SchedulerTaskForm(new SchedulerTask(), "変更", draft),
+        "エラー" => new ErrorReporterForm(new InvalidOperationException("想定外の失敗")),
+        _ => throw new ArgumentOutOfRangeException(nameof(name), name, null),
     };
 
     static void Edit(Form form)
@@ -80,6 +196,9 @@ public sealed class DialogLayoutTests
                 break;
             case EnvConfigForm:
                 ((Button)form.Controls["button2"]!).PerformClick();
+                break;
+            case SchedulerItemForm:
+                form.Controls.Find("textBoxName", true).Single().Text = "書きかけの名前";
                 break;
             default:
                 form.Controls["textBox1"]!.Text = "書きかけの名前";

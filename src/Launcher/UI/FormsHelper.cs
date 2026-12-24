@@ -43,6 +43,41 @@ public static class FormsHelper
         form.Bounds = ClipBounds(position, form.Size, Screen.FromPoint(cursor).WorkingArea);
     }
 
+    public static void FitToWorkingArea(this Form form, ContentsPanel contents, Rectangle? workingArea)
+    {
+        form.Load += (_, _) =>
+        {
+            var area = workingArea ?? Screen.FromControl(form).WorkingArea;
+            if (form.Width <= area.Width && form.Height <= area.Height) return;
+            var size = form.Size + new Size(SystemInformation.VerticalScrollBarWidth, 0);
+            form.Bounds = ClipBounds(form.Location, size, area);
+            ScrollToInputs(contents);
+        };
+    }
+
+    private static void ScrollToInputs(ContentsPanel contents)
+    {
+        var inputs = contents.Controls.Cast<Control>()
+            .SelectMany(control => control.Controls.Cast<Control>().Prepend(control)).ToList();
+        foreach (var container in inputs.OfType<ContainerControl>())
+        {
+            foreach (var target in container.Controls.Cast<Control>().Prepend(container))
+            {
+                target.Enter += (_, _) => contents.ScrollControlIntoView(container);
+            }
+        }
+        foreach (var input in inputs.Where(input => input is ComboBox or NumericUpDown))
+        {
+            input.MouseWheel += (_, e) =>
+            {
+                if (input is ComboBox { DroppedDown: true }) return;
+                ((HandledMouseEventArgs)e).Handled = true;
+                var position = contents.AutoScrollPosition;
+                contents.AutoScrollPosition = new Point(-position.X, -position.Y - e.Delta);
+            };
+        }
+    }
+
     private static Rectangle ClipBounds(Point position, Size size, Rectangle area)
     {
         size = new Size(Math.Min(size.Width, area.Width), Math.Min(size.Height, area.Height));

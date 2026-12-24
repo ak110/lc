@@ -219,7 +219,7 @@ public sealed class DialogDraftTests
             Operate(form, () =>
             {
                 Find<NumericUpDown>(form, "numericUpDown1")!.Value = 5;
-                OperateChild<EnvConfigForm>(((Button)form.Controls["groupBox4"]!.Controls["button1"]!).PerformClick, env =>
+                OperateChild<EnvConfigForm>(((Button)Find<GroupBox>(form, "groupBox4")!.Controls["button1"]!).PerformClick, env =>
                 {
                     Find<Button>(env, "button2")!.PerformClick();
                     env.Close();
@@ -232,7 +232,7 @@ public sealed class DialogDraftTests
         Operate(reopened, () =>
         {
             Find<NumericUpDown>(reopened, "numericUpDown1")!.Value.Should().Be(5);
-            OperateChild<EnvConfigForm>(((Button)reopened.Controls["groupBox4"]!.Controls["button1"]!).PerformClick, env =>
+            OperateChild<EnvConfigForm>(((Button)Find<GroupBox>(reopened, "groupBox4")!.Controls["button1"]!).PerformClick, env =>
             {
                 Find<ListBox>(env, "listBox2")!.Items.Cast<string>().Should().BeEmpty();
                 env.AcceptButton!.PerformClick();

@@ -31,7 +31,8 @@ public static class DialogDraft
 
     static void AddRestoredNotice(Form form, Button cancel, Action reset)
     {
-        int margin = form.ClientSize.Width - cancel.Right;
+        var footer = cancel.Parent!;
+        int margin = footer.ClientSize.Width - cancel.Right;
         var accept = (Button)form.AcceptButton!;
         var button = new Button
         {
@@ -39,7 +40,7 @@ public static class DialogDraft
             Text = "元に戻す",
             Location = new Point(margin, cancel.Top),
             Size = cancel.Size,
-            Anchor = AnchorStyles.Bottom | AnchorStyles.Left,
+            Anchor = (cancel.Anchor & ~AnchorStyles.Right) | AnchorStyles.Left,
             TabIndex = accept.TabIndex,
             UseVisualStyleBackColor = true,
         };
@@ -49,7 +50,7 @@ public static class DialogDraft
             Text = "前回の書きかけ",
             Location = new Point(button.Right, cancel.Top),
             Size = new Size(cancel.Width * 6 / 5, cancel.Height),
-            Anchor = AnchorStyles.Bottom | AnchorStyles.Left,
+            Anchor = (cancel.Anchor & ~AnchorStyles.Right) | AnchorStyles.Left,
             TextAlign = ContentAlignment.MiddleLeft,
         };
         button.Click += (_, _) =>
@@ -62,7 +63,7 @@ public static class DialogDraft
         };
         accept.TabIndex++;
         cancel.TabIndex++;
-        form.Controls.Add(button);
-        form.Controls.Add(label);
+        footer.Controls.Add(button);
+        footer.Controls.Add(label);
     }
 }

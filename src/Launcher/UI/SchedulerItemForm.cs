@@ -17,9 +17,11 @@ public partial class SchedulerItemForm : Form
         string acceptText,
         DraftNode draft,
         Action<string, string>? showBalloonTip = null,
-        Action<string, string>? showMessageBox = null)
+        Action<string, string>? showMessageBox = null,
+        Rectangle? workingArea = null)
     {
         InitializeComponent();
+        this.FitToWorkingArea(panelContents, workingArea);
         buttonOk.Text = acceptText;
         v = item;
         this.draft = draft;

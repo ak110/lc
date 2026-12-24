@@ -3,6 +3,7 @@ namespace Launcher.UI;
 public partial class ErrorReporterForm : Form
 {
     Exception exception;
+    bool detailsShown = true;
 
     public ErrorReporterForm(Exception e)
     {
@@ -35,18 +36,13 @@ public partial class ErrorReporterForm : Form
 
     private void button4_Click(object? sender, EventArgs e)
     {
-        if (button4.Text == ">> 詳細(&D)")
-        {
-            button4.Text = "<< 詳細(&D)";
-            textBox2.Visible = false;
-            Size = Size - new Size(0, GetFoldingSize());
-        }
-        else
-        {
-            button4.Text = ">> 詳細(&D)";
-            textBox2.Visible = true;
-            Size = Size + new Size(0, GetFoldingSize());
-        }
+        detailsShown = !detailsShown;
+        button4.Text = detailsShown ? "<< 詳細(&D)" : ">> 詳細(&D)";
+        textBox2.Visible = detailsShown;
+        Height += detailsShown ? GetFoldingSize() : -GetFoldingSize();
+        if (!IsHandleCreated) return;
+        var area = Screen.FromControl(this).WorkingArea;
+        Top = Math.Max(area.Top, Math.Min(Top, area.Bottom - Height));
     }
 
     private int GetFoldingSize()

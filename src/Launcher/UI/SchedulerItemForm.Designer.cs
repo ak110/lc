@@ -34,9 +34,13 @@ namespace Launcher.UI {
 			this.buttonTaskDown = new System.Windows.Forms.Button();
 			this.buttonTaskDelete = new System.Windows.Forms.Button();
 			this.buttonTaskTest = new System.Windows.Forms.Button();
+			this.panelContents = new Launcher.UI.ContentsPanel();
+			this.panelFooter = new System.Windows.Forms.Panel();
 			this.buttonOk = new System.Windows.Forms.Button();
 			this.buttonCancel = new System.Windows.Forms.Button();
 			((System.ComponentModel.ISupportInitialize)(this.numSleepTime)).BeginInit();
+			this.panelContents.SuspendLayout();
+			this.panelFooter.SuspendLayout();
 			this.groupBoxSchedules.SuspendLayout();
 			this.groupBoxTasks.SuspendLayout();
 			this.SuspendLayout();
@@ -44,7 +48,7 @@ namespace Launcher.UI {
 			// checkBoxEnable
 			//
 			this.checkBoxEnable.AutoSize = true;
-			this.checkBoxEnable.Location = new System.Drawing.Point(16, 16);
+			this.checkBoxEnable.Location = new System.Drawing.Point(16, 8);
 			this.checkBoxEnable.Name = "checkBoxEnable";
 			this.checkBoxEnable.Size = new System.Drawing.Size(62, 16);
 			this.checkBoxEnable.TabIndex = 0;
@@ -54,7 +58,7 @@ namespace Launcher.UI {
 			// labelName
 			//
 			this.labelName.AutoSize = true;
-			this.labelName.Location = new System.Drawing.Point(16, 40);
+			this.labelName.Location = new System.Drawing.Point(16, 32);
 			this.labelName.Name = "labelName";
 			this.labelName.Size = new System.Drawing.Size(29, 12);
 			this.labelName.TabIndex = 1;
@@ -62,7 +66,7 @@ namespace Launcher.UI {
 			//
 			// textBoxName
 			//
-			this.textBoxName.Location = new System.Drawing.Point(56, 37);
+			this.textBoxName.Location = new System.Drawing.Point(56, 29);
 			this.textBoxName.Name = "textBoxName";
 			this.textBoxName.Size = new System.Drawing.Size(200, 19);
 			this.textBoxName.TabIndex = 2;
@@ -70,7 +74,7 @@ namespace Launcher.UI {
 			// labelSleepTime
 			//
 			this.labelSleepTime.AutoSize = true;
-			this.labelSleepTime.Location = new System.Drawing.Point(272, 40);
+			this.labelSleepTime.Location = new System.Drawing.Point(272, 32);
 			this.labelSleepTime.Name = "labelSleepTime";
 			this.labelSleepTime.Size = new System.Drawing.Size(59, 12);
 			this.labelSleepTime.TabIndex = 3;
@@ -78,7 +82,7 @@ namespace Launcher.UI {
 			//
 			// numSleepTime
 			//
-			this.numSleepTime.Location = new System.Drawing.Point(336, 37);
+			this.numSleepTime.Location = new System.Drawing.Point(336, 29);
 			this.numSleepTime.Maximum = new decimal(new int[] { 60000, 0, 0, 0 });
 			this.numSleepTime.Minimum = new decimal(new int[] { 0, 0, 0, 0 });
 			this.numSleepTime.Name = "numSleepTime";
@@ -89,7 +93,7 @@ namespace Launcher.UI {
 			// labelSleepTimeUnit
 			//
 			this.labelSleepTimeUnit.AutoSize = true;
-			this.labelSleepTimeUnit.Location = new System.Drawing.Point(412, 40);
+			this.labelSleepTimeUnit.Location = new System.Drawing.Point(412, 32);
 			this.labelSleepTimeUnit.Name = "labelSleepTimeUnit";
 			this.labelSleepTimeUnit.Size = new System.Drawing.Size(20, 12);
 			this.labelSleepTimeUnit.TabIndex = 5;
@@ -102,9 +106,9 @@ namespace Launcher.UI {
 			this.groupBoxSchedules.Controls.Add(this.buttonScheduleClone);
 			this.groupBoxSchedules.Controls.Add(this.buttonScheduleEdit);
 			this.groupBoxSchedules.Controls.Add(this.buttonScheduleDelete);
-			this.groupBoxSchedules.Location = new System.Drawing.Point(8, 64);
+			this.groupBoxSchedules.Location = new System.Drawing.Point(8, 56);
 			this.groupBoxSchedules.Name = "groupBoxSchedules";
-			this.groupBoxSchedules.Size = new System.Drawing.Size(440, 136);
+			this.groupBoxSchedules.Size = new System.Drawing.Size(440, 134);
 			this.groupBoxSchedules.TabIndex = 6;
 			this.groupBoxSchedules.TabStop = false;
 			this.groupBoxSchedules.Text = "スケジュール";
@@ -169,7 +173,7 @@ namespace Launcher.UI {
 			this.groupBoxTasks.Controls.Add(this.buttonTaskDown);
 			this.groupBoxTasks.Controls.Add(this.buttonTaskDelete);
 			this.groupBoxTasks.Controls.Add(this.buttonTaskTest);
-			this.groupBoxTasks.Location = new System.Drawing.Point(8, 208);
+			this.groupBoxTasks.Location = new System.Drawing.Point(8, 198);
 			this.groupBoxTasks.Name = "groupBoxTasks";
 			this.groupBoxTasks.Size = new System.Drawing.Size(440, 184);
 			this.groupBoxTasks.TabIndex = 7;
@@ -256,11 +260,38 @@ namespace Launcher.UI {
 			this.buttonTaskTest.UseVisualStyleBackColor = true;
 			this.buttonTaskTest.Click += new System.EventHandler(this.buttonTaskTest_Click);
 			//
+			// panelContents
+			//
+			this.panelContents.AutoScroll = true;
+			this.panelContents.Controls.Add(this.groupBoxTasks);
+			this.panelContents.Controls.Add(this.groupBoxSchedules);
+			this.panelContents.Controls.Add(this.labelSleepTimeUnit);
+			this.panelContents.Controls.Add(this.numSleepTime);
+			this.panelContents.Controls.Add(this.labelSleepTime);
+			this.panelContents.Controls.Add(this.textBoxName);
+			this.panelContents.Controls.Add(this.labelName);
+			this.panelContents.Controls.Add(this.checkBoxEnable);
+			this.panelContents.Dock = System.Windows.Forms.DockStyle.Fill;
+			this.panelContents.Location = new System.Drawing.Point(0, 0);
+			this.panelContents.Name = "panelContents";
+			this.panelContents.Size = new System.Drawing.Size(457, 386);
+			this.panelContents.TabIndex = 0;
+			//
+			// panelFooter
+			//
+			this.panelFooter.Controls.Add(this.buttonCancel);
+			this.panelFooter.Controls.Add(this.buttonOk);
+			this.panelFooter.Dock = System.Windows.Forms.DockStyle.Bottom;
+			this.panelFooter.Location = new System.Drawing.Point(0, 386);
+			this.panelFooter.Name = "panelFooter";
+			this.panelFooter.Size = new System.Drawing.Size(457, 35);
+			this.panelFooter.TabIndex = 1;
+			//
 			// buttonOk
 			//
-			this.buttonOk.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
+			this.buttonOk.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
 			this.buttonOk.DialogResult = System.Windows.Forms.DialogResult.OK;
-			this.buttonOk.Location = new System.Drawing.Point(296, 404);
+			this.buttonOk.Location = new System.Drawing.Point(296, 4);
 			this.buttonOk.Name = "buttonOk";
 			this.buttonOk.Size = new System.Drawing.Size(75, 23);
 			this.buttonOk.TabIndex = 8;
@@ -270,9 +301,9 @@ namespace Launcher.UI {
 			//
 			// buttonCancel
 			//
-			this.buttonCancel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
+			this.buttonCancel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
 			this.buttonCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-			this.buttonCancel.Location = new System.Drawing.Point(376, 404);
+			this.buttonCancel.Location = new System.Drawing.Point(376, 4);
 			this.buttonCancel.Name = "buttonCancel";
 			this.buttonCancel.Size = new System.Drawing.Size(75, 23);
 			this.buttonCancel.TabIndex = 9;
@@ -285,17 +316,9 @@ namespace Launcher.UI {
 			this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
 			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
 			this.CancelButton = this.buttonCancel;
-			this.ClientSize = new System.Drawing.Size(457, 449);
-			this.Controls.Add(this.buttonCancel);
-			this.Controls.Add(this.buttonOk);
-			this.Controls.Add(this.groupBoxTasks);
-			this.Controls.Add(this.groupBoxSchedules);
-			this.Controls.Add(this.labelSleepTimeUnit);
-			this.Controls.Add(this.numSleepTime);
-			this.Controls.Add(this.labelSleepTime);
-			this.Controls.Add(this.textBoxName);
-			this.Controls.Add(this.labelName);
-			this.Controls.Add(this.checkBoxEnable);
+			this.ClientSize = new System.Drawing.Size(457, 421);
+			this.Controls.Add(this.panelContents);
+			this.Controls.Add(this.panelFooter);
 			this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
 			this.MaximizeBox = false;
 			this.Name = "SchedulerItemForm";
@@ -304,6 +327,9 @@ namespace Launcher.UI {
 			((System.ComponentModel.ISupportInitialize)(this.numSleepTime)).EndInit();
 			this.groupBoxSchedules.ResumeLayout(false);
 			this.groupBoxTasks.ResumeLayout(false);
+			this.panelContents.ResumeLayout(false);
+			this.panelContents.PerformLayout();
+			this.panelFooter.ResumeLayout(false);
 			this.ResumeLayout(false);
 			this.PerformLayout();
 		}
@@ -331,6 +357,8 @@ namespace Launcher.UI {
 		private System.Windows.Forms.Button buttonTaskDown;
 		private System.Windows.Forms.Button buttonTaskDelete;
 		private System.Windows.Forms.Button buttonTaskTest;
+		private Launcher.UI.ContentsPanel panelContents;
+		private System.Windows.Forms.Panel panelFooter;
 		private System.Windows.Forms.Button buttonOk;
 		private System.Windows.Forms.Button buttonCancel;
 	}

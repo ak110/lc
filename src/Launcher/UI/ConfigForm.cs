@@ -17,9 +17,10 @@ public partial class ConfigForm : Form
     public int ButtonColumns { get; private set; }
     public int ButtonRows { get; private set; }
 
-    public ConfigForm(Config v, ButtonLauncherData btnData, DraftNode draft)
+    public ConfigForm(Config v, ButtonLauncherData btnData, DraftNode draft, Rectangle? workingArea = null)
     {
         InitializeComponent();
+        this.FitToWorkingArea(panelContents, workingArea);
 
         this.draft = draft;
         config = v.Clone();

@@ -65,6 +65,22 @@ public sealed class ErrorReporterTests
     });
 
     [Fact]
+    public void 報告画面_下端の近くで詳細を開いてもボタンが表示域に収まる() => UiAcceptance.Run(() =>
+    {
+        using var form = new ErrorReporterForm(new InvalidOperationException("想定外の失敗"));
+        UiAcceptance.InspectDialog(form, () =>
+        {
+            var area = Screen.FromControl(form).WorkingArea;
+            form.Top = area.Bottom - form.Height;
+            int closedHeight = form.Height;
+            ((Button)form.Controls["button4"]!).PerformClick();
+            form.Height.Should().BeGreaterThan(closedHeight);
+            form.Bottom.Should().BeLessThanOrEqualTo(area.Bottom);
+            form.Top.Should().BeGreaterThanOrEqualTo(area.Top);
+        });
+    });
+
+    [Fact]
     public void 報告画面_続行してよいかと報告先を表示し詳細欄やボタンと重ならない() => UiAcceptance.Run(() =>
     {
         using var form = new ErrorReporterForm(new InvalidOperationException("想定外の失敗")) { Opacity = 0 };
@@ -83,7 +99,11 @@ public sealed class ErrorReporterTests
 
             var toggle = buttons.Single(button => button.Name == "button4");
             var details = form.Controls.OfType<TextBox>().Single();
+            details.Visible.Should().BeFalse();
+            toggle.Text.Should().Be(">> 詳細(&D)");
             toggle.PerformClick();
+            details.Visible.Should().BeTrue();
+            toggle.Text.Should().Be("<< 詳細(&D)");
             form.SelectNextControl(toggle, true, true, true, true).Should().BeTrue();
             form.ActiveControl.Should().BeSameAs(details);
             details.SelectAll();
@@ -92,6 +112,8 @@ public sealed class ErrorReporterTests
             var next = form.ActiveControl;
             next.Should().BeOfType<Button>();
             toggle.PerformClick();
+            details.Visible.Should().BeFalse();
+            toggle.Text.Should().Be(">> 詳細(&D)");
             form.SelectNextControl(toggle, true, true, true, true).Should().BeTrue();
             form.ActiveControl.Should().BeSameAs(next);
         }
