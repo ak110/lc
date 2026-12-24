@@ -34,7 +34,7 @@ public static class CommandFactory
         return command;
     }
 
-    public static Command CreateFromShortcutProperties(
+    static Command CreateFromShortcutProperties(
         string normalizedTargetPath,
         string? arguments,
         string normalizedWorkingDirectory,

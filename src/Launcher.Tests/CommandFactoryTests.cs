@@ -1,43 +1,58 @@
 using FluentAssertions;
 using Launcher.Core;
+using Launcher.Infrastructure;
 using Launcher.Win32;
 using Xunit;
 
 namespace Launcher.Tests;
 
-public sealed class CommandFactoryTests
+[Collection("UI受入")]
+public sealed class CommandFactoryTests : IDisposable
 {
-    [Fact]
-    public void ショートカットの属性からコマンドを作る()
-    {
-        var command = CommandFactory.CreateFromShortcutProperties(
-            @"C:\Tools\app.exe", "-x", @"D:\Work", false, ShellLink.ShellLinkDisplayMode.Normal);
+    readonly DirectoryInfo root = Directory.CreateTempSubdirectory("lc-link-");
 
-        command.Name.Should().Be("app");
-        command.FileName.Should().Be(@"C:\Tools\app.exe");
-        command.Param.Should().Be("-x");
-        command.WorkDir.Should().Be(@"D:\Work");
-        command.Show.Should().Be(WindowStyle.Normal);
-    }
+    public void Dispose() => root.Delete(recursive: true);
+
+    [Theory]
+    [InlineData(ShellLink.ShellLinkDisplayMode.Normal, WindowStyle.Normal)]
+    [InlineData(ShellLink.ShellLinkDisplayMode.Maximized, WindowStyle.Maximized)]
+    [InlineData(ShellLink.ShellLinkDisplayMode.Minimized, WindowStyle.Minimized)]
+    public void ショートカットの内容からコマンドを作る(ShellLink.ShellLinkDisplayMode displayMode, WindowStyle expected) =>
+        UiAcceptance.Run(() =>
+        {
+            string work = root.CreateSubdirectory("work").FullName;
+            var command = FromShortcut("-x value", work, displayMode);
+
+            command.Name.Should().Be("app");
+            PathHelper.EqualsPath(command.FileName, Target).Should().BeTrue();
+            command.Param.Should().Be("-x value");
+            PathHelper.EqualsPath(command.WorkDir!, work).Should().BeTrue();
+            command.Show.Should().Be(expected);
+        });
 
     [Fact]
-    public void 作業フォルダーがターゲットの親と一致するドライブパスなら作業フォルダーを省く()
+    public void 作業フォルダーがリンク先の親と一致するドライブパスなら作業フォルダーを省く() => UiAcceptance.Run(() =>
     {
-        var command = CommandFactory.CreateFromShortcutProperties(
-            @"C:\Tools\app.exe", null, @"C:\Tools", true, ShellLink.ShellLinkDisplayMode.Normal);
+        var command = FromShortcut("", root.FullName, ShellLink.ShellLinkDisplayMode.Normal);
 
         command.WorkDir.Should().BeNull();
         command.Param.Should().BeEmpty();
-    }
+    });
 
-    [Theory]
-    [InlineData(ShellLink.ShellLinkDisplayMode.Maximized, WindowStyle.Maximized)]
-    [InlineData(ShellLink.ShellLinkDisplayMode.Minimized, WindowStyle.Minimized)]
-    public void 表示モードを起動時のウィンドウ状態へ変換する(ShellLink.ShellLinkDisplayMode displayMode, WindowStyle expected)
+    string Target => Path.Combine(root.FullName, "app.exe");
+
+    Command FromShortcut(string arguments, string workingDirectory, ShellLink.ShellLinkDisplayMode displayMode)
     {
-        var command = CommandFactory.CreateFromShortcutProperties(
-            @"C:\Tools\app.exe", null, @"D:\Work", false, displayMode);
-
-        command.Show.Should().Be(expected);
+        File.WriteAllText(Target, "");
+        string file = Path.Combine(root.FullName, "名前の違うショートカット.lnk");
+        using (var link = new ShellLink())
+        {
+            link.TargetPath = Target;
+            link.Arguments = arguments;
+            link.WorkingDirectory = workingDirectory;
+            link.DisplayMode = displayMode;
+            link.Save(file);
+        }
+        return CommandFactory.FromFile(file);
     }
 }

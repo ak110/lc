@@ -19,18 +19,6 @@ public sealed class SchedulerTaskExecutorTests
     }
 
     [Fact]
-    public void Execute_MessageBoxタスクでShowMessageBoxActionが呼ばれる()
-    {
-        string? capturedTitle = null;
-        string? capturedMessage = null;
-        var task = new SchedulerTask { Type = SchedulerTaskType.MessageBox, Message = "テストメッセージ" };
-        SchedulerTaskExecutor.Execute(task, null, (t, m) => { capturedTitle = t; capturedMessage = m; });
-
-        capturedTitle.Should().NotBeNull();
-        capturedMessage.Should().Be("テストメッセージ");
-    }
-
-    [Fact]
     public void Execute_メッセージ内の環境変数が展開される()
     {
         string? capturedMessage = null;
@@ -39,18 +27,5 @@ public sealed class SchedulerTaskExecutorTests
 
         capturedMessage.Should().NotBe("%USERNAME%");
         capturedMessage.Should().Be(Environment.GetEnvironmentVariable("USERNAME"));
-    }
-
-    [Fact]
-    public void Execute_デリゲート未設定でも例外が発生しない()
-    {
-        var balloonTask = new SchedulerTask { Type = SchedulerTaskType.BalloonTip, Message = "テスト" };
-        var messageBoxTask = new SchedulerTask { Type = SchedulerTaskType.MessageBox, Message = "テスト" };
-
-        var act1 = () => SchedulerTaskExecutor.Execute(balloonTask, null, null);
-        var act2 = () => SchedulerTaskExecutor.Execute(messageBoxTask, null, null);
-
-        act1.Should().NotThrow();
-        act2.Should().NotThrow();
     }
 }

@@ -16,14 +16,16 @@ public static class UpdatePerformer
 {
     static readonly TimeSpan DownloadIdleTimeout = TimeSpan.FromSeconds(60);
 
-    public static async Task PerformUpdateAsync(GitHubRelease release, IProgress<string>? progress = null)
+    public static async Task PerformUpdateAsync(GitHubRelease release, IProgress<string>? progress = null,
+        string? appExecutable = null, int? processId = null)
     {
         if (string.IsNullOrEmpty(release.DownloadUrl))
         {
             throw new InvalidOperationException("ダウンロード URL が見つからない");
         }
 
-        string appDir = Path.GetDirectoryName(Application.ExecutablePath)!;
+        appExecutable ??= Application.ExecutablePath;
+        string appDir = Path.GetDirectoryName(appExecutable)!;
         string updateId = Guid.NewGuid().ToString("N")[..8];
         string tempDir = Path.Combine(Path.GetTempPath(), "launcher_update_" + updateId);
         string zipPath = tempDir + ".zip";
@@ -44,10 +46,10 @@ public static class UpdatePerformer
 
             progress?.Report("更新を適用しています...");
             string batchContent = GenerateBatchScript(
-                Environment.ProcessId,
+                processId ?? Environment.ProcessId,
                 appDir,
                 tempDir,
-                Application.ExecutablePath,
+                appExecutable,
                 batchPath,
                 extractedFiles
             );

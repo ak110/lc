@@ -1,8 +1,11 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using FluentAssertions;
+using Launcher.Core;
 using Launcher.Infrastructure;
+using Launcher.Win32;
 using Xunit;
 
 namespace Launcher.Tests;
@@ -26,7 +29,11 @@ public sealed class SendToRegistrationTests : IDisposable
 
     static void DeleteSavedFiles()
     {
-        foreach (string extension in new[] { ".drafts.dat", ".cmd.cfg", ".cmd.cfg.bak" }) File.Delete(BaseName + extension);
+        foreach (string extension in new[] { ".drafts.dat", ".dat", ".cfg", ".cmd.cfg", ".btns.cfg", ".memo.cfg", ".sch.cfg" })
+        {
+            File.Delete(BaseName + extension);
+            File.Delete(BaseName + extension + ".bak");
+        }
     }
 
     [Theory]
@@ -135,6 +142,91 @@ public sealed class SendToRegistrationTests : IDisposable
         File.ReadAllText(BaseName + ".cmd.cfg").Should().Contain("書きかけの入力");
     }
 
+    [Fact]
+    public void 登録したプログラムは常駐中のらんちゃからすぐに起動でき終了の指定で常駐が終わる() => WithResident(() =>
+    {
+        using var probe = new LaunchProbe();
+        using var resident = WaitForResident();
+        Register(form => Click(form, "登録"), probe.FileName);
+
+        ResidentMessages.Post(ResidentWindow, ResidentMessages.WM_APPMSG_SHOWHIDE).Should().BeTrue();
+        nint launcher = WaitFor(resident, AppVersion.Title);
+        SendMessage(GetInput(launcher).Window, WM_SETTEXT, 0, LaunchProbe.Name);
+        Click(launcher, "実行");
+        SpinWait.SpinUntil(() => probe.ReadRuns().Length > 0, Timeout).Should().BeTrue("登録したプログラムが起動する");
+
+        SendOption("/close");
+        resident.WaitForExit(Timeout).Should().BeTrue("常駐が終わる");
+        ResidentWindow.Should().Be(0);
+    });
+
+    [Fact]
+    public void 再起動の指定で常駐が入れ替わる() => WithResident(() =>
+    {
+        using var before = WaitForResident();
+        SendOption("/restart");
+        before.WaitForExit(Timeout).Should().BeTrue("前の常駐が終わる");
+        using var after = WaitForResident();
+        after.Id.Should().NotBe(before.Id);
+    });
+
+    static void WithResident(Action operate)
+    {
+        new Config { TrayIcon = false, HideFirst = true, HotKey = "", WindowHideNoActive = false }
+            .Save(_ => Assert.Fail("初期設定の保存失敗"), BaseName).Should().BeTrue();
+        try
+        {
+            using (Process.Start(new ProcessStartInfo(Executable) { UseShellExecute = false })) { }
+            operate();
+        }
+        finally
+        {
+            // 再起動で入れ替わった常駐も残さない。利用者が使っているらんちゃは、実行ファイルの場所が違うため止めない。 pyfltr: allow-comment
+            foreach (var process in Process.GetProcessesByName(Path.GetFileName(BaseName)))
+            {
+                using (process)
+                {
+                    if (!IsUnderTest(process)) continue;
+                    process.Kill();
+                    process.WaitForExit();
+                }
+            }
+        }
+    }
+
+    static bool IsUnderTest(Process process)
+    {
+        try
+        {
+            return string.Equals(process.MainModule?.FileName, Executable, StringComparison.OrdinalIgnoreCase);
+        }
+        // 管理者として動くらんちゃの場所は読めず、終わったプロセスの場所は残らない。 pyfltr: allow-comment
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    static nint ResidentWindow => (nint)Data.Load(BaseName).Value.WindowHandle;
+
+    static Process WaitForResident()
+    {
+        uint id = 0;
+        SpinWait.SpinUntil(() =>
+        {
+            nint window = ResidentWindow;
+            return window != 0 && GetWindowThreadProcessId(window, out id) != 0;
+        }, Timeout).Should().BeTrue("常駐の窓口ができる");
+        return Process.GetProcessById((int)id);
+    }
+
+    static void SendOption(string option)
+    {
+        using var process = Process.Start(new ProcessStartInfo(Executable, option) { UseShellExecute = false })!;
+        process.WaitForExit(Timeout).Should().BeTrue();
+        process.ExitCode.Should().Be(0);
+    }
+
     static void Dismiss(nint window, int message, nint wParam = 0)
     {
         PostMessage(window, message, wParam, 0).Should().BeTrue();
@@ -147,16 +239,16 @@ public sealed class SendToRegistrationTests : IDisposable
         Click(form, "閉じる");
     }
 
-    static void Register(Action<nint> operate) => Run((process, form) =>
+    static void Register(Action<nint> operate, string? file = null) => Run((process, form) =>
     {
         operate(form);
         process.WaitForExit(Timeout).Should().BeTrue("確認を出さずに終わる");
         process.ExitCode.Should().Be(0);
-    });
+    }, file);
 
-    static void Run(Action<Process, nint> operate)
+    static void Run(Action<Process, nint> operate, string? file = null)
     {
-        using var process = Process.Start(new ProcessStartInfo(Executable, $"\"{Executable}\"") { UseShellExecute = false })!;
+        using var process = Process.Start(new ProcessStartInfo(Executable, $"\"{file ?? Executable}\"") { UseShellExecute = false })!;
         try
         {
             operate(process, WaitFor(process, "らんちゃ : コマンドの編集"));

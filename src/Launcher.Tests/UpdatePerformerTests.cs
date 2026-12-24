@@ -1,4 +1,8 @@
 using System.Diagnostics;
+using System.IO.Compression;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
 using FluentAssertions;
 using Launcher.Updater;
 using Xunit;
@@ -8,67 +12,76 @@ namespace Launcher.Tests;
 public sealed class UpdatePerformerTests
 {
     [Fact]
-    public void GenerateBatchScript_親プロセス待機コードが含まれる()
+    public async Task 配信されたZIPを動作中のアプリが終わってから適用し新しいアプリを起動する()
     {
-        List<string> files = ["test.exe", "test.dll"];
-        var result = UpdatePerformer.GenerateBatchScript(
-            1234, @"C:\app", @"C:\temp\update", @"C:\app\test.exe", @"C:\temp\_update.bat", files);
+        using var env = new BatchEnvironment();
+        env.WriteApp("app.cmd", StartScript("old"));
+        env.WriteApp(@"sub\lib.dll", "old-lib");
+        env.WriteApp("user.cfg", "user-data");
+        using var server = new TcpListener(IPAddress.Loopback, 0);
+        server.Start();
+        var serving = ServeAsync(server, CreateZip(("app.cmd", StartScript("new")), ("sub/lib.dll", "new-lib")));
+        // 更新前から動いているアプリの代わりに、入力を待つプロセスを使う。 pyfltr: allow-comment
+        using var running = Process.Start(new ProcessStartInfo("cmd.exe", "/d /c pause")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardInput = true,
+        })!;
+        try
+        {
+            var release = new GitHubRelease { DownloadUrl = $"http://127.0.0.1:{((IPEndPoint)server.LocalEndpoint).Port}/update.zip" };
+            await UpdatePerformer.PerformUpdateAsync(release, appExecutable: env.AppPath("app.cmd"), processId: running.Id);
+            await serving;
+            // timeoutは、アプリがまだ動いていると判定した後にだけバッチが起動する。 pyfltr: allow-comment
+            SpinWait.SpinUntil(() => CountWaiting() > 0, TimeSpan.FromSeconds(30)).Should().BeTrue("バッチがアプリの終了を待つ");
+            env.ReadApp(@"sub\lib.dll").Should().Be("old-lib", "動作中のアプリのファイルは置き換えない");
+        }
+        finally
+        {
+            running.Kill(entireProcessTree: true);
+        }
 
-        result.Should().Contain("tasklist /FI \"PID eq 1234\"");
-        result.Should().Contain("find \"1234\"");
-        result.Should().Contain("goto WAIT_DONE");
+        string started = env.AppPath("started.txt");
+        SpinWait.SpinUntil(() => ReadIfPresent(started)?.EndsWith('\n') == true, TimeSpan.FromSeconds(30)).Should().BeTrue("更新後にアプリを起動する");
+        File.ReadAllText(started).Trim().Should().Be("new");
+        env.ReadApp(@"sub\lib.dll").Should().Be("new-lib");
+        env.ReadApp("user.cfg").Should().Be("user-data");
+        SpinWait.SpinUntil(() => Directory.GetDirectories(env.AppDir, "_update_backup_*").Length == 0, TimeSpan.FromSeconds(30))
+            .Should().BeTrue("退避したファイルを残さない");
     }
 
-    [Fact]
-    public void GenerateBatchScript_ZIP内ファイルだけを退避してコピーする()
-    {
-        List<string> files = ["app.exe", @"sub\lib.dll"];
-        var result = UpdatePerformer.GenerateBatchScript(
-            1000, @"C:\app", @"C:\temp\update", @"C:\app\app.exe", @"C:\temp\_update_ab12.bat", files);
+    static string StartScript(string version) => $"@>\"%~dp0started.txt\" echo {version}& exit\r\n";
 
-        result.Should().Contain(@"move /Y ""C:\app\app.exe"" ""C:\app\_update_backup_update_ab12\app.exe""");
-        result.Should().Contain(@"move /Y ""C:\app\sub\lib.dll"" ""C:\app\_update_backup_update_ab12\sub\lib.dll""");
-        result.Should().Contain(@"copy /Y ""C:\temp\update\app.exe"" ""C:\app\app.exe""");
-        result.Should().Contain(@"copy /Y ""C:\temp\update\sub\lib.dll"" ""C:\app\sub\lib.dll""");
-        result.Should().NotContain(".cfg");
-        result.Should().NotContain("xcopy");
-        result.Should().NotContain(".old");
+    static int CountWaiting()
+    {
+        var processes = Process.GetProcessesByName("timeout");
+        foreach (var process in processes) process.Dispose();
+        return processes.Length;
     }
 
-    [Fact]
-    public void GenerateBatchScript_各コピーの結果を判定して復旧へ進む()
+    static byte[] CreateZip(params (string Name, string Content)[] files)
     {
-        List<string> files = ["app.exe"];
-        var result = UpdatePerformer.GenerateBatchScript(
-            1000, @"C:\app", @"C:\temp\update", @"C:\app\app.exe", @"C:\temp\_update.bat", files);
-
-        var lines = result.Split(Environment.NewLine);
-        int copy = Array.FindIndex(lines, l => l.StartsWith("copy /Y", StringComparison.Ordinal));
-        lines[copy - 1].Should().Be("ver >NUL");
-        lines[copy + 1].Should().Be("if errorlevel 1 goto RESTORE");
-        result.Should().Contain(":RESTORE");
-        result.Should().Contain(":RESTORE_FAILED");
+        using var stream = new MemoryStream();
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Create))
+        {
+            foreach (var (name, content) in files)
+            {
+                using var writer = new StreamWriter(archive.CreateEntry(name).Open());
+                writer.Write(content);
+            }
+        }
+        return stream.ToArray();
     }
 
-    [Fact]
-    public void GenerateBatchScript_アプリ起動コマンドが含まれる()
+    static async Task ServeAsync(TcpListener server, byte[] body)
     {
-        List<string> files = ["app.exe"];
-        var result = UpdatePerformer.GenerateBatchScript(
-            1000, @"C:\app", @"C:\temp\update", @"C:\app\app.exe", @"C:\temp\_update.bat", files);
-
-        result.Should().Contain(@"start """" ""C:\app\app.exe""");
-    }
-
-    [Fact]
-    public void GenerateBatchScript_echoオフとexit()
-    {
-        List<string> files = ["app.exe"];
-        var result = UpdatePerformer.GenerateBatchScript(
-            1000, @"C:\app", @"C:\temp\update", @"C:\app\app.exe", @"C:\temp\_update.bat", files);
-
-        result.Should().StartWith("@echo off");
-        result.Should().Contain("exit");
+        using var client = await server.AcceptTcpClientAsync();
+        var stream = client.GetStream();
+        using var reader = new StreamReader(stream, Encoding.ASCII, leaveOpen: true);
+        while (!string.IsNullOrEmpty(await reader.ReadLineAsync())) { }
+        await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n"));
+        await stream.WriteAsync(body);
     }
 
     [Fact]
@@ -260,7 +273,11 @@ public sealed class UpdatePerformerTests
         }
     }
 
-    private static string? ReadIfPresent(string path) => File.Exists(path) ? File.ReadAllText(path) : null;
+    private static string? ReadIfPresent(string path)
+    {
+        try { return File.ReadAllText(path); }
+        catch (IOException) { return null; }
+    }
 
     /// <summary>
     /// 生成した更新バッチを隔離フォルダで実行する環境。
