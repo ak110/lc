@@ -152,6 +152,6 @@ static class Program
 
     static void NotifyDiscardFailure(IWin32Window? owner, string result) => MessageBox.Show(owner,
         result + "前の書きかけは消せませんでした。\r\n"
-            + "次に同じファイルを「送る」で開いた時に「前回の書きかけ」と出たら、「元に戻す」を押してください。",
+            + "次に同じファイルを「送る」で開いた時に「前回の書きかけを戻す」が出ても、押さなくてかまいません。",
         AppVersion.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
 }

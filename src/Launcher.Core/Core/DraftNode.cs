@@ -19,10 +19,4 @@ public sealed class DraftNode
     {
         if (children.Remove(from, out var child)) children[to] = child;
     }
-
-    public void Discard()
-    {
-        Value = null;
-        children.Clear();
-    }
 }

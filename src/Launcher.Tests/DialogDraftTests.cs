@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FluentAssertions;
 using Launcher.Core;
 using Launcher.UI;
@@ -46,13 +47,38 @@ public sealed class DialogDraftTests
                 form.DialogResult.Should().Be(DialogResult.Cancel);
             });
             draft.Value.Should().NotBeNull(form.Text);
-            using var reopened = open(draft);
-            Find<Button>(reopened, "buttonResetDraft").Should().NotBeNull(reopened.Text);
+            string kept = JsonSerializer.Serialize(draft.Value);
+
+            using var untouched = open(draft);
+            Operate(untouched, () =>
+            {
+                var button = Find<Button>(untouched, RestoreButton)!;
+                button.Visible.Should().BeTrue(untouched.Text);
+                button.Right.Should().BeLessThanOrEqualTo(Find<Button>(untouched, "buttonOk")!.Left, untouched.Text);
+                button.PreferredSize.Width.Should().BeLessThanOrEqualTo(button.Width, untouched.Text);
+                CloseForm(untouched, closeBy);
+            });
+            JsonSerializer.Serialize(draft.Value).Should().Be(kept, "戻さずに閉じても書きかけは残る");
+
+            using var rewritten = open(new DraftNode { Value = draft.Value });
+            Operate(rewritten, () =>
+            {
+                edit(rewritten);
+                Find<Button>(rewritten, RestoreButton)!.Visible.Should().BeFalse($"{rewritten.Text}で書き始めた");
+            });
+
+            using var restored = open(draft);
+            Operate(restored, () =>
+            {
+                Restore(restored);
+                CloseForm(restored, closeBy);
+            });
+            JsonSerializer.Serialize(draft.Value).Should().Be(kept, "戻した内容は閉じる前と同じである");
         }
     });
 
     [Fact]
-    public void コマンドの書きかけは開き直すと戻り登録すると消える() => UiAcceptance.Run(() =>
+    public void コマンドの書きかけは開き直してボタンで戻せ登録すると消える() => UiAcceptance.Run(() =>
     {
         var draft = new DraftNode();
         var command = new Command { Name = "元の名前", FileName = "a.exe" };
@@ -60,7 +86,7 @@ public sealed class DialogDraftTests
         {
             Operate(form, () =>
             {
-                Find<Button>(form, "buttonResetDraft").Should().BeNull();
+                Find<Button>(form, RestoreButton).Should().BeNull();
                 Find<TextBox>(form, "textBox3")!.Text = "書きかけの引数";
                 form.Close();
             }).Should().Be(DialogResult.Cancel);
@@ -70,62 +96,73 @@ public sealed class DialogDraftTests
         using var reopened = new EditCommandForm(command, "保存", draft);
         Operate(reopened, () =>
         {
+            Find<TextBox>(reopened, "textBox3")!.Text.Should().BeEmpty("開いた時は保存済みの内容で始まる");
+            Restore(reopened);
             Find<TextBox>(reopened, "textBox3")!.Text.Should().Be("書きかけの引数");
-            Find<Button>(reopened, "buttonResetDraft").Should().NotBeNull();
             reopened.AcceptButton!.PerformClick();
         }).Should().Be(DialogResult.OK);
         command.Param.Should().Be("書きかけの引数");
 
         using var saved = new EditCommandForm(command, "保存", draft);
-        Find<Button>(saved, "buttonResetDraft").Should().BeNull("保存した内容は書きかけとして残さない");
+        Find<Button>(saved, RestoreButton).Should().BeNull("保存した内容は書きかけとして残さない");
     });
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void 書きかけは確認してから元の内容へ戻せる(bool accept) => UiAcceptance.Run(() =>
+    [Fact]
+    public void 戻さずに新しく書くと前の書きかけは新しい入力に置き換わる() => UiAcceptance.Run(() =>
     {
-        var draft = new DraftNode { Value = new Command { Name = "書きかけ", WorkDir = "" } };
-        var command = new Command { Name = "元の名前" };
-        using var form = new EditCommandForm(command, "保存", draft);
+        var draft = new DraftNode { Value = new Command { Name = "前の書きかけ", WorkDir = "" } };
+        using var form = new EditCommandForm(new Command { Name = "元の名前" }, "保存", draft);
         Operate(form, () =>
         {
-            var button = Find<Button>(form, "buttonResetDraft")!;
-            var label = Find<Label>(form, "labelDraft")!;
-            label.Right.Should().BeLessThanOrEqualTo(Find<Button>(form, "buttonOk")!.Left);
-            label.PreferredWidth.Should().BeLessThanOrEqualTo(label.Width);
-            AnswerConfirm(accept, button.PerformClick);
-            Find<TextBox>(form, "textBox1")!.Text.Should().Be(accept ? "元の名前" : "書きかけ");
-            button.Visible.Should().Be(!accept);
+            var name = Find<TextBox>(form, "textBox1")!;
+            name.Text.Should().Be("元の名前");
+            name.Text = "新しい入力";
             form.Close();
         });
-        (draft.Value is null).Should().Be(accept);
+        ((Command)draft.Value!).Name.Should().Be("新しい入力");
     });
 
     [Theory]
-    [InlineData(true)]
     [InlineData(false)]
-    public void 親を元に戻すと子の画面の書きかけも捨てる(bool accept) => UiAcceptance.Run(() =>
+    [InlineData(true)]
+    public void 書いた内容を自分で元へ直して閉じると戻していない書きかけだけが残る(bool restore) => UiAcceptance.Run(() =>
     {
+        var draft = new DraftNode { Value = new Command { Name = "書きかけ", WorkDir = "" } };
+        using var form = new EditCommandForm(new Command { Name = "元の名前" }, "保存", draft);
+        Operate(form, () =>
+        {
+            var name = Find<TextBox>(form, "textBox1")!;
+            if (restore) Restore(form);
+            else name.Text = "書いてすぐ消す文";
+            name.Text = "元の名前";
+            form.Close();
+        });
+        (draft.Value as Command)?.Name.Should().Be("書きかけ");
+        (draft.Value is null).Should().Be(restore);
+    });
+
+    [Fact]
+    public void 子の画面の書きかけは親の画面で戻さなくても子の画面で戻せる() => UiAcceptance.Run(() =>
+    {
+        var original = new SchedulerData { Items = [new SchedulerItem { Id = "a", Name = "元の名前" }] };
         var draft = new DraftNode
         {
-            Value = new SchedulerData { Items = [new SchedulerItem { Id = "a", Name = "元の名前" }, new SchedulerItem { Id = "b" }] },
+            Value = new SchedulerData { Items = [.. original.Items, new SchedulerItem { Id = "b" }] },
         };
         draft.Child("a").Value = new SchedulerItem { Id = "a", Name = "書きかけの名前" };
-        var original = new SchedulerData { Items = [new SchedulerItem { Id = "a", Name = "元の名前" }] };
         using var form = new SchedulerConfigForm(original, draft);
         Operate(form, () =>
         {
-            AnswerConfirm(accept, Find<Button>(form, "buttonResetDraft")!.PerformClick);
-            var items = Find<ListBox>(form, "listBoxItems")!;
-            items.Items.Count.Should().Be(accept ? 1 : 2);
-            items.SelectedIndex = 0;
+            Find<ListBox>(form, "listBoxItems")!.Items.Count.Should().Be(1);
             OperateChild<SchedulerItemForm>(Find<Button>(form, "buttonEdit")!.PerformClick, item =>
             {
-                Find<TextBox>(item, "textBoxName")!.Text.Should().Be(accept ? "元の名前" : "書きかけの名前");
-                (Find<Button>(item, "buttonResetDraft") is null).Should().Be(accept);
+                var name = Find<TextBox>(item, "textBoxName")!;
+                name.Text.Should().Be("元の名前");
+                Restore(item);
+                name.Text.Should().Be("書きかけの名前");
                 item.Close();
             });
+            Find<Button>(form, RestoreButton)!.Visible.Should().BeTrue("子の画面を閉じただけでは親の内容は変わらない");
         });
     });
 
@@ -154,7 +191,12 @@ public sealed class DialogDraftTests
         original.Items.Should().BeEmpty("保存するまで予定は動かない");
 
         using var reopened = new SchedulerConfigForm(original, draft);
-        Operate(reopened, () => reopened.AcceptButton!.PerformClick());
+        Operate(reopened, () =>
+        {
+            Find<ListBox>(reopened, "listBoxItems")!.Items.Count.Should().Be(0);
+            Restore(reopened);
+            reopened.AcceptButton!.PerformClick();
+        });
         var saved = reopened.Value.Items.Should().ContainSingle().Which;
         saved.Name.Should().Be("朝の予定");
         saved.Schedules.Should().ContainSingle().Which.Times.Should().ContainSingle();
@@ -185,12 +227,13 @@ public sealed class DialogDraftTests
                 AnswerConfirm(true, Find<Button>(item, "buttonTaskClone")!.PerformClick);
                 OperateChild<SchedulerTaskForm>(Find<Button>(item, "buttonTaskEdit")!.PerformClick, task =>
                 {
-                    Find<TextBox>(task, "textBoxFileName")!.Text.Should().BeEmpty("複製したタスクは別の対象である");
+                    Find<Button>(task, RestoreButton).Should().BeNull("複製したタスクは別の対象である");
                     task.Close();
                 });
                 Find<ListBox>(item, "listBoxTasks")!.SelectedIndex = 0;
                 OperateChild<SchedulerTaskForm>(Find<Button>(item, "buttonTaskEdit")!.PerformClick, task =>
                 {
+                    Restore(task);
                     Find<TextBox>(task, "textBoxFileName")!.Text.Should().Be("書きかけ.exe");
                     task.Close();
                 });
@@ -201,6 +244,7 @@ public sealed class DialogDraftTests
             {
                 OperateChild<SchedulerTaskForm>(Find<Button>(item, "buttonTaskEdit")!.PerformClick, task =>
                 {
+                    Restore(task);
                     Find<TextBox>(task, "textBoxFileName")!.Text.Should().Be("書きかけ.exe", "親を「閉じる」で閉じても子の書きかけは残る");
                     task.Close();
                 });
@@ -231,9 +275,13 @@ public sealed class DialogDraftTests
         using var reopened = new ConfigForm(config, new ButtonLauncherData(), draft);
         Operate(reopened, () =>
         {
+            Find<NumericUpDown>(reopened, "numericUpDown1")!.Value.Should().NotBe(5);
+            Restore(reopened);
             Find<NumericUpDown>(reopened, "numericUpDown1")!.Value.Should().Be(5);
             OperateChild<EnvConfigForm>(((Button)Find<GroupBox>(reopened, "groupBox4")!.Controls["button1"]!).PerformClick, env =>
             {
+                Find<ListBox>(env, "listBox2")!.Items.Cast<string>().Should().Equal("LC_TEST_ENV");
+                Restore(env);
                 Find<ListBox>(env, "listBox2")!.Items.Cast<string>().Should().BeEmpty();
                 env.AcceptButton!.PerformClick();
             });
@@ -279,6 +327,15 @@ public sealed class DialogDraftTests
             host.Close();
         }
     });
+
+    const string RestoreButton = "buttonRestoreDraft";
+
+    static void Restore(Form form)
+    {
+        var button = Find<Button>(form, RestoreButton)!;
+        button.PerformClick();
+        button.Visible.Should().BeFalse("戻した後は押す必要がない");
+    }
 
     static T? Find<T>(Form form, string name) where T : Control => form.Controls.Find(name, true).OfType<T>().SingleOrDefault();
 

@@ -154,10 +154,10 @@ public sealed class DialogLayoutTests
     [InlineData("コマンドの編集", true)]
     [InlineData("スケジュール項目の編集", false)]
     [InlineData("スケジュール項目の編集", true)]
-    public void Tabキーは他の項目を通った後に確定と閉じるへ移る(string name, bool restored) => UiAcceptance.Run(() =>
+    public void Tabキーは他の項目を通った後に確定と閉じるへ移る(string name, bool hasDraft) => UiAcceptance.Run(() =>
     {
         var draft = new DraftNode();
-        if (restored)
+        if (hasDraft)
         {
             using var edited = Open(name, draft);
             UiAcceptance.InspectDialog(edited, () => Edit(edited));
@@ -165,7 +165,7 @@ public sealed class DialogLayoutTests
         using var form = Open(name, draft);
         UiAcceptance.InspectDialog(form, () =>
         {
-            string[] expectedLast = restored ? ["buttonResetDraft", .. AcceptAndClose] : AcceptAndClose;
+            string[] expectedLast = hasDraft ? ["buttonRestoreDraft", .. AcceptAndClose] : AcceptAndClose;
             var stops = new List<string>();
             for (var control = form.GetNextControl(null, true); control is not null; control = form.GetNextControl(control, true))
             {

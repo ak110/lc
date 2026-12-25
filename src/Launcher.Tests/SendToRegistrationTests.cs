@@ -40,7 +40,7 @@ public sealed class SendToRegistrationTests : IDisposable
     [InlineData(CloseBy.TitleBarClose)]
     [InlineData(CloseBy.Escape)]
     [InlineData(CloseBy.CloseButton)]
-    public void 送るから開いた登録はどの閉じ方でも確認せずに終わり開き直すと続きから登録できる(CloseBy closeBy)
+    public void 送るから開いた登録はどの閉じ方でも確認せずに終わり開き直すとボタンで戻して登録できる(CloseBy closeBy)
     {
         Register(form =>
         {
@@ -63,30 +63,39 @@ public sealed class SendToRegistrationTests : IDisposable
 
         Register(form =>
         {
-            GetInput(form).Text.Should().Be("書きかけの入力");
+            GetInput(form).Text.Should().NotBe("書きかけの入力", "開いた時は元の内容で始まる");
+            Click(form, "閉じる");
+        });
+
+        Register(form =>
+        {
+            Restore(form, "書きかけの入力");
             Click(form, "登録");
         });
         File.ReadAllText(BaseName + ".cmd.cfg").Should().Contain("書きかけの入力");
 
         Register(form =>
         {
-            GetInput(form).Text.Should().NotBe("書きかけの入力", "登録した内容は書きかけとして残さない");
+            FindButton(form, RestoreButton).Should().Be(0, "登録した内容は書きかけとして残さない");
             Click(form, "閉じる");
         });
     }
 
-    [Fact]
-    public void 同じ書きかけを開いた別の画面を変えずに閉じても新しい書きかけを上書きしない()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void 同じ書きかけを開いた別の画面を変えずに閉じても新しい書きかけを上書きしない(bool restore)
     {
         Register(form => Edit(form, "最初の入力"));
         Register(unchanged =>
         {
+            if (restore) Restore(unchanged, "最初の入力");
             Register(form => Edit(form, "新しい入力"));
             Click(unchanged, "閉じる");
         });
         Register(form =>
         {
-            GetInput(form).Text.Should().Be("新しい入力");
+            Restore(form, "新しい入力");
             Click(form, "閉じる");
         });
     }
@@ -105,7 +114,7 @@ public sealed class SendToRegistrationTests : IDisposable
         });
         Register(form =>
         {
-            GetInput(form).Text.Should().Be("書きかけの入力");
+            Restore(form, "書きかけの入力");
             Click(form, "閉じる");
         });
     }
@@ -295,8 +304,22 @@ public sealed class SendToRegistrationTests : IDisposable
         return (input, text.ToString());
     }
 
-    static void Click(nint form, string text) =>
-        PostMessage(FindChild(form, window => GetText(GetWindowText, window) == text), BM_CLICK, 0, 0).Should().BeTrue();
+    static void Click(nint form, string text)
+    {
+        nint button = FindButton(form, text);
+        button.Should().NotBe(0, $"「{text}」がある");
+        PostMessage(button, BM_CLICK, 0, 0).Should().BeTrue();
+    }
+
+    const string RestoreButton = "前回の書きかけを戻す";
+
+    static void Restore(nint form, string expected)
+    {
+        Click(form, RestoreButton);
+        SpinWait.SpinUntil(() => GetInput(form).Text == expected, Timeout).Should().BeTrue($"「{expected}」が欄へ戻る");
+    }
+
+    static nint FindButton(nint form, string text) => FindChild(form, window => GetText(GetWindowText, window) == text);
 
     static nint FindChild(nint form, Func<nint, bool> matches)
     {
@@ -307,7 +330,6 @@ public sealed class SendToRegistrationTests : IDisposable
             found = window;
             return false;
         }, 0);
-        found.Should().NotBe(0, "操作する部品がある");
         return found;
     }
 

@@ -10,60 +10,87 @@ public static class DialogDraft
     {
         show(original);
         string unchanged = JsonSerializer.Serialize(read());
+        var kept = draft.Value as T;
 
-        if (draft.Value is T restored)
+        if (kept is not null)
         {
-            show(restored);
-            AddRestoredNotice(form, cancel, () =>
+            var previous = kept;
+            var button = AddRestoreButton(form, cancel);
+            button.Click += (_, _) =>
             {
-                draft.Discard();
-                show(original);
-            });
+                kept = null;
+                show(previous);
+                form.SelectNextControl(null, true, true, true, false);
+                button.Visible = false;
+            };
+            HideOnEdit(form, button, IsChanged);
         }
 
         form.FormClosing += (_, _) =>
         {
-            var current = read();
-            bool changed = JsonSerializer.Serialize(current) != unchanged;
-            draft.Value = form.DialogResult != DialogResult.OK && changed ? current : null;
+            if (form.DialogResult == DialogResult.OK) draft.Value = null;
+            else draft.Value = IsChanged() ? read() : kept;
         };
+
+        bool IsChanged() => JsonSerializer.Serialize(read()) != unchanged;
     }
 
-    static void AddRestoredNotice(Form form, Button cancel, Action reset)
+    static Button AddRestoreButton(Form form, Button cancel)
     {
         var footer = cancel.Parent!;
-        int margin = footer.ClientSize.Width - cancel.Right;
         var accept = (Button)form.AcceptButton!;
         var button = new Button
         {
-            Name = "buttonResetDraft",
-            Text = "元に戻す",
-            Location = new Point(margin, cancel.Top),
-            Size = cancel.Size,
+            Name = "buttonRestoreDraft",
+            Text = "前回の書きかけを戻す",
+            Location = new Point(footer.ClientSize.Width - cancel.Right, cancel.Top),
+            Size = new Size(cancel.Width * 2, cancel.Height),
             Anchor = (cancel.Anchor & ~AnchorStyles.Right) | AnchorStyles.Left,
             TabIndex = accept.TabIndex,
             UseVisualStyleBackColor = true,
         };
-        var label = new Label
-        {
-            Name = "labelDraft",
-            Text = "前回の書きかけ",
-            Location = new Point(button.Right, cancel.Top),
-            Size = new Size(cancel.Width * 6 / 5, cancel.Height),
-            Anchor = (cancel.Anchor & ~AnchorStyles.Right) | AnchorStyles.Left,
-            TextAlign = ContentAlignment.MiddleLeft,
-        };
-        button.Click += (_, _) =>
-        {
-            if (!ConfirmDialog.Show(form, "書きかけを捨てて、元の内容に戻しますか？", "確認",
-                "元に戻す", MessageBoxIcon.Warning)) return;
-            reset();
-            form.SelectNextControl(null, true, true, true, false);
-            button.Visible = label.Visible = false;
-        };
         accept.TabIndex++;
         cancel.TabIndex++;
         footer.Controls.Add(button);
-        footer.Controls.Add(label);
+        return button;
+    }
+
+    static void HideOnEdit(Control parent, Button button, Func<bool> isChanged)
+    {
+        foreach (Control control in parent.Controls)
+        {
+            if (control == button) continue;
+            switch (control)
+            {
+                // NumericUpDownのValueは読むと入力途中の文字を書き換えるため、文字の入力では値を比べない。 pyfltr: allow-comment
+                case TextBoxBase text:
+                    text.TextChanged += Hide;
+                    break;
+                case CheckBox checkBox:
+                    checkBox.CheckedChanged += Hide;
+                    break;
+                case RadioButton radioButton:
+                    radioButton.CheckedChanged += Hide;
+                    break;
+                case ComboBox comboBox:
+                    comboBox.SelectedIndexChanged += Hide;
+                    break;
+                // 一覧の中身はボタンとダブルクリックだけで変わり、変わったことを知らせるイベントがない。 pyfltr: allow-comment
+                case Button other:
+                    other.Click += HideIfChanged;
+                    break;
+                case ListBox list:
+                    list.DoubleClick += HideIfChanged;
+                    break;
+            }
+            HideOnEdit(control, button, isChanged);
+        }
+
+        void Hide(object? sender, EventArgs e) => button.Visible = false;
+
+        void HideIfChanged(object? sender, EventArgs e)
+        {
+            if (button.Visible && isChanged()) button.Visible = false;
+        }
     }
 }
