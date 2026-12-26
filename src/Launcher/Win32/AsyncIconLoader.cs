@@ -181,7 +181,13 @@ public sealed class AsyncIconLoader : IDisposable
     private void CallEvent(Request r, System.Drawing.Icon? icon)
     {
         EventHandler<IconLoadedEventArgs>? handler = IconLoaded;
-        handler?.Invoke(this, new IconLoadedEventArgs(
+        if (handler is null)
+        {
+            icon?.Dispose();
+            return;
+        }
+
+        handler(this, new IconLoadedEventArgs(
             icon, r.FileName, r.Small, r.Arg, r.Generation));
     }
 

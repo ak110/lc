@@ -6,6 +6,53 @@ namespace Launcher.Tests;
 
 public sealed class AsyncIconLoaderTests
 {
+    [Theory]
+    [InlineData("購読なし")]
+    [InlineData("取得中に解除")]
+    [InlineData("購読継続")]
+    public void アイコンは受け取り先があるときだけ受信側に解放を任せる(string scenario)
+    {
+        using var icon = (Icon)SystemIcons.Application.Clone();
+        using var started = new ManualResetEventSlim();
+        using var resume = new ManualResetEventSlim();
+        using var nextStarted = new ManualResetEventSlim();
+        using var loader = new AsyncIconLoader(workerCount: 1, extractIcon: (name, _) =>
+        {
+            if (name == "next.exe")
+            {
+                nextStarted.Set();
+                return null;
+            }
+            started.Set();
+            return resume.Wait(TimeSpan.FromSeconds(10)) ? icon : null;
+        });
+        Icon? received = null;
+        void Receive(object? sender, IconLoadedEventArgs e)
+        {
+            if (e.FileName == "test.exe") received = e.Icon;
+        }
+
+        if (scenario != "購読なし") loader.IconLoaded += Receive;
+        loader.Load("test.exe", true, null);
+        started.Wait(TimeSpan.FromSeconds(5)).Should().BeTrue();
+        if (scenario == "取得中に解除") loader.IconLoaded -= Receive;
+        resume.Set();
+        loader.Load("next.exe", true, null);
+        nextStarted.Wait(TimeSpan.FromSeconds(5)).Should().BeTrue();
+
+        if (scenario == "購読継続")
+        {
+            received.Should().BeSameAs(icon);
+            using var bitmap = icon.ToBitmap();
+            bitmap.Size.Should().Be(icon.Size);
+        }
+        else
+        {
+            received.Should().BeNull();
+            Assert.Throws<ObjectDisposedException>(() => icon.Handle);
+        }
+    }
+
     [Fact]
     public void Clear後にLoad可能()
     {
