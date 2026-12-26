@@ -343,45 +343,21 @@ public sealed class ButtonLauncherPresenterTests
     }
 
     [Fact]
-    public void MoveTab_移動元がデフォルトタブの場合DefaultTabIndexが追従する()
+    public void MoveTab_どの位置へ移動してもデフォルトタブは同じタブを指す()
     {
-        var data = new ButtonLauncherData();
-        data.Tabs.Add(new ButtonTab { Name = "Tab1" });
-        data.Tabs.Add(new ButtonTab { Name = "Tab2" });
-        data.Tabs.Add(new ButtonTab { Name = "Tab3" });
-        data.DefaultTabIndex = 0;
+        const int count = 4;
+        for (int from = 0; from < count; from++)
+            for (int to = 0; to < count; to++)
+                for (int selected = 0; selected < count; selected++)
+                {
+                    var data = new ButtonLauncherData { DefaultTabIndex = selected };
+                    for (int i = 0; i < count; i++) data.Tabs.Add(new ButtonTab { Name = $"Tab{i}" });
+                    var expected = data.Tabs[selected];
 
-        ButtonLauncherPresenter.MoveTab(data, 0, 1);
+                    ButtonLauncherPresenter.MoveTab(data, from, to);
 
-        data.DefaultTabIndex.Should().Be(1);
-    }
-
-    [Fact]
-    public void MoveTab_移動先がデフォルトタブの場合DefaultTabIndexがスワップされる()
-    {
-        var data = new ButtonLauncherData();
-        data.Tabs.Add(new ButtonTab { Name = "Tab1" });
-        data.Tabs.Add(new ButtonTab { Name = "Tab2" });
-        data.Tabs.Add(new ButtonTab { Name = "Tab3" });
-        data.DefaultTabIndex = 1;
-
-        ButtonLauncherPresenter.MoveTab(data, 0, 1);
-
-        data.DefaultTabIndex.Should().Be(0);
-    }
-
-    [Fact]
-    public void MoveTab_無関係のデフォルトタブは変わらない()
-    {
-        var data = new ButtonLauncherData();
-        data.Tabs.Add(new ButtonTab { Name = "Tab1" });
-        data.Tabs.Add(new ButtonTab { Name = "Tab2" });
-        data.Tabs.Add(new ButtonTab { Name = "Tab3" });
-        data.DefaultTabIndex = 2;
-
-        ButtonLauncherPresenter.MoveTab(data, 0, 1);
-
-        data.DefaultTabIndex.Should().Be(2);
+                    data.Tabs[data.DefaultTabIndex].Should().BeSameAs(expected, $"{from}から{to}へ移動、デフォルトは{selected}");
+                }
     }
 
     #endregion

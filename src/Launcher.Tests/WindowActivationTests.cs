@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using FluentAssertions;
 using Launcher.Core;
 using Launcher.UI;
@@ -70,4 +71,26 @@ public sealed class WindowActivationTests
         WindowHelper.ActivateForce(nested);
         nested.Visible.Should().BeTrue();
     });
+
+    [Fact]
+    public void 前面化の後もフォアグラウンドのロック時間は元の値のまま() => UiAcceptance.Run(() =>
+    {
+        using var form = new Form();
+        uint before = ForegroundLockTimeout();
+
+        WindowHelper.ActivateForce(form);
+
+        ForegroundLockTimeout().Should().Be(before);
+    });
+
+    static uint ForegroundLockTimeout()
+    {
+        uint value = 0;
+        SystemParametersInfo(0x2000, 0, ref value, 0).Should().BeTrue();
+        return value;
+    }
+
+    [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool SystemParametersInfo(int action, int param, ref uint value, int winIni);
 }

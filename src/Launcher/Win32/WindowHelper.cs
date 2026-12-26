@@ -81,12 +81,12 @@ public sealed class WindowHelper
     {
         using var ati = new AttachThreadInput();
         ReleaseCapture();
-        int time = 0;
-        if (!SystemParametersInfo(SPI_GETFOREGROUNDLOCKTIMEOUT, 0, ref time, 0))
+        uint time = 0;
+        if (!GetSystemParameter(SPI_GETFOREGROUNDLOCKTIMEOUT, 0, ref time, 0))
         {
             LogSystemParametersInfoFailure("GET");
         }
-        if (!SystemParametersInfo(SPI_SETFOREGROUNDLOCKTIMEOUT, 0, IntPtr.Zero, 0))
+        else if (time != 0 && !SetSystemParameter(SPI_SETFOREGROUNDLOCKTIMEOUT, 0, 0, 0))
         {
             LogSystemParametersInfoFailure("SET");
         }
@@ -103,7 +103,7 @@ public sealed class WindowHelper
         finally
         {
             if (!form.IsDisposed) form.TopMost = topMost;
-            if (time != 0 && !SystemParametersInfo(SPI_SETFOREGROUNDLOCKTIMEOUT, 0, ref time, 0))
+            if (time != 0 && !SetSystemParameter(SPI_SETFOREGROUNDLOCKTIMEOUT, 0, time, 0))
             {
                 LogSystemParametersInfoFailure("SET");
             }
@@ -147,13 +147,14 @@ public sealed class WindowHelper
     [return: MarshalAs(UnmanagedType.Bool)]
     static extern bool ReleaseCapture();
 
-    [DllImport("user32.dll", SetLastError = true)]
+    // 取得はpvParamの指す先へ書き込み、設定はpvParam自体を値として読むため、名前を分けて取り違えを防ぐ。 pyfltr: allow-comment
+    [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    static extern bool SystemParametersInfo(int uiAction, int uiParam, IntPtr pvParam, int fWinIni);
+    static extern bool GetSystemParameter(int uiAction, int uiParam, ref uint pvParam, int fWinIni);
 
-    [DllImport("user32.dll", SetLastError = true)]
+    [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    static extern bool SystemParametersInfo(int uiAction, int uiParam, ref int pvParam, int fWinIni);
+    static extern bool SetSystemParameter(int uiAction, int uiParam, nuint pvParam, int fWinIni);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

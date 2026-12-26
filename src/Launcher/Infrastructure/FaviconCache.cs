@@ -7,12 +7,14 @@ public sealed class FaviconCache
 {
     readonly string _cacheDir;
     readonly Action<string, string, string> warn;
+    readonly Func<string, byte[]> fetch;
 
-    public FaviconCache(string cacheDir, Action<string, string, string>? warningLogger = null)
+    public FaviconCache(string cacheDir, Action<string, string, string>? warningLogger = null,
+        Func<string, byte[]>? fetch = null)
     {
         _cacheDir = cacheDir;
         warn = warningLogger ?? DiagnosticLog.Warn;
-        Directory.CreateDirectory(cacheDir);
+        this.fetch = fetch ?? FetchFromApi;
     }
 
     public System.Drawing.Icon? Get(string url, bool small)
@@ -32,18 +34,8 @@ public sealed class FaviconCache
             }
             else
             {
-                pngBytes = FetchFromApi(host);
-                try
-                {
-                    File.WriteAllBytes(cachePath, pngBytes);
-                }
-                catch (IOException)
-                {
-                    if (File.Exists(cachePath))
-                    {
-                        pngBytes = File.ReadAllBytes(cachePath);
-                    }
-                }
+                pngBytes = fetch(host);
+                IoFailureHandler.IgnoreIoErrors(() => Store(cachePath, pngBytes));
             }
 
             return BitmapToIcon(pngBytes, small);
@@ -54,6 +46,22 @@ public sealed class FaviconCache
         {
             warn("Favicon", $"取得失敗: {e.GetType().Name}", "対応不要（アイコンなしで表示を継続した）");
             return null;
+        }
+    }
+
+    // 別のワーカーが書きかけや読取中のファイルに触れないよう、書き終えた一時ファイルを改名し、既にあれば置き換えない。 pyfltr: allow-comment
+    void Store(string cachePath, byte[] content)
+    {
+        Directory.CreateDirectory(_cacheDir);
+        string temporary = Path.Combine(_cacheDir, Path.GetRandomFileName());
+        try
+        {
+            File.WriteAllBytes(temporary, content);
+            File.Move(temporary, cachePath);
+        }
+        finally
+        {
+            File.Delete(temporary);
         }
     }
 

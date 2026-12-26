@@ -245,7 +245,7 @@ public static class Hook
     public static uint PrepareMessageQueue()
     {
         PeekMessage(out _, IntPtr.Zero, 0, 0, PM_NOREMOVE);
-        return GetCurrentThreadId();
+        return NativeMethods.GetCurrentThreadId();
     }
 
     public static void RunMessageLoop()
@@ -286,8 +286,6 @@ public static class Hook
     [DllImport("user32", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     static extern bool PostThreadMessage(uint idThread, uint msg, IntPtr wParam, IntPtr lParam);
-    [DllImport("kernel32")]
-    static extern uint GetCurrentThreadId();
 
     const uint PM_NOREMOVE = 0x0000;
     const uint WM_QUIT = 0x0012;

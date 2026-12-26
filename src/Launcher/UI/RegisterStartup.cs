@@ -56,7 +56,7 @@ public partial class RegisterStartup : UserControl
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public ShortcutFolders Folders { get; set; } = new(
-        () => ShellEnvironment.GetFolderPath(ShellEnvironment.SpecialFolder.CommonStartup),
+        () => Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup),
         () => Environment.GetFolderPath(Environment.SpecialFolder.Startup),
         () => Environment.GetFolderPath(Environment.SpecialFolder.SendTo));
 

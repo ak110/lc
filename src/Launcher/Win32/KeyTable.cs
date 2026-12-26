@@ -1,4 +1,3 @@
-using System.Text;
 using SystemKeys = System.Windows.Forms.Keys;
 
 namespace Launcher.Win32;
@@ -36,6 +35,9 @@ public static class KeyTable
         RLClick, LRClick,
         KeyCount,
     }
+
+    static readonly (string Prefix, Modifiers Modifier)[] ModifierPrefixes =
+        [("Ctrl+", Modifiers.Ctrl), ("Alt+", Modifiers.Alt), ("Shift+", Modifiers.Shift), ("Win+", Modifiers.Win)];
 
     static Dictionary<SystemKeys, Keys> vkeyToKeys = new Dictionary<SystemKeys, Keys>();
     static Dictionary<Keys, string> keysToKeyName = new Dictionary<Keys, string>();
@@ -144,56 +146,20 @@ public static class KeyTable
 
     public static string GetKeyName(Keys key, Modifiers modifiers)
     {
-        var str = new StringBuilder();
-        if ((modifiers & Modifiers.Ctrl) != 0)
-        {
-            str.Append("Ctrl+");
-        }
-        if ((modifiers & Modifiers.Alt) != 0)
-        {
-            str.Append("Alt+");
-        }
-        if ((modifiers & Modifiers.Shift) != 0)
-        {
-            str.Append("Shift+");
-        }
-        if ((modifiers & Modifiers.Win) != 0)
-        {
-            str.Append("Win+");
-        }
-        str.Append(GetKeyName(key));
-        return str.ToString();
+        return string.Concat(ModifierPrefixes.Where(p => (modifiers & p.Modifier) != 0).Select(p => p.Prefix)) + GetKeyName(key);
     }
 
     public static (Keys? Key, Modifiers Modifiers) GetKeyWithModifiers(string str)
     {
+        // 区切りの「+」はキー名にも含まれるため、修飾キーを先頭から外した残り全体をキー名とする。 pyfltr: allow-comment
         Modifiers modifiers = 0;
-        List<string> m = [.. str.Split('+')];
-        if (m.Contains("Ctrl"))
+        string name = str;
+        while (ModifierPrefixes.FirstOrDefault(p => name.StartsWith(p.Prefix, StringComparison.Ordinal)) is { Prefix: not null } found)
         {
-            modifiers = Modifiers.Ctrl;
+            modifiers |= found.Modifier;
+            name = name[found.Prefix.Length..];
         }
-        if (m.Contains("Alt"))
-        {
-            modifiers |= Modifiers.Alt;
-        }
-        if (m.Contains("Shift"))
-        {
-            modifiers |= Modifiers.Shift;
-        }
-        if (m.Contains("Win"))
-        {
-            modifiers |= Modifiers.Win;
-        }
-        string lastKey = m[m.Count - 1];
-        if (string.IsNullOrEmpty(lastKey))
-        {
-            return (null, (Modifiers)0);
-        }
-        Keys? key = GetKey(lastKey);
-        return key.HasValue ?
-            (key.Value, modifiers) :
-            (null, (Modifiers)0);
+        return name.Length > 0 && GetKey(name) is { } key ? (key, modifiers) : (null, (Modifiers)0);
     }
 
     public static Keys? GetKey(string str)

@@ -153,4 +153,18 @@ public sealed class KeyTableTests
         }
     }
 
+    [Fact]
+    public void 設定画面で選べる全キーは修飾キーの全組合せで名前から元へ戻る()
+    {
+        foreach (string name in KeyTable.GetKeyNames(false))
+        {
+            var key = KeyTable.GetKey(name)!.Value;
+            for (int bits = 0; bits < 16; bits++)
+            {
+                var modifiers = (KeyTable.Modifiers)bits;
+                string hotKey = KeyTable.GetKeyName(key, modifiers);
+                KeyTable.GetKeyWithModifiers(hotKey).Should().Be(((KeyTable.Keys?)key, modifiers), hotKey);
+            }
+        }
+    }
 }

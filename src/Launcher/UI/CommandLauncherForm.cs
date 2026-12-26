@@ -140,6 +140,7 @@ public partial class CommandLauncherForm : AutoHideForm
         imageList1.ImageSize = largeIcon ? new Size(32, 32) : new Size(16, 16);
         foreach (Command command in ownerForm.CommandList.Commands)
         {
+            command.IconIndex = -1;
             iconLoader.Load(command.FileName, !largeIcon, command);
         }
     }

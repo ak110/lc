@@ -13,7 +13,7 @@ public static class IconExtractor
             Marshal.SizeOf(shinfo), uFlags);
         if (hSuccess == IntPtr.Zero)
         {
-            throw new FileLoadException(path + " のアイコンの取得に失敗した");
+            throw new FileLoadException("アイコンの取得に失敗した");
         }
         return IconFromShFileInfo(shinfo);
     }
@@ -23,7 +23,7 @@ public static class IconExtractor
         int hr = NativeMethods.SHParseDisplayName(displayName, IntPtr.Zero, out IntPtr pidl, 0, out _);
         if (hr != 0 || pidl == IntPtr.Zero)
         {
-            throw new FileLoadException(displayName + " の PIDL 取得に失敗した");
+            throw new FileLoadException("PIDL の取得に失敗した");
         }
         try
         {
@@ -34,7 +34,7 @@ public static class IconExtractor
                 Marshal.SizeOf(shinfo), uFlags);
             if (hSuccess == IntPtr.Zero)
             {
-                throw new FileLoadException(displayName + " のアイコンの取得に失敗した");
+                throw new FileLoadException("アイコンの取得に失敗した");
             }
             return IconFromShFileInfo(shinfo);
         }

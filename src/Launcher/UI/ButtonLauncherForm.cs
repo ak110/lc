@@ -8,7 +8,7 @@ namespace Launcher.UI;
 public partial class ButtonLauncherForm : AutoHideForm
 {
     readonly ApplicationHostForm owner;
-    readonly AsyncIconLoader iconLoader = new();
+    readonly AsyncIconLoader iconLoader;
     readonly ContextMenuStrip buttonContextMenu;
     readonly ContextMenuStrip tabContextMenu;
     readonly ContextMenuStrip mainMenu;
@@ -32,9 +32,10 @@ public partial class ButtonLauncherForm : AutoHideForm
 
     ButtonLauncherData Data => owner.ButtonLauncherData;
 
-    public ButtonLauncherForm(ApplicationHostForm owner, ContextMenuStrip mainMenu)
+    public ButtonLauncherForm(ApplicationHostForm owner, ContextMenuStrip mainMenu, AsyncIconLoader? iconLoader = null)
     {
         InitializeComponent();
+        this.iconLoader = iconLoader ?? new AsyncIconLoader();
         this.owner = owner;
         this.mainMenu = mainMenu;
 
@@ -84,7 +85,7 @@ public partial class ButtonLauncherForm : AutoHideForm
         tabControl1.DragOver += TabControl1_DragOver;
         tabControl1.DragDrop += TabControl1_DragDrop;
 
-        iconLoader.IconLoaded += IconLoader_IconLoaded;
+        this.iconLoader.IconLoaded += IconLoader_IconLoaded;
 
         longPressTimer = new System.Windows.Forms.Timer { Interval = LongPressMilliseconds };
         longPressTimer.Tick += LongPressTimer_Tick;
@@ -117,7 +118,9 @@ public partial class ButtonLauncherForm : AutoHideForm
 
     private void BuildTabs()
     {
+        var oldPages = tabControl1.TabPages.Cast<TabPage>().ToArray();
         tabControl1.TabPages.Clear();
+        foreach (var page in oldPages) page.Dispose();
         iconLoader.Clear();
 
         if (Data.Tabs.Count == 0)
@@ -142,7 +145,6 @@ public partial class ButtonLauncherForm : AutoHideForm
 
     private void BuildGrid(TabPage tabPage, ButtonTab tabData)
     {
-        tabPage.Controls.Clear();
         tabPage.ContextMenuStrip = mainMenu;
 
         var panel = new TableLayoutPanel
@@ -196,16 +198,10 @@ public partial class ButtonLauncherForm : AutoHideForm
         };
         btn.FlatAppearance.BorderSize = 0;
 
-        if (entry is not null && !entry.IsEmpty)
-        {
-            btn.Text = entry.Name ?? "";
-            iconLoader.Load(entry.FileName, false, btn);
-        }
-        else
-        {
-            btn.Text = "";
-        }
+        ShowEntry(btn, entry);
 
+        // ボタンは設定された画像を所有しないため、破棄に合わせて解放する。 pyfltr: allow-comment
+        btn.Disposed += (_, _) => btn.Image?.Dispose();
         btn.Click += GridButton_Click;
         btn.MouseDown += GridButton_MouseDown;
         btn.MouseMove += GridButton_MouseMove;
@@ -226,18 +222,26 @@ public partial class ButtonLauncherForm : AutoHideForm
         var btn = panel.GetControlFromPosition(col, row) as Button;
         if (btn is null) return;
 
-        var entry = tabData.GetButton(row, col);
-        if (entry is not null && !entry.IsEmpty)
-        {
-            btn.Text = entry.Name ?? "";
-            btn.Image = null;
-            iconLoader.Load(entry.FileName, false, btn);
-        }
-        else
+        ShowEntry(btn, tabData.GetButton(row, col));
+    }
+
+    private void ShowEntry(Button btn, ButtonEntry? entry)
+    {
+        SetImage(btn, null);
+        if (entry is null || entry.IsEmpty)
         {
             btn.Text = "";
-            btn.Image = null;
+            return;
         }
+        btn.Text = entry.Name ?? "";
+        iconLoader.Load(entry.FileName, false, btn);
+    }
+
+    private static void SetImage(Button btn, Image? image)
+    {
+        var previous = btn.Image;
+        btn.Image = image;
+        previous?.Dispose();
     }
 
 #pragma warning disable CA1852
@@ -520,8 +524,7 @@ public partial class ButtonLauncherForm : AutoHideForm
                     tabData.SetButton(pos.Row, pos.Col, entry);
                 }
             }
-            contextMenuTarget!.Text = entry!.Name ?? "";
-            iconLoader.Load(entry.FileName, false, contextMenuTarget);
+            ShowEntry(contextMenuTarget!, entry);
             DiagnosticLog.Info("Button.Edit", $"row={pos.Row} col={pos.Col} isNew={isNew}");
             SaveData();
         }
@@ -550,8 +553,7 @@ public partial class ButtonLauncherForm : AutoHideForm
         {
             var newEntry = ButtonEntry.FromCommand(dlg.SelectedCommand, pos.Row, pos.Col);
             tabData.SetButton(pos.Row, pos.Col, newEntry);
-            contextMenuTarget.Text = newEntry.Name ?? "";
-            iconLoader.Load(newEntry.FileName, false, contextMenuTarget);
+            ShowEntry(contextMenuTarget, newEntry);
             DiagnosticLog.Info("Button.AssignFromCommand", $"row={pos.Row} col={pos.Col}");
             SaveData();
         }
@@ -568,8 +570,7 @@ public partial class ButtonLauncherForm : AutoHideForm
         if (!ConfirmDialog.ShowDelete(this, string.IsNullOrEmpty(name) ? "このボタン" : $"「{name}」")) return;
 
         tabData.SetButton(pos.Row, pos.Col, null);
-        contextMenuTarget.Text = "";
-        contextMenuTarget.Image = null;
+        ShowEntry(contextMenuTarget, null);
         DiagnosticLog.Info("Button.Delete", $"row={pos.Row} col={pos.Col}");
         SaveData();
     }
@@ -649,8 +650,7 @@ public partial class ButtonLauncherForm : AutoHideForm
                 var cmd = CommandFactory.FromFile(files[0]);
                 var entry = ButtonEntry.FromCommand(cmd, pos.Row, pos.Col);
                 destTabData.SetButton(pos.Row, pos.Col, entry);
-                btn.Text = entry.Name ?? "";
-                iconLoader.Load(entry.FileName, false, btn);
+                ShowEntry(btn, entry);
                 SaveData();
             }
         }
@@ -756,6 +756,7 @@ public partial class ButtonLauncherForm : AutoHideForm
         if (!result.Success) return;
 
         tabControl1.TabPages.Remove(tabPage);
+        tabPage.Dispose();
 
         DiagnosticLog.Info("Tab.Delete", $"index={tabIndex}");
         SaveData();
@@ -789,9 +790,11 @@ public partial class ButtonLauncherForm : AutoHideForm
         {
             var btn = e.Arg as Button;
             if (btn is null || btn.IsDisposed) return;
-            var previous = btn.Image;
-            btn.Image = icon.ToBitmap();
-            previous?.Dispose();
+            // 読込中に削除や変更をしたボタンへ、以前の項目のアイコンを出さない。 pyfltr: allow-comment
+            var pos = (ButtonPosition)btn.Tag!;
+            var tab = btn.Parent?.Parent?.Tag as ButtonTab;
+            if (tab?.GetButton(pos.Row, pos.Col)?.FileName != e.FileName) return;
+            SetImage(btn, icon.ToBitmap());
             btn.Parent?.Invalidate(true);
         });
     }

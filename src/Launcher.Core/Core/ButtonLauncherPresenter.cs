@@ -43,10 +43,13 @@ public static class ButtonLauncherPresenter
         data.Tabs.RemoveAt(fromIndex);
         data.Tabs.Insert(toIndex, tab);
 
-        if (data.DefaultTabIndex == fromIndex)
+        int current = data.DefaultTabIndex;
+        if (current == fromIndex)
             data.DefaultTabIndex = toIndex;
-        else if (data.DefaultTabIndex == toIndex)
-            data.DefaultTabIndex = fromIndex;
+        else if (fromIndex < current && current <= toIndex)
+            data.DefaultTabIndex--;
+        else if (toIndex <= current && current < fromIndex)
+            data.DefaultTabIndex++;
     }
 
     public static void SwapButtons(
