@@ -37,4 +37,15 @@ jobs:
       # `runner`コンテキストはジョブの`env`で使えないため、ステップで設定する。
       - run: '"UV_CACHE_DIR=$env:RUNNER_TEMP\uv-cache" >> $env:GITHUB_ENV'
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
-      - run: uvx --exclude-newer-package pyfltr2=false --from pyfltr2 pyfltr ci --commands=dotnet-test '--dotnet-test-args=--filter FullyQualifiedName~UpdatePerformerTests' --output-format=github-annotations
+      - run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = 'Stop'
+          $test = 'Launcher.Tests.UpdatePerformerTests.更新バッチ_処理境界で更新後のファイルがすべてそろった状態か復旧可能な状態を保つ'
+          uvx --exclude-newer-package pyfltr2=false --from pyfltr2 pyfltr ci --commands=dotnet-test "--dotnet-test-args=--filter FullyQualifiedName=$test --logger trx;LogFileName=boundaries.trx" --output-format=github-annotations
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          [xml]$report = Get-Content -Raw src/Launcher.Tests/TestResults/boundaries.trx
+          $results = $report.GetElementsByTagName('UnitTestResult')
+          if ($results.Count -ne 1 -or $results[0].testName -cne $test -or $results[0].outcome -ne 'Passed') {
+            throw "網羅試験1件の合格を確認できません。テスト名と LC_CHECK_UPDATE_BOUNDARIES を確認してください: $test"
+          }
