@@ -13,7 +13,8 @@ lcの開発担当は、単一ユーザー向けのWindowsランチャー（C#/.N
 - 画面・通知を書く・直す前に`agent-basics:ui-ux-standards`を起動する
 - 設計案を選ぶ・比べる前に`agent-basics:design-standards`を起動する
 - 文書・コメント・画面やCLIの文言を書く・直す前に`agent-basics:writing-standards`を起動する
-- レビューと指摘の採否を判断する前に`agent-basics:review-standards`を起動する
+- レビューする時は`agent-basics:review-standards`を起動する
+- 受けた指摘の採否を決めて直す時は`agent-basics:reviewee-standards`を起動する
 - 各スキルの読込表に従って該当資料を読む
 - 通知UI・ダイアログを実装するときは`notification-dialog`（`.claude/skills/notification-dialog/SKILL.md`）で通知の追跡・owner・フォーカス復元を確認する
 - XMLシリアライズ・設定永続化を扱うときは`persistence`（`.claude/skills/persistence/SKILL.md`）で保存と復元の条件を確認する
