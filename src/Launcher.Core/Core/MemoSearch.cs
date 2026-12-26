@@ -29,9 +29,10 @@ public static class MemoSearch
         }
         else
         {
+            if (reverse && startIndex == 0) return (-1, 0);
             var comparison = matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
             int index = reverse
-                ? text.LastIndexOf(pattern, Math.Max(0, startIndex - 1), comparison)
+                ? text.LastIndexOf(pattern, startIndex - 1, comparison)
                 : text.IndexOf(pattern, startIndex, comparison);
             return index >= 0 ? (index, pattern.Length) : (-1, 0);
         }

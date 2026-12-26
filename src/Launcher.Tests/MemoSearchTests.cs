@@ -19,6 +19,19 @@ public sealed class MemoSearchTests
     }
 
     [Theory]
+    [InlineData(false, 0, -1)]
+    [InlineData(true, 0, -1)]
+    [InlineData(false, 1, 0)]
+    [InlineData(true, 1, 0)]
+    [InlineData(false, 5, 4)]
+    [InlineData(true, 5, 4)]
+    public void 後ろ向きの検索は開始位置より前の1文字だけに一致する(bool useRegex, int start, int expected)
+    {
+        MemoSearch.FindMatch("a b a", "a", start, true, false, useRegex)
+            .Should().Be((expected, expected < 0 ? 0 : 1));
+    }
+
+    [Theory]
     [InlineData(false, 0, 1)]
     [InlineData(true, 7, 5)]
     public void 正規表現検索は一致位置と長さを返す(bool reverse, int start, int expected)
