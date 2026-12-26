@@ -70,14 +70,14 @@ public sealed class FindReplaceDialog : Form
         ApplyMode(replaceMode: false);
     }
 
-    public void ShowOrActivate(Form owner, bool replaceMode, string? initialText)
+    public void ShowOrActivate(Form owner, bool replaceMode, string? initialText, bool preserveStatus = false)
     {
         ApplyMode(replaceMode);
         if (!string.IsNullOrEmpty(initialText))
         {
             findTextBox.Text = initialText;
         }
-        statusLabel.Text = string.Empty;
+        if (!preserveStatus) statusLabel.Text = string.Empty;
 
         if (Visible)
         {

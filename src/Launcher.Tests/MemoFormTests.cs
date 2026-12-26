@@ -244,36 +244,134 @@ public sealed class MemoFormTests(ITestOutputHelper output)
     [Theory]
     [InlineData("置換(&R)", "x\ty\n1\\z\nx2z")]
     [InlineData("すべて置換(&A)", "x\ty\n1\\z\nx\ty\n2\\z")]
-    public void 置換_正規表現の置換後文字列のエスケープと後方参照を本文へ反映する(string button, string expected) => UiAcceptance.Run(() =>
-    {
-        using var data = CreateData();
-        data.Write(".memo.cfg", new MemoData { Tabs = [new MemoTab { Name = "メモ", Text = "x1z\nx2z" }] });
-        using var host = new ApplicationHostForm(data.BaseName);
-        try
+    public void 置換_正規表現の置換後文字列のエスケープと後方参照を本文へ反映する(string button, string expected) =>
+        WithSearch("x1z\nx2z", @"x(\d)z", @"x\ty\n$1\\z", (editor, dialog) =>
         {
-            host.ShowHideMemo();
-            var form = host.OwnedForms.OfType<MemoForm>().Single();
+            editor.Select(0, 3);
+            Click(dialog, button);
+            editor.Text.Should().Be(expected);
+        });
+
+    [Fact]
+    public void 行頭の再検索は前後に折り返し条件変更後は現在位置を含む() =>
+        WithSearch("a\nb", "^", ">", (editor, dialog) =>
+        {
+            Click(dialog, "次を検索(&F)");
+            editor.SelectionStart.Should().Be(0);
+            Click(dialog, "次を検索(&F)");
+            editor.SelectionStart.Should().Be(2);
+            Click(dialog, "次を検索(&F)");
+            editor.SelectionStart.Should().Be(0);
+            Click(dialog, "前を検索(&V)");
+            editor.SelectionStart.Should().Be(2);
+            dialog.Controls.OfType<TextBox>().Single(box => box.TabIndex == 1).Text = "(?=.)";
+            Click(dialog, "次を検索(&F)");
+            editor.SelectionStart.Should().Be(2);
+            dialog.Close();
+            UiAcceptance.PreProcessShortcut(editor, Keys.F3);
+            editor.SelectionStart.Should().Be(0);
+            UiAcceptance.PreProcessShortcut(editor, Keys.Shift | Keys.F3);
+            editor.SelectionStart.Should().Be(2);
+            UiAcceptance.PreProcessShortcut(editor, Keys.Shift | Keys.F3);
+            editor.SelectionStart.Should().Be(0);
+        });
+
+    [Theory]
+    [InlineData("^")]
+    [InlineData("(?=[ab])")]
+    public void 長さ0の一致を1件ずつ置換して次へ進む(string pattern) =>
+        WithSearch("a\nb", pattern, ">", (editor, dialog) =>
+        {
+            Click(dialog, "次を検索(&F)");
+            Click(dialog, "置換(&R)");
+            editor.Text.Should().Be(">a\nb");
+            editor.SelectionStart.Should().Be(3);
+            Click(dialog, "置換(&R)");
+            editor.Text.Should().Be(">a\n>b");
+        });
+
+    [Theory]
+    [InlineData("Abc", "abc", false, false, "X")]
+    [InlineData("Abc", "abc", true, false, "Abc")]
+    [InlineData("123", @"\d+", true, true, "X")]
+    [InlineData("x123", @"\d+", true, true, "x123")]
+    [InlineData("123", @"\d", true, true, "123")]
+    public void 手動選択の全体が一致する場合だけ置換する(string text, string pattern, bool matchCase, bool regex, string expected) =>
+        WithSearch(text, pattern, "X", (editor, dialog) =>
+        {
+            dialog.Controls.OfType<CheckBox>().Single(box => box.TabIndex == 4).Checked = matchCase;
+            dialog.Controls.OfType<CheckBox>().Single(box => box.TabIndex == 5).Checked = regex;
+            editor.SelectAll();
+            Click(dialog, "置換(&R)");
+            editor.Text.Should().Be(expected);
+        });
+
+    [Fact]
+    public void 単一置換は本文を参照し手動選択や編集後の不一致を置換しない() =>
+        WithSearch("ab ab", "(?<=a)b", "X", (editor, dialog) =>
+        {
+            Click(dialog, "次を検索(&F)");
+            Click(dialog, "置換(&R)");
+            editor.Text.Should().Be("aX ab");
+            editor.SelectedText.Should().Be("b");
+            editor.Text = "aX cb";
+            editor.Select(4, 1);
+            Click(dialog, "置換(&R)");
+            editor.Text.Should().Be("aX cb");
+            dialog.Controls.OfType<TextBox>().Single(box => box.TabIndex == 1).Text = "^b";
+            editor.Select(4, 1);
+            Click(dialog, "置換(&R)");
+            editor.Text.Should().Be("aX cb");
+        });
+
+    [Theory]
+    [InlineData(Keys.F3)]
+    [InlineData(Keys.Shift | Keys.F3)]
+    public void 再検索失敗時は選択文字で検索条件を上書きせず理由を表示する(Keys shortcut) =>
+        WithSearch("abc", "", "", (editor, dialog) =>
+        {
+            var input = dialog.Controls.OfType<TextBox>().Single(box => box.TabIndex == 1);
+            editor.Select(1, 1);
+            foreach (var (pattern, reason) in new[] { ("", "入力"), ("[", "正規表現エラー"), ("X", "見つかりません") })
+            {
+                input.Text = pattern;
+                dialog.Close();
+                UiAcceptance.PreProcessShortcut(editor, shortcut);
+                dialog.Visible.Should().BeTrue();
+                dialog.FindText.Should().Be(pattern);
+                dialog.UseRegex.Should().BeTrue();
+                dialog.Controls.OfType<Label>().Should().Contain(label => label.Visible && label.Text.Contains(reason));
+            }
+            foreach (var keys in new[] { Keys.Control | Keys.F, Keys.Control | Keys.H })
+            {
+                input.Text = "X";
+                dialog.Close();
+                UiAcceptance.PreProcessShortcut(editor, keys);
+                dialog.FindText.Should().Be("b");
+            }
+        });
+
+    static void Click(FindReplaceDialog dialog, string button) =>
+        dialog.Controls.OfType<Button>().Single(b => b.Text == button).PerformClick();
+
+    static void WithSearch(string text, string pattern, string replacement, Action<PlainRichTextBox, FindReplaceDialog> check) =>
+        UiAcceptance.Run(() =>
+        {
+            using var data = CreateData();
+            data.Write(".memo.cfg", new MemoData { Tabs = [new MemoTab { Name = "メモ", Text = text }] });
+            using var host = new ApplicationHostForm(data.BaseName);
+            using var form = new MemoForm(host);
+            form.ShowMemo();
             var editor = form.Controls.OfType<TabControl>().Single().TabPages[0].Controls.OfType<PlainRichTextBox>().Single();
-            var editMenu = form.MainMenuStrip!.Items.OfType<ToolStripMenuItem>().Single(item => item.Name == "editMenu");
-            editMenu.DropDownItems.OfType<ToolStripMenuItem>().Single(item => item.Name == "replaceMenuItem").PerformClick();
+            editor.Select(0, 0);
+            UiAcceptance.PreProcessShortcut(editor, Keys.Control | Keys.H);
             var dialog = form.OwnedForms.OfType<FindReplaceDialog>().Single();
             var boxes = dialog.Controls.OfType<TextBox>().OrderBy(box => box.TabIndex).ToList();
-            boxes[0].Text = @"x(\d)z";
-            boxes[1].Text = @"x\ty\n$1\\z";
+            boxes[0].Text = pattern;
+            boxes[1].Text = replacement;
             dialog.Controls.OfType<CheckBox>().Single(box => box.Text == "正規表現(&E)").Checked = true;
-            editor.Select(0, 3);
-
-            dialog.Controls.OfType<Button>().Single(b => b.Text == button).PerformClick();
-
-            editor.Text.Should().Be(expected);
-        }
-        finally
-        {
-            foreach (var form in host.OwnedForms.OfType<MemoForm>()) form.Dispose();
-            host.PrepareShutdown();
-            host.Close();
-        }
-    });
+            check(editor, dialog);
+        });
 
     [Fact]
     public void 余白_上下はタブページの余白で設けスクロールする書式矩形は左右だけを縮める() => UiAcceptance.Run(() =>

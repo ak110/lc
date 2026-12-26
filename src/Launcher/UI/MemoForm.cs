@@ -41,6 +41,7 @@ public partial class MemoForm : Form
         ShortcutKeys = Keys.Control | Keys.L,
     };
     FindReplaceDialog? findReplaceDialog;
+    (FindEventArgs Condition, MemoSearch.SearchResult Result)? lastFind;
     bool savePending;
     bool saveFailed;
     ConfigSaveFailureKind? saveFailureKind;
@@ -316,41 +317,34 @@ public partial class MemoForm : Form
     void FindNextFromDialogOrOpen(bool reverse)
     {
         findReplaceDialog ??= CreateFindReplaceDialog();
-        if (!findReplaceDialog.TryGetFindCondition(out var args))
-        {
-            OpenFindDialog(replaceMode: false);
-            return;
-        }
-        if (!ExecuteFind(args, reverse) && !findReplaceDialog.Visible)
-        {
-            string status = "見つかりませんでした。";
-            OpenFindDialog(replaceMode: false);
-            findReplaceDialog.SetStatus(status);
-        }
+        if (!findReplaceDialog.TryGetFindCondition(out var args) || !ExecuteFind(args, reverse))
+            findReplaceDialog.ShowOrActivate(this, replaceMode: false, initialText: null, preserveStatus: true);
     }
 
-    bool ExecuteFind(FindEventArgs e, bool reverse)
+    MemoSearch.SearchResult? CurrentMatch(FindEventArgs e)
+    {
+        if (lastFind is not { } last) return null;
+        var condition = last.Condition;
+        return condition.Pattern == e.Pattern && condition.MatchCase == e.MatchCase && condition.UseRegex == e.UseRegex
+            ? last.Result : null;
+    }
+
+    bool ExecuteFind(FindEventArgs e, bool reverse, bool afterInsertion = false)
     {
         var textBox = GetCurrentTextBox();
         if (textBox is null) return false;
 
         string text = textBox.Text;
-        int startIndex;
-        if (reverse)
-        {
-            startIndex = textBox.SelectionStart;
-        }
-        else
-        {
-            startIndex = textBox.SelectionStart + textBox.SelectionLength;
-        }
-
-        var (matchStart, matchLength) = MemoSearch.FindMatch(text, e.Pattern, startIndex, reverse, e.MatchCase, e.UseRegex);
-        if (matchStart < 0)
+        int startIndex = textBox.SelectionStart + (reverse ? 0 : textBox.SelectionLength);
+        bool skipEmpty = afterInsertion || CurrentMatch(e)?.Range.length == 0;
+        lastFind = null;
+        var result = MemoSearch.FindMatch(
+            text, e.Pattern, startIndex, reverse, e.MatchCase, e.UseRegex, skipEmpty);
+        if (result is null)
         {
             int wrapStart = reverse ? text.Length : 0;
-            (matchStart, matchLength) = MemoSearch.FindMatch(text, e.Pattern, wrapStart, reverse, e.MatchCase, e.UseRegex);
-            if (matchStart < 0)
+            result = MemoSearch.FindMatch(text, e.Pattern, wrapStart, reverse, e.MatchCase, e.UseRegex);
+            if (result is null || (afterInsertion && result.Range == (startIndex, 0)))
             {
                 findReplaceDialog?.SetStatus("見つかりませんでした。");
                 return false;
@@ -362,8 +356,9 @@ public partial class MemoForm : Form
             findReplaceDialog?.SetStatus(string.Empty);
         }
 
-        textBox.Select(matchStart, matchLength);
+        textBox.Select(result.Range.start, result.Range.length);
         textBox.ScrollToCaret();
+        lastFind = (e, result);
         return true;
     }
 
@@ -372,12 +367,19 @@ public partial class MemoForm : Form
         var textBox = GetCurrentTextBox();
         if (textBox is null) return;
 
-        if (textBox.SelectionLength > 0 && MemoSearch.IsMatch(textBox.SelectedText, e.Pattern, e.MatchCase, e.UseRegex))
+        var result = CurrentMatch(e);
+        int start = textBox.SelectionStart;
+        int length = textBox.SelectionLength;
+        if (result is null && length > 0)
+            result = MemoSearch.FindMatch(textBox.Text, e.Pattern, start, false, e.MatchCase, e.UseRegex);
+
+        bool inserted = false;
+        if (result is not null && result.Range == (start, length))
         {
-            string replacement = MemoSearch.ComputeReplacement(textBox.SelectedText, e.Pattern, e.Replacement, e.MatchCase, e.UseRegex);
-            textBox.SelectedText = replacement;
+            textBox.SelectedText = result.ComputeReplacement(e.Replacement);
+            inserted = length == 0;
         }
-        ExecuteFind(e, reverse: false);
+        ExecuteFind(e, reverse: false, afterInsertion: inserted);
     }
 
     void ExecuteReplaceAll(ReplaceEventArgs e)
@@ -458,8 +460,10 @@ public partial class MemoForm : Form
         {
             textBox.ApplyFont(memoFont);
         }
+        textBox.SelectionChanged += (s, e) => lastFind = null;
         textBox.TextChanged += (s, e) =>
         {
+            lastFind = null;
             if (loading) return;
             editedTabs[tab] = textBox;
             ScheduleSave();
@@ -614,6 +618,7 @@ public partial class MemoForm : Form
 
     void TabControl1_SelectedIndexChanged(object? sender, EventArgs e)
     {
+        lastFind = null;
         if (loading) return;
         Data.CurrentTabIndex = tabControl1.SelectedIndex;
         ScheduleSave();

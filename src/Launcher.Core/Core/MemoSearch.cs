@@ -5,10 +5,19 @@ namespace Launcher.Core;
 
 public static class MemoSearch
 {
-    public static (int start, int length) FindMatch(
-        string text, string pattern, int startIndex, bool reverse, bool matchCase, bool useRegex)
+    public sealed class SearchResult(int start, int length, Match? match = null)
     {
-        if (string.IsNullOrEmpty(pattern) || string.IsNullOrEmpty(text)) return (-1, 0);
+        public (int start, int length) Range { get; } = (start, length);
+
+        public string ComputeReplacement(string replacement) =>
+            match is null ? replacement : match.Result(ExpandReplacementEscapes(replacement));
+    }
+
+    public static SearchResult? FindMatch(
+        string text, string pattern, int startIndex, bool reverse, bool matchCase, bool useRegex,
+        bool skipEmptyAtStart = false)
+    {
+        if (string.IsNullOrEmpty(pattern)) return null;
         startIndex = Math.Clamp(startIndex, 0, text.Length);
 
         if (useRegex)
@@ -18,54 +27,23 @@ public static class MemoSearch
             if (reverse) options |= RegexOptions.RightToLeft;
             try
             {
-                var regex = new Regex(pattern, options);
-                var match = regex.Match(text, startIndex);
-                return match.Success ? (match.Index, match.Length) : (-1, 0);
+                var match = new Regex(pattern, options).Match(text, startIndex);
+                if (skipEmptyAtStart && match.Success && match.Index == startIndex && match.Length == 0)
+                    match = match.NextMatch();
+                return match.Success ? new SearchResult(match.Index, match.Length, match) : null;
             }
             catch (ArgumentException)
             {
-                return (-1, 0);
+                return null;
             }
         }
-        else
-        {
-            if (reverse && startIndex == 0) return (-1, 0);
-            var comparison = matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-            int index = reverse
-                ? text.LastIndexOf(pattern, startIndex - 1, comparison)
-                : text.IndexOf(pattern, startIndex, comparison);
-            return index >= 0 ? (index, pattern.Length) : (-1, 0);
-        }
-    }
 
-    public static bool IsMatch(string text, string pattern, bool matchCase, bool useRegex)
-    {
-        if (useRegex)
-        {
-            var options = RegexOptions.Multiline;
-            if (!matchCase) options |= RegexOptions.IgnoreCase;
-            try
-            {
-                var match = Regex.Match(text, pattern, options);
-                return match.Success && match.Index == 0 && match.Length == text.Length;
-            }
-            catch (ArgumentException)
-            {
-                return false;
-            }
-        }
-        else
-        {
-            return string.Equals(text, pattern, matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
-        }
-    }
-
-    public static string ComputeReplacement(string matched, string pattern, string replacement, bool matchCase, bool useRegex)
-    {
-        if (!useRegex) return replacement;
-        var options = RegexOptions.Multiline;
-        if (!matchCase) options |= RegexOptions.IgnoreCase;
-        return Regex.Replace(matched, pattern, ExpandReplacementEscapes(replacement), options);
+        if (reverse && startIndex == 0) return null;
+        var comparison = matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        int index = reverse
+            ? text.LastIndexOf(pattern, startIndex - 1, comparison)
+            : text.IndexOf(pattern, startIndex, comparison);
+        return index >= 0 ? new SearchResult(index, pattern.Length) : null;
     }
 
     public static string ReplaceAllInText(
