@@ -83,7 +83,7 @@ public sealed class ReleaseWorkflowTests
     [InlineData("stale", "refs/heads/master")]
     [InlineData(null, "refs/heads/feature")]
     [InlineData(null, "refs/tags/test")]
-    public void 起動検査_検収対象外では版数変更に進まない(string? expected, string reference)
+    public void 起動検査_検収対象外ではバージョン変更に進まない(string? expected, string reference)
     {
         using var env = new ReleaseEnvironment();
         string source = env.Git("rev-parse", "HEAD");
@@ -107,7 +107,7 @@ public sealed class ReleaseWorkflowTests
     }
 
     [Fact]
-    public void リリース準備_版数が一致しても既定ブランチ外のタグを拒否する()
+    public void リリース準備_バージョンが一致しても既定ブランチ外のタグを拒否する()
     {
         using var env = new ReleaseEnvironment();
         string source = env.Git("rev-parse", "HEAD");
@@ -117,12 +117,12 @@ public sealed class ReleaseWorkflowTests
 
         var result = env.RunPrepare("PATCH", reference: "refs/tags/v1.2.4");
         result.ExitCode.Should().NotBe(0);
-        result.Error.Should().Contain("既定ブランチ上の版数更新を指していません");
+        result.Error.Should().Contain("既定ブランチ上のバージョン更新を指していません");
         env.Git("diff", "--name-only").Should().BeEmpty();
     }
 
     [Fact]
-    public void リリース準備_版数更新以外を含む同版のタグを拒否する()
+    public void リリース準備_バージョン更新以外を含む同じバージョンのタグを拒否する()
     {
         using var env = new ReleaseEnvironment();
         string source = env.Git("rev-parse", "HEAD");
@@ -131,7 +131,7 @@ public sealed class ReleaseWorkflowTests
 
         var result = env.RunPrepare("PATCH");
         result.ExitCode.Should().NotBe(0);
-        result.Error.Should().Contain("版数更新の2ファイルに限定されていません");
+        result.Error.Should().Contain("バージョン更新の2ファイルに限定されていません");
         env.Version.Should().Be("1.2.3");
     }
 
@@ -300,7 +300,7 @@ public sealed class ReleaseWorkflowTests
             Git("add", "Directory.Build.props", "docs/public/version.json");
             if (extraChange)
             {
-                File.WriteAllText(Path.Combine(root, "extra.txt"), "版数以外の変更");
+                File.WriteAllText(Path.Combine(root, "extra.txt"), "バージョン以外の変更");
                 Git("add", "extra.txt");
             }
             Git("commit", "-m", "release: v1.2.4");

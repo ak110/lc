@@ -81,7 +81,7 @@ UIスレッド終了時の配送失敗はログへ残し、フック内で同期
 `SHGetFileInfo`は高並行度で不安定になるため、`Environment.ProcessorCount`等の動的値は使わない。
 `ButtonLauncherForm`のグリッド、`CommandLauncherForm`の一覧、`CommandManagementForm`の管理一覧は各8本固定とする。
 `CommandLauncherForm`のワーカー優先度は`BelowNormal`とする。
-フォルダポップアップメニュー用のper-menu生成インスタンスは4本とする。
+フォルダポップアップメニュー用にメニューごとに生成するインスタンスは4本とする。
 `ButtonLauncherForm.Handle`の作成は`iconLoader.Load`より前に行う。
 Handle未作成時に`IconLoaded`が届くと、`BeginInvoke`が失敗してアイコンが破棄される。
 完了時の再描画は`btn.Parent?.Invalidate(true)`を使う。

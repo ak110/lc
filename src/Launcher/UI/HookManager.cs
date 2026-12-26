@@ -325,7 +325,7 @@ sealed class HookManager
     /// </summary>
     static void BreakAltSequence()
     {
-        // 未使用キー(VK_F24)のdown+upを注入し、Alt単独リリースと認識されることを防止
+        // 未使用キー(VK_F24)の押下と解放を注入し、Alt単独リリースと認識されることを防止
         var marker = (IntPtr)HookManagerInjectionMarker;
         NativeMethods.keybd_event(VK_F24, 0, 0, marker);
         NativeMethods.keybd_event(VK_F24, 0, KEYEVENTF_KEYUP, marker);

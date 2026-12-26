@@ -8,10 +8,10 @@ dotnet = "10"
 node = "lts"
 # pnpm の初回導入は mise の npm バックエンドで行う。Node.js 25 以降は Corepack を同梱しない。
 # 実際に使うバージョンは `package.json` の `packageManager` と pnpm-lock.yaml 先頭の記録（boot 文書）で固定し、
-# 導入した pnpm がそのバージョンへ切り替えて integrity を検証する。
-# mise registry 既定 (`aqua:pnpm/pnpm`) は aqua-registry の Windows アセット命名
+# 導入した pnpm がそのバージョンへ切り替えて整合性を検証する。
+# mise レジストリの既定 (`aqua:pnpm/pnpm`) は aqua-registry の Windows アセット命名
 # (`pnpm-win-x64`) と上流リリース (`pnpm-win32-x64.zip`) の齟齬で pnpm 11.x の
-# Windows runner インストールが失敗したため、npm バックエンドを明示する。
+# Windows ランナーへのインストールが失敗したため、npm バックエンドを明示する。
 "npm:pnpm" = "latest"
 pinact = "latest"
 git-cliff = "latest"
@@ -19,20 +19,20 @@ git-cliff = "latest"
 shellcheck = "latest"
 typos = "latest"
 
-# actionlint の配布物はインストールrootへ実行ファイルと `man`・`docs` ディレクトリを
-# 直接展開する。`bin` サブディレクトリが無いため mise はインストールrootをPATHへ加え、
+# actionlint の配布物はインストール先のルートへ実行ファイルと `man`・`docs` ディレクトリを
+# 直接展開する。`bin` サブディレクトリが無いため mise はインストール先のルートをPATHへ加え、
 # `man` が `/usr/bin/man` より先に解決されて shim がディレクトリを実行し失敗する。
 # `symlink_bins` は実行ファイルだけを `.mise-bins` へ集めてPATHへ加える。
 # 既に actionlint を導入済みの環境では、再インストールまたはバージョンの更新を1回行うまで
 # PATHは切り替わらない。新規導入の環境では追加の操作を要しない。
-# `mise upgrade --bump` はinline tableを単一文字列へ平坦化してoptionsを失うため、
+# `mise upgrade --bump` はインラインテーブルを単一文字列へ平坦化してオプションを失うため、
 # バージョンの更新後も `symlink_bins` を保つよう別テーブル形式で書く。
 [tools.actionlint]
 version = "latest"
 symlink_bins = true
 
 # Windowsではシステム側の `C:\Program Files\dotnet\` がPATH先頭に固定されており、
-# SDK 8.0が拾われる。Windows用タスクは、miseが設定する `DOTNET_ROOT` からdotnet hostを絶対パスで呼ぶ。
+# SDK 8.0が拾われる。Windows用タスクは、miseが設定する `DOTNET_ROOT` からdotnetのホストを絶対パスで呼ぶ。
 
 [tasks.setup]
 description = "開発環境のセットアップ"
@@ -75,7 +75,7 @@ run = [
 
 [tasks.test]
 description = "全チェック実行（これを通過すればコミット可能）"
-# Linuxではテストのwin-x64 self-containedのtesthostを起動できないため、dotnet-testだけを除く。
+# Linuxではテストのwin-x64自己完結型のtesthostを起動できないため、dotnet-testだけを除く。
 run = [
   "uvx --exclude-newer-package pyfltr2=false --from pyfltr2 pyfltr run --disable=dotnet-test",
 ]
@@ -89,7 +89,7 @@ run_windows = "powershell -NoProfile -NonInteractive -File scripts/check-updater
 
 [tasks.update]
 description = "依存パッケージの更新"
-# Windows runner 上で pnpm 11 系が対話プロンプトを表示し更新フローを停止させるのを防ぐ。
+# Windows ランナー上で pnpm 11 系が対話プロンプトを表示し更新フローを停止させるのを防ぐ。
 env = { CI = "true" }
 # `pnpm self-update` は `packageManager` と pnpm-lock.yaml 先頭のバージョン情報を、
 # 公開から `minimumReleaseAge`（既定1440分）を過ぎた最新バージョンへ同時に更新する。

@@ -19,7 +19,7 @@ OSは時間内（上限1秒）に戻らない低レベルフックを知らせ�
 UI操作は`UiThreadDispatcher.SafeBeginInvoke`（非同期）でUIスレッドへ配送する。
 `Invoke`（同期）はデッドロックの恐れがある。
 コールバック内で例外情報を`DiagnosticLog`へ記録する場合は`Task.Run`で非同期化し、
-コールバック本体は即時returnする（`DiagnosticLog`の書き込みは同期I/Oのため）。
+コールバック本体はすぐに戻る（`DiagnosticLog`の書き込みは同期I/Oのため）。
 ホットキー／マウストリガー検知時のUP抑制と物理修飾キーの更新は、
 `Core.HookInputState`の状態遷移へ集約する。自注入の識別とOS入力の取得は`HookManager`が担う。
 
@@ -28,7 +28,7 @@ P/Invoke宣言は`Launcher.Win32`へ置き、同じAPIの宣言を呼び出し�
 
 ## モーダルダイアログのTopMost伝播
 
-親フォームが`TopMost=true`の場合、子モーダルダイアログも`TopMost`に揃えないと、z-order再評価時に親の裏に回る。
+親フォームが`TopMost=true`の場合、子モーダルダイアログも`TopMost`に揃えないと、Zオーダーの再評価時に親の裏に回る。
 すべての子Formの`ShowDialog`は`FormsHelper.ShowDialogOver`拡張メソッド経由で呼ぶ。
 `ShowDialogOver`は、初めから`TopMost`の子も含め、子の`Load`の時点で`TopMost`を設定するため、呼び出し側では設定しない。
 `ShowDialog`の前から付いていると、親を無効化するより先に子がアクティブになり、ランチャーが自動で隠れる。
@@ -108,7 +108,7 @@ Shell/Win32境界の疑わしい呼び出しへ`before/after`ペアで一時的�
 原因特定・修正が完了した時点で、診断用に置いた`before/after`ペアを削除する。
 `DiagnosticLog`の実装仕様・レベル使い分け・パス出力禁止などは`.claude/rules/logging.md`に従う。
 `Program.cs`の`UnhandledException`ハンドラは捕捉できた例外を`DiagnosticLog.Error`で併記する。
-`AccessViolationException`本体は捕捉せずfail-fastでプロセスを終了させる（隠すと診断価値を失う）。
+`AccessViolationException`本体は捕捉せず、直ちにプロセスを終了させる（隠すと診断価値を失う）。
 
 ## PIDL解放規約
 

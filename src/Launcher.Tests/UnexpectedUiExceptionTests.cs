@@ -277,7 +277,7 @@ public sealed class UnexpectedUiExceptionTests
             get
             {
                 // NativeWindow.Callback内へ投げるとWinFormsのJIT処理に捕捉される。
-                // HWND生成前のmanaged getterで例外を発生させ、HookManagerの取得境界を検査する。
+                // HWND生成前にマネージドのゲッターで例外を発生させ、HookManagerの取得境界を検査する。
                 if (failureMessage is not null)
                 {
                     string message = failureMessage;

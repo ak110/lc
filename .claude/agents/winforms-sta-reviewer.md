@@ -55,7 +55,7 @@ model: sonnet
 
 ### C. アイコンローダー（[.claude/rules/threading.md](../rules/threading.md)）
 
-- ワーカー数が用途別の固定値か（ボタン・コマンド・管理画面は各8本、per-menu用途は4本とし、
+- ワーカー数が用途別の固定値か（ボタン・コマンド・管理画面は各8本、フォルダポップアップメニュー用にメニューごとに生成する分は4本とし、
   `Environment.ProcessorCount`等の動的値に変えていないか）
 - コマンド一覧のワーカー優先度が`BelowNormal`か
 - 4画面の受信が`IconReceiver.Receive`を使い、古い世代・破棄済み・ハンドル未作成・配送後破棄でも受信した`Icon`を解放するか

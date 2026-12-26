@@ -233,7 +233,7 @@ public static class Hook
         {
             int error = Marshal.GetLastWin32Error();
             // OSが低レベルフックを削除した後の1404は、既に解除済みの状態を表す。
-            // その他の失敗ではハンドルとdelegateを保持し、呼出し側へ例外を返す。
+            // その他の失敗ではハンドルとデリゲートを保持し、呼出し側へ例外を返す。
             if (error != 1404) throw new Win32Exception(error);
             DiagnosticLog.Debug("Hook.Unregister", $"{kind} handle={handle} alreadyRemoved=true error={error}");
             System.Diagnostics.Trace.WriteLine($"Hook.Unregister {kind} handle={handle} alreadyRemoved=true error={error}");

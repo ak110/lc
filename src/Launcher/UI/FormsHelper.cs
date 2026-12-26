@@ -3,7 +3,7 @@ namespace Launcher.UI;
 public static class FormsHelper
 {
     /// <summary>
-    /// WinForms では親が TopMost、子が非 TopMost のとき、z-order の再評価時に
+    /// WinForms では親が TopMost、子が非 TopMost のとき、Zオーダーの再評価時に
     /// 子が親の裏に回ることがあるため、その対処として使用する。
     /// </summary>
     public static DialogResult ShowDialogOver(this Form dialog, IWin32Window? owner)

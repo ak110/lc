@@ -157,7 +157,7 @@ internal sealed class MenuMessageForwarder : NativeWindow, IDisposable
         contextMenu3 = contextMenu as IContextMenu3;
         contextMenu2 = contextMenu3 is null ? contextMenu as IContextMenu2 : null;
         // ownerHwndを直接サブクラス化して4種メッセージを転送する。
-        // 従来の CreateHandle(Parent=ownerHwnd) はStyle=0のためowned top-level windowになり、
+        // 従来の CreateHandle(Parent=ownerHwnd) はStyle=0のため、所有されたトップレベルウィンドウになり、
         // 一部Shell拡張が親チェーン走査時に誤解する可能性があった。
         // 詳細は.claude/rules/win32-interop.md「AccessViolationクラッシュの診断」節を参照。
         AssignHandle(ownerHwnd);

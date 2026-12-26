@@ -16,7 +16,7 @@ public sealed class AttachThreadInput : IDisposable
         if (foreground != 0 && current != foreground)
         {
             attached = AttachThreadInput_(current, foreground, true);
-            // 別desktopや入力キューの終了などで接続できない場合も通常の表示処理を続ける。
+            // 別デスクトップや入力キューの終了などで接続できない場合も通常の表示処理を続ける。
             if (!attached) LogFailure("接続");
         }
     }

@@ -49,7 +49,7 @@ jobs:
           if (-not $env:RELEASE_BRANCH -or
               ($env:GITHUB_REF -cne "refs/heads/$env:RELEASE_BRANCH" -and
                $env:GITHUB_REF -cnotmatch '\Arefs/tags/v[0-9]+\.[0-9]+\.[0-9]+\z')) {
-            throw '既定ブランチか、補完する正規の版数更新タグを指定してください。'
+            throw '既定ブランチか、補完する正規のバージョン更新タグを指定してください。'
           }
 
       - name: Checkout
@@ -69,42 +69,42 @@ jobs:
           function Get-ReleaseParent($tag, $tagCommit) {
             $history = git rev-list --first-parent "refs/remotes/origin/$env:RELEASE_BRANCH"
             if ($LASTEXITCODE -ne 0 -or $tagCommit -cnotin $history) {
-              throw "タグ $tag は既定ブランチ上の版数更新を指していません。既定ブランチの履歴と対象タグを照合し、正規のタグを確認できない場合は補完を保留してください。"
+              throw "タグ $tag は既定ブランチ上のバージョン更新を指していません。既定ブランチの履歴と対象タグを照合し、正規のタグを確認できない場合は補完を保留してください。"
             }
             $commit = git show -s '--format=%P%n%s' $tagCommit
             if ($LASTEXITCODE -ne 0 -or $commit[0] -cnotmatch '\A[0-9a-f]{40}\z' -or
                 $commit[1] -cne "release: $tag") {
-              throw "タグ $tag は正規の版数更新コミットを指していません。タグのコミットと版数更新前の親を照合し、一致する正規のタグがなければ補完を保留してください。"
+              throw "タグ $tag は正規のバージョン更新コミットを指していません。タグのコミットとバージョン更新前の親を照合し、一致する正規のタグがなければ補完を保留してください。"
             }
             $parent = $commit[0]
             $changes = @(git diff --name-status --no-renames $parent $tagCommit)
             if ($LASTEXITCODE -ne 0 -or $changes.Count -ne 2 -or
                 "M`tDirectory.Build.props" -cnotin $changes -or "M`tdocs/public/version.json" -cnotin $changes) {
-              throw "タグ $tag の変更は版数更新の2ファイルに限定されていません。親との差分が Directory.Build.props と docs/public/version.json に限定される正規のタグを確認し、なければ補完を保留してください。"
+              throw "タグ $tag の変更はバージョン更新の2ファイルに限定されていません。親との差分が Directory.Build.props と docs/public/version.json に限定される正規のタグを確認し、なければ補完を保留してください。"
             }
 
             $parentProps = git show "${parent}:Directory.Build.props"
-            if ($LASTEXITCODE -ne 0) { throw "タグ $tag の親の版数を確認できません。Checkoutステップのログで親コミットの取得を確認し、親の Directory.Build.props を確認できなければ補完を保留してください。" }
+            if ($LASTEXITCODE -ne 0) { throw "タグ $tag の親のバージョンを確認できません。Checkoutステップのログで親コミットの取得を確認し、親の Directory.Build.props を確認できなければ補完を保留してください。" }
             $tagProps = git show "${tagCommit}:Directory.Build.props"
             $version = $tag.Substring(1)
             $versionPattern = [regex]'<Version>([0-9]+)\.([0-9]+)\.([0-9]+)</Version>'
             $previous = $versionPattern.Match($parentProps -join "`n")
             if ($LASTEXITCODE -ne 0 -or -not $previous.Success -or
                 ($tagProps -join "`n") -cne $versionPattern.Replace(($parentProps -join "`n"), "<Version>$version</Version>", 1)) {
-              throw "タグ $tag の Directory.Build.props は版数だけを変更したものではありません。親との比較で版数だけが変わった正規のタグを確認し、なければ補完を保留してください。"
+              throw "タグ $tag の Directory.Build.props はバージョンだけを変更したものではありません。親との比較でバージョンだけが変わった正規のタグを確認し、なければ補完を保留してください。"
             }
             $major = [int]$previous.Groups[1].Value
             $minor = [int]$previous.Groups[2].Value
             $patch = [int]$previous.Groups[3].Value
             if ($version -cnotin @("$major.$minor.$($patch + 1)", "$major.$($minor + 1).0", "$($major + 1).0.0")) {
-              throw "タグ $tag の版数は直前の版数から採番できません。公開時のバージョン更新タイプと親の版数を確認し、一致する正規のタグがなければ補完を保留してください。"
+              throw "タグ $tag のバージョンは直前のバージョンから採番できません。公開時のバージョン更新タイプと親のバージョンを確認し、一致する正規のタグがなければ補完を保留してください。"
             }
             $versionJson = git show "${tagCommit}:docs/public/version.json"
             if ($LASTEXITCODE -ne 0) { throw "タグ $tag の配布情報を確認できません。タグの docs/public/version.json を確認し、配布情報を確認できなければ補完を保留してください。" }
             $releaseInfo = ($versionJson -join "`n") | ConvertFrom-Json -AsHashtable
             if ($releaseInfo.Count -ne 2 -or $releaseInfo.tag_name -cne $tag -or
                 $releaseInfo.download_url -cne "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/lc-$tag.zip") {
-              throw "タグ $tag の配布情報が版数と一致しません。タグの docs/public/version.json でタグ名と配布ZIPのURLを確認し、両方が一致する正規のタグがなければ補完を保留してください。"
+              throw "タグ $tag の配布情報がバージョンと一致しません。タグの docs/public/version.json でタグ名と配布ZIPのURLを確認し、両方が一致する正規のタグがなければ補完を保留してください。"
             }
             return $parent
           }
@@ -137,7 +137,7 @@ jobs:
             $tagCommit = git rev-parse --verify --quiet "$env:GITHUB_REF^{commit}"
             if ($LASTEXITCODE -ne 0 -or $tagCommit -cne $sourceCommit -or
                 $env:GITHUB_REF -cne "refs/tags/$currentTag") {
-              throw '起動タグが起動コミットの版数と一致しません。正規の版数更新タグを指定してください。'
+              throw '起動タグが起動コミットのバージョンと一致しません。正規のバージョン更新タグを指定してください。'
             }
             $tag = $currentTag
           } else {
@@ -149,7 +149,7 @@ jobs:
             }
           }
           if (-not $tag) {
-            # GitHubの再実行はバージョン更新前のSHAから始まる。既に公開した子commitのタグを再利用する。
+            # GitHubの再実行はバージョン更新前のSHAから始まる。既に公開した子コミットのタグを再利用する。
             $candidate = "v$newVersion"
             $tagCommit = git rev-parse --verify --quiet "refs/tags/$candidate^{commit}"
             if ($LASTEXITCODE -eq 0) {
@@ -197,7 +197,7 @@ jobs:
               exit $ghExitCode
             }
             $runs = @($runsJson | ConvertFrom-Json)
-            # 取り消された実行は合否を示さず、別ブランチへの同じコミットのpushでも付くため、残りの実行の最新で判定する。
+            # 取り消された実行は合否を示さず、別ブランチへの同じコミットのプッシュでも付くため、残りの実行の最新で判定する。
             $run = @($runs | Where-Object conclusion -cne 'cancelled') + $runs | Select-Object -First 1
             $conclusion = $run.conclusion
             if ($conclusion -eq "success") {

@@ -10,7 +10,7 @@ public sealed class GitHubUpdateClientTests
     private static readonly string CurrentVersion = "v" + Infrastructure.AppVersion.VersionString;
 
     [Fact]
-    public void 公開した版情報から更新の判定とダウンロードに使う値を読み取れる()
+    public void 公開したバージョン情報から更新の判定とダウンロードに使う値を読み取れる()
     {
         const string json = """
             {

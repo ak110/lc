@@ -1,5 +1,5 @@
 ---
-verified-digest: df4474db95485549f8c9416db79ee8936141ebf6239632f858bf375d333fcf57
+verified-digest: 303fd6ea4cfc640ddb7d67246b42386c8df88442972c28d63dd49fa5a58d5e48
 name: update-batch-boundaries
 user-invocable: false
 description: 自己更新バッチの配布ファイルの退避・コピー・復旧を変えた時に、失敗と中断の位置を網羅するWindows上の検査を実行する。
@@ -41,8 +41,8 @@ verifies:
 変更した手順が実際に動くことを確かめる。
 Windows CIの `Updater boundaries` は対象コード・テスト・このスキル・CI定義の変更で起動する。
 CIは手元用のタスクを使わない。
-手元用の起動手順（`mise.toml` の `check-updater-boundaries`、`scripts/check-updater-boundaries.ps1`、`pyproject.toml` の同タスク用runner）を変えたら、CIを待たずに次の手順で復旧境界を確かめる。
-手元ではWindowsの非昇格の一時checkoutから、利用中のアプリへの干渉を防ぐためアプリを起動せずに実行する。
+手元用の起動手順（`mise.toml` の `check-updater-boundaries`、`scripts/check-updater-boundaries.ps1`、`pyproject.toml` の同タスク用ランナー設定）を変えたら、CIを待たずに次の手順で復旧境界を確かめる。
+手元ではWindowsの非昇格の一時チェックアウトから、利用中のアプリへの干渉を防ぐためアプリを起動せずに実行する。
 `--skip-tools` でタスク開始前の一括導入を止める。
 タスク内で.NET SDKとuvだけを用意する。
 

@@ -30,7 +30,7 @@ public sealed class IconLoadedEventArgs : EventArgs
 ///
 /// Shell API (SHGetFileInfo) は高並行度で不安定になるため、ワーカー数は
 /// ProcessorCount等の動的な値ではなく用途別の固定値を使用する。
-/// グリッド全体用は8本固定、フォルダポップアップメニュー用のper-menu生成インスタンスは4本とする。
+/// グリッド全体用は8本固定、フォルダポップアップメニュー用にメニューごとに生成するインスタンスは4本とする。
 /// 詳細は .claude/rules/threading.md「アイコンローダーの並行度」節を参照。
 /// </summary>
 public sealed class AsyncIconLoader : IDisposable

@@ -34,9 +34,9 @@ jobs:
       - run: mise run build
 
   test-linux:
-    # pyfltr推奨ガイドのcontainer実行から意図して外れる設定。
-    # mise経由のLinux開発環境の構築手順（mise run setup-linux）そのものを新しいcheckoutから検証するため、
-    # runnerへjdx/mise-actionで導入する。runnerは.NETの実行に要るOSのライブラリを備える。
+    # pyfltr推奨ガイドのコンテナー実行から意図して外れる設定。
+    # mise経由のLinux開発環境の構築手順（mise run setup-linux）そのものを新しいチェックアウトから検証するため、
+    # ランナーへjdx/mise-actionで導入する。ランナーは.NETの実行に要るOSのライブラリを備える。
     runs-on: ubuntu-latest
     env:
       # mise等がGitHub APIを呼び出す際のレート制限（403）回避。

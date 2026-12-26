@@ -21,7 +21,7 @@ $createdSelector = $false
 try {
     $sdk = & $dotnet --version
     if ($LASTEXITCODE -ne 0) {
-        throw "mise管理の $dotnet で .NET SDK の版を確認できない。必要な版は $expectedSdk。"
+        throw "mise管理の $dotnet で .NET SDK のバージョンを確認できない。必要なバージョンは $expectedSdk。"
     }
     if ($sdk -ne $expectedSdk) {
         $config = @{ sdk = @{ version = $expectedSdk; rollForward = 'disable' } } | ConvertTo-Json -Compress
@@ -35,7 +35,7 @@ try {
         }
         $sdk = & $dotnet --version
         if ($LASTEXITCODE -ne 0 -or $sdk -ne $expectedSdk) {
-            throw "一時checkoutで .NET SDK $expectedSdk を選べない。mise管理の $dotnet が返した版: '$sdk'。"
+            throw "一時チェックアウトで .NET SDK $expectedSdk を選べない。mise管理の $dotnet が返したバージョン: '$sdk'。"
         }
     }
     Write-Output ".NET SDK $sdk ($dotnet); uv $uvVersion ($uvx)"

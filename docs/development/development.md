@@ -67,8 +67,8 @@ agent-toolkitは任意であり、lcの開発に必須ではない。
 | `mise run update`      | 依存パッケージの更新                                        |
 | `mise run docs`        | ドキュメントのローカルプレビュー                            |
 
-Linux環境の`mise run test`は`dotnet-test`を除く全チェック（ビルド、整形、Analyzer、文書lintなど）を実行し、`mise run build`で配布用exeを作成できる。
-テストはwin-x64のself-containedで出力され、そのtesthostをLinuxで起動できないため、テスト実行（`dotnet-test`）はWindowsとWindows CIで行う。
+Linux環境の`mise run test`は`dotnet-test`を除く全チェック（ビルド、整形、アナライザー、文書lintなど）を実行し、`mise run build`で配布用exeを作成できる。
+テストはwin-x64の自己完結型で出力され、そのtesthostをLinuxで起動できないため、テスト実行（`dotnet-test`）はWindowsとWindows CIで行う。
 
 ## サプライチェーン攻撃対策
 
@@ -88,7 +88,7 @@ Dependabot alertsはGitHubの依存関係情報に基づく通知を担う。
 手動実行にも対応し、結果は[ActionsのAudit](https://github.com/ak110/lc/actions/workflows/audit.yaml)とSecurityのDependabot alertsで確認する。
 
 監査は`Launcher.sln`を復元し、NuGetパッケージの直接・推移依存を対象にする。
-アプリ用だけでなくAnalyzerとテスト用の依存も含む。
+アプリ用だけでなくアナライザーとテスト用の依存も含む。
 文書・開発用のNode依存は`pnpm audit`で確認する。
 NuGet Auditはパッケージ依存の監査であり、配布exeへ同梱する.NETランタイム全体の脆弱性を網羅しない。
 
@@ -106,18 +106,18 @@ Dependabot security updatesによる自動修正PRの作成は無効にし、検
 ドキュメントはGitHub Pagesでホストしている。
 
 - ローカルプレビュー: `mise run docs`
-- 自動デプロイ: masterブランチへのpush時に`Docs`ワークフローが自動実行される（`docs/`配下または`package.json`の変更時のみ）
+- 自動デプロイ: masterブランチへのプッシュ時に`Docs`ワークフローが自動実行される（`docs/`配下または`package.json`の変更時のみ）
   - ビルド後に全HTMLのリンク先（内部ページ・見出し・外部URL）を確かめ、リンク切れが無い場合だけ公開する。外部URLの429・5xx応答とタイムアウトは一時的な障害として失敗に数えない
 
-## Analyzerルールの導入
+## アナライザールールの導入
 
-新しいAnalyzerルールを導入する際は、まず`.editorconfig`で`none`に抑制し、
+新しいアナライザールールを導入する際は、まず`.editorconfig`で`none`に抑制し、
 修正完了後に`warning`へ昇格する。
 `TreatWarningsAsErrors=true`環境では`suggestion`もビルドに表れないため、
 `dotnet format --diagnostics`で対象箇所を列挙する。
 
 `pyfltr`の`dotnet-format`は空白とusingの順序だけを自動修正する。
-styleとAnalyzerのルールのうち、ビルドで実行され`.editorconfig`で`warning`以上にした診断は`dotnet-build`のエラーとして表れるため、診断に従って手で直す。
+スタイルとアナライザーのルールのうち、ビルドで実行され`.editorconfig`で`warning`以上にした診断は`dotnet-build`のエラーとして表れるため、診断に従って手で直す。
 `suggestion`以下の診断は`dotnet-build`にも`dotnet-format`にも表れない。
 
 ## 環境制限
@@ -129,7 +129,7 @@ styleとAnalyzerのルールのうち、ビルドで実行され`.editorconfig`�
 `releaser`でリリースする。これは作者の[dotfiles](https://github.com/ak110/dotfiles)が提供するコマンドであり、
 lcの`mise install`と`mise run setup`には含まれない。
 GitとGitHub CLI（`gh`）をPATHへ追加し、`gh auth login`で公開先へ書き込めるアカウントに認証する。
-GitのpushとActionsのworkflow起動ができる権限を用意する。
+GitのプッシュとActionsのワークフロー起動ができる権限を用意する。
 GitHub CLIは[公式の導入案内](https://cli.github.com/)から導入する。
 
 未導入の環境では、lcと同じ親フォルダーへdotfilesを取得する。
@@ -146,8 +146,8 @@ Pythonの必要バージョンと依存はdotfilesの`pyproject.toml`と`uv.lock
 `--frozen`を付け、導入のためにロックファイルを更新しない。
 
 既定ブランチで未コミット変更がないことを確認し、更新種別を1つ選ぶ。
-未pushのcommitがあれば`releaser`がpushし、CI完了を待ってからリリースする。
-majorはユーザーが明示的に指定した場合だけ実行する。
+未プッシュのコミットがあれば`releaser`がプッシュし、CI完了を待ってからリリースする。
+`major`はユーザーが明示的に指定した場合だけ実行する。
 
 ```cmd
 uv run --project "..\dotfiles" --frozen --no-dev releaser patch
@@ -156,5 +156,5 @@ uv run --project "..\dotfiles" --frozen --no-dev releaser major
 ```
 
 dotfilesのコマンドが既にPATH上にあれば、同じ処理を`releaser patch`などで実行できる。
-`releaser`はCI完了を待ち、リリースworkflowを起動・監視してローカルを同期する。
+`releaser`はCI完了を待ち、リリースワークフローを起動・監視してローカルを同期する。
 結果の確認: <https://github.com/ak110/lc/actions>

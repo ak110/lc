@@ -141,7 +141,7 @@ public sealed class PlainRichTextBoxTests(ITestOutputHelper output)
         try
         {
             ready.Wait(TimeSpan.FromSeconds(5)).Should().BeTrue();
-            locked.Should().BeTrue("競合の受入試験にはclipboardの取得が必要。Win32 error={0}", lockError);
+            locked.Should().BeTrue("競合の受入試験にはクリップボードの取得が必要。Win32 error={0}", lockError);
             action();
         }
         finally

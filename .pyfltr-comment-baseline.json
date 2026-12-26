@@ -82,7 +82,7 @@
     "/ キー入力を対象コントロールの通常の入力前処理へ送る。キー状態はこのSTAだけで変更して元へ戻す。": 1
   },
   "src/Launcher.Tests/UnexpectedUiExceptionTests.cs": {
-    "HWND生成前のmanaged getterで例外を発生させ、HookManagerの取得境界を検査する。": 1,
+    "HWND生成前にマネージドのゲッターで例外を発生させ、HookManagerの取得境界を検査する。": 1,
     "NativeWindow.Callback内へ投げるとWinFormsのJIT処理に捕捉される。": 1,
     "Program.MainのAppBase.Initializeと同じUI例外配送をこのSTAへ登録する。": 1,
     "テストはホストだけを構築するため、起動時の登録と試験後の解除を明示する。": 1,
@@ -148,16 +148,16 @@
     "/ 環境変数変更通知 (WM_SETTINGCHANGE) を集約して処理するデバウンス Tick。": 1,
     "ApplicationHostForm 自身は Visible=false のため候補から除外される。": 1,
     "ApplicationHostForm.WndProcは動作するため、表示中でもホットキー (WM_APPMSG_SHOWHIDE) を受け付けられる。": 1,
-    "ConfigForm など launcher 内のモーダル表示中フォームを owner に使う。": 1,
+    "ConfigForm などランチャー内のモーダル表示中フォームを owner に使う。": 1,
     "Control作成時にWinFormsが登録するコンテキストは専用の配送用HWNDを持つ。": 1,
     "Form.ActiveForm は現在アクティブな自プロセスのフォームを返す。": 1,
     "Invokeでスケジューラー STAスレッドをブロックし、ShowDialog のネストメッセージループ中も": 1,
     "MessageBoxタスクはNotificationFormをモーダル表示する。": 1,
     "WinForms の標準挙動に任せてスキップする。": 1,
-    "Windowsが z-order 上の任意ウィンドウを前面化し、ユーザーの作業コンテキストが失われる。": 1,
+    "WindowsがZオーダー上の任意ウィンドウを前面化し、ユーザーの作業コンテキストが失われる。": 1,
     "WndProc内の例外ハンドラ: WinFormsのメッセージループの最終防御ラインのため全例外を捕捉する": 1,
-    "launcher 内に表示フォームが無いままなら、通知表示前の前景ウィンドウへ戻す。": 1,
-    "owner が null のとき (launcher 内に表示フォームが無いとき) は、通知表示前の前景ウィンドウを記録し、": 1,
+    "ランチャー内に表示フォームが無いままなら、通知表示前の前景ウィンドウへ戻す。": 1,
+    "owner が null のとき (ランチャー内に表示フォームが無いとき) は、通知表示前の前景ウィンドウを記録し、": 1,
     "ホストのHWND取得が失敗しても、そのホストへBeginInvokeせずに報告を届ける。": 1,
     "環境変数の変更通知のみを取得する (色・フォント等の変更も同じメッセージで通知される)。": 1,
     "短時間に複数回通知されるためデバウンスで集約する。": 1,
@@ -197,10 +197,10 @@
     "ApplicationHostForm.ApplyConfig 経由でボタンランチャーが無効化される場合も同経路で解放する。": 1,
     "BeginInvoke で次のメッセージループへ遅延する。": 1,
     "Closed 内での同期 Dispose は WinForms 内部の後始末処理と衝突するため": 1,
-    "per-menu生成のたびに8本を生成するとリソース消費が過大になるため。": 1,
+    "メニューを生成するたびに8本を生成するとリソース消費が過大になるため。": 1,
     "および .claude/rules/threading.md「UIスレッドBeginInvoke内例外の回送」節を参照。": 1,
     "ガード発火（ownerControl 破棄）時は同期 menu.Dispose を対象外とし、": 1,
-    "グリッド全体用の8本に対しper-menu用途は4本に限定する。": 1,
+    "グリッド全体用の8本に対し、メニューごとに生成する分は4本に限定する。": 1,
     "ビルダー側の解放のみ onSkipped で保証する（menu と ContextMenuStrip の": 1,
     "ライフサイクルは ownerControl 破棄時に併せて GC 対象化される想定）。": 1,
     "表示件数上限50件に対して4本で応答性を確保でき、": 1,
@@ -212,7 +212,7 @@
     "/ </summary>": 1,
     "/ <summary>": 1,
     "/ ShowDialog する。": 1,
-    "/ WinForms では親が TopMost、子が非 TopMost のとき、z-order の再評価時に": 1,
+    "/ WinForms では親が TopMost、子が非 TopMost のとき、Zオーダーの再評価時に": 1,
     "/ owner が TopMost の Form の場合、子ダイアログも TopMost に揃えてから": 1,
     "/ 子が親の裏に回ることがあるため、その対処として使用する。": 1
   },
@@ -237,7 +237,7 @@
     "フック内からSendMessageを呼ぶとWndProc→ActivateForce→DoEventsの連鎖で": 1,
     "ホットキー修飾キーを前景アプリ向けに解放する": 1,
     "ログと表示をともにUIへ配送し、フック内では同期I/Oを行わない。": 2,
-    "未使用キー(VK_F24)のdown+upを注入し、Alt単独リリースと認識されることを防止": 1
+    "未使用キー(VK_F24)の押下と解放を注入し、Alt単独リリースと認識されることを防止": 1
   },
   "src/Launcher/UI/MemoForm.cs": {
     "ZoomFactorの設定はキャッシュ値と同じなら何もしない。Ctrl+ホイールの変更はキャッシュへ反映されないため、": 1,
@@ -311,7 +311,7 @@
     "/ Shell API (SHGetFileInfo) は高並行度で不安定になるため、ワーカー数は": 1,
     "/ Shell APIのSTA制約のためTask.Run(ThreadPool/MTA)は使用不可。": 1,
     "/ アイコン非同期読み込み。": 1,
-    "/ グリッド全体用は8本固定、フォルダポップアップメニュー用のper-menu生成インスタンスは4本とする。": 1,
+    "/ グリッド全体用は8本固定、フォルダポップアップメニュー用にメニューごとに生成するインスタンスは4本とする。": 1,
     "/ ワーカースレッドはコンストラクタで一括起動され、Disposeまで長寿命で生存する。": 1,
     "/ 詳細は .claude/rules/threading.md「アイコンローダーの並行度」節を参照。": 1,
     "PathNormalize はURLのスキーム区切り文字を変形するため、URL判定は先に行う": 1,
@@ -319,7 +319,7 @@
     "シェル名前空間パス (\"::{CLSID}\"や\"shell:xxx\"形式) はPIDL経由で取得": 1
   },
   "src/Launcher/Win32/AttachThreadInput.cs": {
-    "別desktopや入力キューの終了などで接続できない場合も通常の表示処理を続ける。": 1,
+    "別デスクトップや入力キューの終了などで接続できない場合も通常の表示処理を続ける。": 1,
     "前景が切り替わる途中にはウィンドウが無く、接続先のスレッドIDも0になる。": 1
   },
   "src/Launcher/Win32/EnvironmentRefresher.cs": {
@@ -366,7 +366,7 @@
     "GC対策に持っておく必要がある": 2,
     "OSが低レベルフックを削除した後の1404は、既に解除済みの状態を表す。": 1,
     "ULONG_PTR": 2,
-    "その他の失敗ではハンドルとdelegateを保持し、呼出し側へ例外を返す。": 1,
+    "その他の失敗ではハンドルとデリゲートを保持し、呼出し側へ例外を返す。": 1,
     "フックコールバック内は同期I/O禁止のため非同期で書き込む。": 2,
     "フックプロシージャ内では例外を外に漏らすとシステム全体に影響するため、全例外をキャッチする": 2,
     "詳細は.claude/rules/win32-interop.md「Win32フックコールバック」節を参照。": 2
@@ -432,7 +432,7 @@
     "ユーザー未操作のまま「開く」などのInvokeCommandが実行される事例がある。": 1,
     "一部Shell拡張が親チェーン走査時に誤解する可能性があった。": 1,
     "左ボタンのみでの項目選択に限定する。": 1,
-    "従来の CreateHandle(Parent=ownerHwnd) はStyle=0のためowned top-level windowになり、": 1,
+    "従来の CreateHandle(Parent=ownerHwnd) はStyle=0のため、所有されたトップレベルウィンドウになり、": 1,
     "詳細は.claude/rules/win32-interop.md「AccessViolationクラッシュの診断」節を参照。": 1,
     "詳細は.claude/rules/win32-interop.md「IUnknown生ポインタとRCWの同時保持」節を参照。": 1,
     "（WM_RBUTTONUP直後のTrackPopupMenuEx表示）が最初の項目選択として認識され、": 1
