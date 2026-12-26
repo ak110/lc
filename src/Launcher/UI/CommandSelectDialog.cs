@@ -9,7 +9,7 @@ internal sealed class CommandSelectDialog : Form
     public CommandSelectDialog(CommandList commandList)
     {
         Text = "コマンドの選択";
-        ClientSize = new Size(400, 350);
+        ClientSize = new Size(600, 350);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterParent;
         MaximizeBox = false;
@@ -26,7 +26,7 @@ internal sealed class CommandSelectDialog : Form
             MultiSelect = false,
         };
         listView.Columns.Add("名前", 150);
-        listView.Columns.Add("ファイル名", 230);
+        listView.Columns.Add("ファイル名", 420);
 
         foreach (var cmd in commandList.Commands)
         {
@@ -39,7 +39,7 @@ internal sealed class CommandSelectDialog : Form
         {
             Text = "割り当て",
             Enabled = false,
-            Location = new Point(230, 315),
+            Location = new Point(ClientSize.Width - 170, 315),
             Width = 75,
         };
         listView.SelectedIndexChanged += (_, _) => ok.Enabled = listView.SelectedItems.Count == 1;
@@ -53,7 +53,7 @@ internal sealed class CommandSelectDialog : Form
         {
             Text = "キャンセル",
             DialogResult = DialogResult.Cancel,
-            Location = new Point(310, 315),
+            Location = new Point(ClientSize.Width - 90, 315),
             Width = 75,
         };
 
