@@ -22,6 +22,9 @@ jobs:
       GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # uvxが実行環境を展開するuvのキャッシュを、C:より書き込みの速い作業用ドライブに置く。
+      # `runner`コンテキストはジョブの`env`で使えないため、ステップで設定する。
+      - run: '"UV_CACHE_DIR=$env:RUNNER_TEMP\uv-cache" >> $env:GITHUB_ENV'
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
       - run: mise run setup
       # pyfltrの推奨ガイドから意図して外れる個人環境向けの設定。
