@@ -109,6 +109,7 @@ public partial class ApplicationHostForm : Form
         notifyIcon1.Text = Infrastructure.AppVersion.Title;
         notifyIcon1.Visible = config.TrayIcon;
 
+        if (data.SchedulerLastCheckTime == default) data.SchedulerLastCheckTime = SchedulerNow();
         data.WindowHandle = Handle.ToInt64();
         data.Save(ReportSaveFailure, ConfigurationBaseName);
         // 上で一覧を読んでからここまでに「送る」で登録されると、再読込の知らせは届かない。知らせが届くようにした後で読み直す。 pyfltr: allow-comment
@@ -558,7 +559,7 @@ public partial class ApplicationHostForm : Form
 
     private void schedulerTimer_Tick(object sender, EventArgs e)
     {
-        var now = schedulerTimeProvider?.GetLocalNow().DateTime ?? DateTime.Now;
+        var now = SchedulerNow();
         foreach (var item in SchedulerScheduleEvaluator.GetItemsToRun(schedulerData, data.SchedulerLastCheckTime, now))
         {
             schedulerRunCoordinator.Request(item);
@@ -566,6 +567,8 @@ public partial class ApplicationHostForm : Form
         data.SchedulerLastCheckTime = now;
         data.Save(ReportSaveFailure, ConfigurationBaseName);
     }
+
+    private DateTime SchedulerNow() => schedulerTimeProvider?.GetLocalNow().DateTime ?? DateTime.Now;
 
     private void StartSchedulerItem(SchedulerItem item, Action onCompleted)
     {

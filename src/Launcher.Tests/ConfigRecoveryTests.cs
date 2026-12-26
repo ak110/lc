@@ -307,4 +307,30 @@ public sealed class ConfigRecoveryTests : IDisposable
         lines.Should().Contain(line => line.Contains("[Config.Backup]", StringComparison.Ordinal));
         log.Lines().Should().NotContain(line => line.Contains("synth-user", StringComparison.Ordinal) || line.Contains("synth-host", StringComparison.Ordinal));
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void 保存停止から戻った後の失敗は改めて通知する(bool restore)
+    {
+        Commands("a").Save(failures.Add, baseName);
+        CommandList.Load(baseName);
+        FailToSave();
+        FailToSave();
+        failures.Should().ContainSingle("同じ失敗は繰り返し通知しない");
+
+        if (restore) CommandList.Store.RestoreFromBackup(baseName);
+        else File.Copy(ConfigFileState.BackupName(CommandFile), CommandFile, overwrite: true);
+        CommandList.Load(baseName).Status.Should().Be(ConfigLoadStatus.Loaded);
+        FailToSave();
+
+        failures.Select(failure => failure.Kind).Should().Equal(ConfigSaveFailureKind.Blocked, ConfigSaveFailureKind.Blocked);
+
+        void FailToSave()
+        {
+            File.WriteAllText(CommandFile, Broken);
+            CommandList.Load(baseName).Status.Should().Be(ConfigLoadStatus.Failed);
+            Commands("b").Save(failures.Add, baseName).Should().BeFalse();
+        }
+    }
 }

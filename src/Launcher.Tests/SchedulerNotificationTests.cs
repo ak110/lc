@@ -92,4 +92,29 @@ public sealed class SchedulerNotificationTests
             host.Close();
         }
     });
+
+    [Fact]
+    public void 実行状態ファイルがなければ起動した時刻から予定を確認する() => UiAcceptance.Run(() =>
+    {
+        using var data = new UiHostData(new Config { TrayIcon = false, HotKey = "", HideFirst = true });
+        var clock = new FixedTimeProvider(new DateTimeOffset(2026, 1, 10, 0, 0, 0, TimeSpan.Zero));
+        using var host = new ApplicationHostForm(data.BaseName, schedulerTimeProvider: clock);
+        try
+        {
+            Data.Load(data.BaseName).Value.SchedulerLastCheckTime.Should().Be(clock.GetLocalNow().DateTime);
+        }
+        finally
+        {
+            host.Close();
+        }
+    });
+
+    [Fact]
+    public void 曜日が7個に足りない予定も編集画面で開き足りない曜日は選ばない() => UiAcceptance.Run(() =>
+    {
+        using var form = new ScheduleEditForm(new Schedule { Weekdays = [false, true] }, "変更", new DraftNode());
+
+        string[] names = ["checkMon", "checkTue", "checkWed", "checkThu", "checkFri", "checkSat", "checkSun"];
+        names.Where(name => ((CheckBox)form.Controls.Find(name, true).Single()).Checked).Should().Equal("checkTue");
+    });
 }

@@ -38,13 +38,13 @@ public partial class ScheduleEditForm : Form
         numWeeksStartD.Value = v.WeeksStart.Day;
         numWeeksEndM.Value = v.WeeksEnd.Month;
         numWeeksEndD.Value = v.WeeksEnd.Day;
-        checkMon.Checked = v.Weekdays[0];
-        checkTue.Checked = v.Weekdays[1];
-        checkWed.Checked = v.Weekdays[2];
-        checkThu.Checked = v.Weekdays[3];
-        checkFri.Checked = v.Weekdays[4];
-        checkSat.Checked = v.Weekdays[5];
-        checkSun.Checked = v.Weekdays[6];
+        checkMon.Checked = IsWeekdaySet(0);
+        checkTue.Checked = IsWeekdaySet(1);
+        checkWed.Checked = IsWeekdaySet(2);
+        checkThu.Checked = IsWeekdaySet(3);
+        checkFri.Checked = IsWeekdaySet(4);
+        checkSat.Checked = IsWeekdaySet(5);
+        checkSun.Checked = IsWeekdaySet(6);
         numDateIntervalStartM.Value = v.DateIntervalStart.Month;
         numDateIntervalStartD.Value = v.DateIntervalStart.Day;
         numDateIntervalEndM.Value = v.DateIntervalEnd.Month;
@@ -53,6 +53,8 @@ public partial class ScheduleEditForm : Form
 
         UpdateTimePanelEnabled();
         UpdateDatePanelEnabled();
+
+        bool IsWeekdaySet(int index) => index < v.Weekdays.Length && v.Weekdays[index];
     }
 
     private void buttonOk_Click(object? sender, EventArgs e)

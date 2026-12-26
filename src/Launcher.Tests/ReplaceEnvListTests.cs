@@ -145,4 +145,26 @@ public sealed class ReplaceEnvListTests
             Environment.SetEnvironmentVariable(name, previous);
         }
     }
+
+    [Fact]
+    public void Replace_値と先頭の文字列だけが同じ別のフォルダーは置換しない()
+    {
+        const string name = "LC_TEST_REPLACE_SIBLING";
+        var root = Directory.CreateTempSubdirectory("lc-env-");
+        try
+        {
+            string home = root.CreateSubdirectory("aki").FullName;
+            string sibling = root.CreateSubdirectory("aki2").FullName;
+            string child = Directory.CreateDirectory(Path.Combine(home, "app")).FullName;
+            Environment.SetEnvironmentVariable(name, home);
+
+            new ReplaceEnvList([name]).Calculate([sibling, child, home]).Should()
+                .Equal(sibling, $@"%{name}%\app", $"%{name}%");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(name, null);
+            root.Delete(recursive: true);
+        }
+    }
 }

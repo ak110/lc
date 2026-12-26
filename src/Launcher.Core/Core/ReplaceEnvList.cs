@@ -77,11 +77,14 @@ public sealed class ReplaceEnvList
                 s1 = p.Key;
                 s2 = p.Value;
             }
-            if (str.StartsWith(s1, StringComparison.OrdinalIgnoreCase))
+            if (str.StartsWith(s1, StringComparison.OrdinalIgnoreCase) && (!valueToName || EndsAtPathBoundary(str, s1.Length)))
             {
                 return s2 + str[s1.Length..];
             }
         }
         return str;
     }
+
+    static bool EndsAtPathBoundary(string path, int length) =>
+        length == path.Length || path[length - 1] is '\\' or '/' || path[length] is '\\' or '/';
 }

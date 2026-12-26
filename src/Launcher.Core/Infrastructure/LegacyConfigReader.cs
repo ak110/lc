@@ -54,9 +54,9 @@ public sealed class LegacyConfigReader
     {
         string str = data[n];
         var builder = new StringBuilder();
-        for (int i = 0; i < str.Length - 1; i++)
+        for (int i = 0; i < str.Length; i++)
         {
-            if (str[i] == '\\')
+            if (str[i] == '\\' && i + 1 < str.Length)
             {
                 switch (str[i + 1])
                 {
@@ -75,10 +75,6 @@ public sealed class LegacyConfigReader
             {
                 builder.Append(str[i]);
             }
-        }
-        if (1 <= str.Length)
-        {
-            builder.Append(str[str.Length - 1]);
         }
         return builder.ToString();
     }

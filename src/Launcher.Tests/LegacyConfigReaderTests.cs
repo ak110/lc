@@ -85,4 +85,17 @@ public sealed class LegacyConfigReaderTests
         reader.Indirect("a").Should().Be("1");
         reader.Indirect("b").Should().Be("2");
     }
+
+    [Theory]
+    [InlineData(@"a\n", "a\n")]
+    [InlineData(@"a\r", "a\r")]
+    [InlineData(@"a\0", "a\0")]
+    [InlineData(@"a\\", @"a\")]
+    [InlineData(@"a\", @"a\")]
+    [InlineData(@"a\x", @"a\x")]
+    [InlineData("", "")]
+    public void 値の末尾がエスケープでも余分な文字を付けない(string value, string expected)
+    {
+        CreateReader("text = " + value).EscapedString("text").Should().Be(expected);
+    }
 }

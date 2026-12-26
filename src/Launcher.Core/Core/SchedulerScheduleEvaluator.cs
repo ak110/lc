@@ -26,7 +26,8 @@ public static class SchedulerScheduleEvaluator
 
     public static bool IsScheduleActive(Schedule schedule, DateTime now, DateTime last)
     {
-        if (!schedule.Enable) return false;
+        // 前回の確認時刻が未記録なら、過去の予定とはみなさない。 pyfltr: allow-comment
+        if (!schedule.Enable || last == default) return false;
 
         var startDate = DateOnly.FromDateTime(last);
         var endDate = DateOnly.FromDateTime(now);

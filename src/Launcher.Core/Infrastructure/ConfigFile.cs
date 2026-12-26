@@ -278,6 +278,11 @@ public sealed class ConfigFileState
     internal void MarkLoaded(byte[]? content)
     {
         LoadAttempted = true;
+        if (blocked)
+        {
+            // 保存停止から復帰した後の失敗は別の出来事なので、改めて通知する。 pyfltr: allow-comment
+            lock (NotifiedFailures) NotifiedFailures.Clear();
+        }
         blocked = false;
         LastGood = content;
     }

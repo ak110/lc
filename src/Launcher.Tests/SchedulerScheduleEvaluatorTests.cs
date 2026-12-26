@@ -99,6 +99,16 @@ public sealed class SchedulerScheduleEvaluatorTests
         SchedulerScheduleEvaluator.MatchesDateCondition(interval, date).Should().Be(expected);
     }
 
+    [Fact]
+    public void 前回の確認時刻が未記録なら過去の予定を実行しない()
+    {
+        var schedule = MakeWeekdaySchedule([true, true, true, true, true, true, true]);
+        var now = new DateTime(2026, 1, 10, 12, 0, 0);
+
+        SchedulerScheduleEvaluator.IsScheduleActive(schedule, now, default).Should().BeFalse();
+        SchedulerScheduleEvaluator.IsScheduleActive(schedule, now, now.Date.AddMinutes(-1)).Should().BeTrue();
+    }
+
     private static Schedule MakeWeekdaySchedule(bool[] weekdays)
     {
         return new Schedule
