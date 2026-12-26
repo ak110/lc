@@ -4,7 +4,6 @@ namespace Launcher.UI;
 
 internal sealed class CommandSelectDialog : Form
 {
-    readonly ListView listView;
     public Command? SelectedCommand { get; private set; }
 
     public CommandSelectDialog(CommandList commandList)
@@ -16,7 +15,7 @@ internal sealed class CommandSelectDialog : Form
         MaximizeBox = false;
         MinimizeBox = false;
 
-        listView = new ListView
+        var listView = new ListView
         {
             AccessibleName = "コマンド一覧",
             Dock = DockStyle.Top,
@@ -28,15 +27,6 @@ internal sealed class CommandSelectDialog : Form
         };
         listView.Columns.Add("名前", 150);
         listView.Columns.Add("ファイル名", 230);
-        listView.DoubleClick += (s, e) =>
-        {
-            if (listView.SelectedItems.Count == 1)
-            {
-                SelectedCommand = (Command)listView.SelectedItems[0].Tag!;
-                DialogResult = DialogResult.OK;
-                Close();
-            }
-        };
 
         foreach (var cmd in commandList.Commands)
         {
@@ -48,16 +38,16 @@ internal sealed class CommandSelectDialog : Form
         var ok = new Button
         {
             Text = "割り当て",
-            DialogResult = DialogResult.OK,
+            Enabled = false,
             Location = new Point(230, 315),
             Width = 75,
         };
-        ok.Click += (s, e) =>
+        listView.SelectedIndexChanged += (_, _) => ok.Enabled = listView.SelectedItems.Count == 1;
+        listView.DoubleClick += (_, _) => ok.PerformClick();
+        ok.Click += (_, _) =>
         {
-            if (listView.SelectedItems.Count == 1)
-            {
-                SelectedCommand = (Command)listView.SelectedItems[0].Tag!;
-            }
+            SelectedCommand = (Command)listView.SelectedItems[0].Tag!;
+            DialogResult = DialogResult.OK;
         };
         var cancel = new Button
         {

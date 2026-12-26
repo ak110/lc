@@ -35,30 +35,58 @@ public sealed class LauncherDialogTests
             var grid = tabs.SelectedTab!.Controls.OfType<TableLayoutPanel>().Single();
             var button = grid.Controls.OfType<Button>().First();
             var menu = button.ContextMenuStrip!;
-            string[] files = [];
-            bool? observedTopMost = null;
-            Form? observedOwner = null;
-            using var timer = new System.Windows.Forms.Timer { Interval = 10 };
-            timer.Tick += (_, _) =>
+            void OpenSelection(Action<Form, ListView> operate)
             {
-                var dialog = Application.OpenForms.Cast<Form>().SingleOrDefault(form => form.Text == "コマンドの選択");
-                if (dialog is null) return;
-                timer.Stop();
-                observedTopMost = dialog.TopMost;
-                observedOwner = dialog.Owner;
-                var list = dialog.Controls.OfType<ListView>().Single();
-                if (list.Columns.Count >= 2 && list.Columns[1].Width > 0)
-                    files = list.Items.Cast<ListViewItem>().Where(item => item.Text == command.Name && item.SubItems.Count >= 2)
-                        .Select(item => item.SubItems[1].Text).ToArray();
-                if (list.Items.Count >= 2) list.Items[1].Selected = true;
-                dialog.AcceptButton!.PerformClick();
-            };
-            menu.Show(button, Point.Empty);
-            timer.Start();
-            menu.Items.Cast<ToolStripItem>().Single(item => item.Text == "コマンドから割り当て(&A)").PerformClick();
-            observedTopMost.Should().Be(topMost);
-            observedOwner.Should().BeSameAs(launcher);
-            files.Should().Equal("a.exe", "b.exe");
+                Exception? failure = null;
+                using var timer = new System.Windows.Forms.Timer { Interval = 10 };
+                timer.Tick += (_, _) =>
+                {
+                    var dialog = Application.OpenForms.Cast<Form>().SingleOrDefault(form => form.Text == "コマンドの選択");
+                    if (dialog is null) return;
+                    timer.Stop();
+                    try
+                    {
+                        dialog.TopMost.Should().Be(topMost);
+                        dialog.Owner.Should().BeSameAs(launcher);
+                        operate(dialog, dialog.Controls.OfType<ListView>().Single());
+                        dialog.DialogResult.Should().NotBe(DialogResult.None);
+                    }
+                    catch (Exception ex) when ((failure = ex) is not null)
+                    {
+                        dialog.Close();
+                    }
+                };
+                menu.Show(button, Point.Empty);
+                timer.Start();
+                menu.Items.Cast<ToolStripItem>().Single(item => item.Text == "コマンドから割り当て(&A)").PerformClick();
+                if (failure is not null) throw new InvalidOperationException("コマンドの選択に失敗した", failure);
+            }
+
+            OpenSelection((dialog, list) =>
+            {
+                list.Columns[1].Width.Should().BePositive();
+                list.Items.Cast<ListViewItem>().Where(item => item.Text == command.Name)
+                    .Select(item => item.SubItems[1].Text).Should().Equal("a.exe", "b.exe");
+                CheckUnselected(dialog, list);
+                list.Items[0].Selected = true;
+                list.Items[0].Selected = false;
+                CheckUnselected(dialog, list);
+                list.Items[1].Selected = true;
+                if (topMost) UiAcceptance.PreProcessShortcut(list, Keys.Enter);
+                else dialog.AcceptButton!.PerformClick();
+            });
+            button.Text.Should().Be(command.Name);
+            host.ButtonLauncherData.Tabs.Single().Buttons.Single().FileName.Should().Be("b.exe");
+
+            host.CommandList.Commands.Clear();
+            OpenSelection((dialog, list) =>
+            {
+                list.Items.Count.Should().Be(0);
+                CheckUnselected(dialog, list);
+                if (topMost) UiAcceptance.PreProcessShortcut(list, Keys.Escape);
+                else dialog.CancelButton!.PerformClick();
+                dialog.DialogResult.Should().Be(DialogResult.Cancel);
+            });
             button.Text.Should().Be(command.Name);
             host.ButtonLauncherData.Tabs.Single().Buttons.Single().FileName.Should().Be("b.exe");
         }
@@ -67,6 +95,16 @@ public sealed class LauncherDialogTests
             host.Close();
         }
     });
+
+    static void CheckUnselected(Form dialog, ListView list)
+    {
+        var assign = (Button)dialog.AcceptButton!;
+        assign.PerformClick();
+        dialog.DialogResult.Should().Be(DialogResult.None);
+        UiAcceptance.PreProcessShortcut(list, Keys.Enter);
+        dialog.DialogResult.Should().Be(DialogResult.None);
+        assign.Enabled.Should().BeFalse();
+    }
 
     [Fact]
     public void 設定画面の両ホットキーは全修飾キーの組合せを保存する() => UiAcceptance.Run(() =>
