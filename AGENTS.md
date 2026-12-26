@@ -7,9 +7,14 @@ lcの開発担当は、単一ユーザー向けのWindowsランチャー（C#/.N
 
 変更箇所の不変条件を守るため、共通基準と該当するプロジェクト規範を併用する。
 
-- コード・設計・テスト・文書の作成と修正の前に`agent-basics:writing-standards`を起動する
+- コード・スクリプト・CI設定を書く・直す前に`agent-basics:coding-standards`を起動し、「実装の共通基準」に従う。
+  言語別の資料（C#なら`agent-basics:coding-standards/references/csharp.md`）は、同スキル「適用する基準の選び方」の表に当たる時に読む
+- テストコードを書く・直す前と検証方法を選ぶ前に`agent-basics:testing-standards`を起動する
+- 画面・通知を書く・直す前に`agent-basics:ui-ux-standards`を起動する
+- 設計案を選ぶ・比べる前に`agent-basics:design-standards`を起動する
+- 文書・コメント・画面やCLIの文言を書く・直す前に`agent-basics:writing-standards`を起動する
 - レビューと指摘の採否を判断する前に`agent-basics:review-standards`を起動する
-- 各スキルの読込表に従って該当資料を読み、C#のコードやテストを書く・直すときは`agent-basics:coding-standards/references/csharp.md`も読む
+- 各スキルの読込表に従って該当資料を読む
 - 通知UI・ダイアログを実装するときは`notification-dialog`（`.claude/skills/notification-dialog/SKILL.md`）で通知の追跡・owner・フォーカス復元を確認する
 - XMLシリアライズ・設定永続化を扱うときは`persistence`（`.claude/skills/persistence/SKILL.md`）で保存と復元の条件を確認する
 - 自己更新バッチの退避・コピー・復旧やテストの起動手順を変えるときは`update-batch-boundaries`（`.claude/skills/update-batch-boundaries/SKILL.md`）で復旧境界を検証する
