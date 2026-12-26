@@ -297,6 +297,17 @@ public sealed class DialogLayoutTests
             .Select(SpokenName).Should().BeEquivalentTo(InputNames[formName]);
     });
 
+    [Fact]
+    public void 読み上げ名を取得した後の画面も本体と同じDPIモードで開く()
+    {
+        UiAcceptance.Run(() =>
+        {
+            using var input = new TextBox { AccessibleName = "入力欄" };
+            SpokenName(input).Should().Be("入力欄");
+        });
+        UiAcceptance.Run(() => Application.HighDpiMode.Should().Be(HighDpiMode.DpiUnaware));
+    }
+
     static string? SpokenName(Control input)
     {
         // 数値の欄でフォーカスを受けるのは、中にある入力欄である。 pyfltr: allow-comment
