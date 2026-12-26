@@ -32,13 +32,21 @@ version = "latest"
 symlink_bins = true
 
 # Windowsではシステム側の `C:\Program Files\dotnet\` がPATH先頭に固定されており、
-# SDK 8.0が拾われる。Windows用タスクは、miseが設定する `DOTNET_ROOT` からdotnet hostを絶対パスで呼ぶ。
+# SDK 8.0が拾われる。Windows用タスクはmiseが管理するdotnet hostを絶対パスで呼ぶ。
 
 [tasks.setup]
 description = "開発環境のセットアップ"
 run = [
   "pnpm install",
-  "uv run --no-project scripts/setup_git.py",
+  "git config --unset core.hooksPath || true",
+  "prek install -c .pre-commit-config.yaml",
+  "git config --local commit.template .gitmessage",
+]
+run_windows = [
+  "pnpm install",
+  "git config --unset core.hooksPath & exit /b 0",
+  "prek install -c .pre-commit-config.yaml",
+  "git config --local commit.template .gitmessage",
 ]
 
 [tasks.setup-linux]
@@ -56,14 +64,14 @@ run = [
   "cp LICENSE publish/ && cp README.md publish/",
 ]
 run_windows = [
-  "\"%DOTNET_ROOT%\\dotnet\" publish src/Launcher/Launcher.csproj -c Release -o publish",
+  "\"{{ env.LOCALAPPDATA }}/mise/dotnet-root/dotnet\" publish src/Launcher/Launcher.csproj -c Release -o publish",
   "copy LICENSE publish\\ && copy README.md publish\\",
 ]
 
 [tasks.clean]
 description = "ビルド成果物の削除"
 run = "dotnet clean Launcher.sln"
-run_windows = "\"%DOTNET_ROOT%\\dotnet\" clean Launcher.sln"
+run_windows = "\"{{ env.LOCALAPPDATA }}/mise/dotnet-root/dotnet\" clean Launcher.sln"
 
 [tasks.format]
 description = "フォーマット + 軽量lint（開発時の手動実行用。自動修正あり）"
@@ -101,17 +109,11 @@ run = [
   "dotnet package update --project Launcher.sln || [ $? -eq 2 ]",
   "pnpm self-update",
   "pnpm update --latest",
-  """bash -c '
-token=$(gh auth token) && [ -n "$token" ] || {
-  echo "gh auth tokenでトークンを取得できないため、pinactを実行できない。gh auth loginでGitHubへログインしてから、mise run updateを再実行する。" >&2
-  exit 1
-}
-GITHUB_TOKEN=$token pinact run --update --min-age=1
-'""",
+  "bash -c 'GITHUB_TOKEN=$(gh auth token) pinact run --update --min-age=1'",
   "mise lock --bump",
 ]
 run_windows = [
-  "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/update.ps1 \"%DOTNET_ROOT%\\dotnet\"",
+  "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/update.ps1 \"{{ env.LOCALAPPDATA }}/mise/dotnet-root/dotnet\"",
   "mise lock --bump",
 ]
 
