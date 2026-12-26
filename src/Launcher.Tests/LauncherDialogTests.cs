@@ -25,7 +25,8 @@ public sealed class LauncherDialogTests
         try
         {
             host.CommandList.Commands.Add(new Command { Name = "割当コマンド", FileName = "a.exe" });
-            var command = new Command { Name = "割当コマンド", FileName = "b.exe" };
+            const string secondPath = @"C:\Users\Example\AppData\Local\Programs\Example Editor\resources\app\bin\b.exe";
+            var command = new Command { Name = "割当コマンド", FileName = secondPath };
             host.CommandList.Commands.Add(command);
             host.ButtonLauncherData.IsLocked = true;
             var launcher = host.OwnedForms.OfType<ButtonLauncherForm>().Single();
@@ -65,8 +66,9 @@ public sealed class LauncherDialogTests
             OpenSelection((dialog, list) =>
             {
                 list.Columns[1].Width.Should().BePositive();
-                list.Items.Cast<ListViewItem>().Where(item => item.Text == command.Name)
-                    .Select(item => item.SubItems[1].Text).Should().Equal("a.exe", "b.exe");
+                list.Items.Cast<ListViewItem>().Select(item => item.Text).Should().Equal(command.Name, command.Name);
+                list.Items[0].SubItems[1].Text.Should().Be("a.exe");
+                list.Items[1].SubItems[1].Text.Should().StartWith("b.exe");
                 CheckUnselected(dialog, list);
                 list.Items[0].Selected = true;
                 list.Items[0].Selected = false;
@@ -76,7 +78,7 @@ public sealed class LauncherDialogTests
                 else dialog.AcceptButton!.PerformClick();
             });
             button.Text.Should().Be(command.Name);
-            host.ButtonLauncherData.Tabs.Single().Buttons.Single().FileName.Should().Be("b.exe");
+            host.ButtonLauncherData.Tabs.Single().Buttons.Single().FileName.Should().Be(secondPath);
 
             host.CommandList.Commands.Clear();
             OpenSelection((dialog, list) =>
@@ -88,7 +90,7 @@ public sealed class LauncherDialogTests
                 dialog.DialogResult.Should().Be(DialogResult.Cancel);
             });
             button.Text.Should().Be(command.Name);
-            host.ButtonLauncherData.Tabs.Single().Buttons.Single().FileName.Should().Be("b.exe");
+            host.ButtonLauncherData.Tabs.Single().Buttons.Single().FileName.Should().Be(secondPath);
         }
         finally
         {

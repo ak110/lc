@@ -31,7 +31,11 @@ internal sealed class CommandSelectDialog : Form
         foreach (var cmd in commandList.Commands)
         {
             var item = new ListViewItem(cmd.Name ?? "") { Tag = cmd };
-            item.SubItems.Add(cmd.FileName ?? "");
+            string path = cmd.FileName ?? "";
+            string file = Path.GetFileName(path);
+            item.SubItems.Add(file.Length > 0 && path.Contains('\\')
+                ? $"{file}（{path[..^file.Length]}）"
+                : path);
             listView.Items.Add(item);
         }
 
