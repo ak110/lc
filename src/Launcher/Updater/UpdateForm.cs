@@ -10,9 +10,15 @@ public sealed class UpdateForm : Form
 
     private readonly GitHubRelease _release;
     private readonly Action prepareShutdown;
+    private readonly Func<GitHubRelease, IProgress<string>, Task> startUpdate;
+    private readonly Action exit;
 
-    public UpdateForm(GitHubRelease release, Action prepareShutdown)
+    public UpdateForm(GitHubRelease release, Action prepareShutdown,
+        Func<GitHubRelease, IProgress<string>, Task>? startUpdate = null, Action? exit = null)
     {
+        this.startUpdate = startUpdate ?? ((target, progress) => UpdatePerformer.PerformUpdateAsync(target, progress));
+        // Application.Exit()はモーダルダイアログ内から呼ぶとハングする場合があるため、Environment.Exit()を使う。 pyfltr: allow-comment
+        this.exit = exit ?? (() => Environment.Exit(0));
         _release = release;
         this.prepareShutdown = prepareShutdown;
         InitializeComponents();
@@ -34,12 +40,7 @@ public sealed class UpdateForm : Form
                     labelMessage.Text = message;
                 }
             });
-            await UpdatePerformer.PerformUpdateAsync(_release, progress);
-            prepareShutdown();
-            // バッチが起動された。プロセスを即座に終了してバッチに再起動を任せる。
-            // Application.Exit()ではなくEnvironment.Exit()を使う。
-            // Application.Exit()はモーダルダイアログ内から呼ぶとハングする場合がある。
-            Environment.Exit(0);
+            await startUpdate(_release, progress);
         }
 #pragma warning disable CA1031
         catch (Exception ex)
@@ -48,8 +49,20 @@ public sealed class UpdateForm : Form
             MessageBox.Show(this, $"更新に失敗しました: {ex.Message}\r\n\r\nインストール済みのアプリは変更していません。\r\n{RetryGuidance}", "エラー",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             DialogResult = DialogResult.Cancel;
+            return;
+        }
+
+        // 起動したバッチはこのプロセスの終了を待って更新するため、ここからは失敗しても必ず終了する。 pyfltr: allow-comment
+        try
+        {
+            prepareShutdown();
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Error("Update.PrepareShutdown", ex, "対応不要（終了して更新を続けた）");
         }
 #pragma warning restore CA1031
+        exit();
     }
 
     internal const string RetryGuidance = "時間をおいてタスクトレイの「ネットワーク更新」をやり直すか、https://github.com/ak110/lc/releases から最新バージョンのZIPをダウンロードして、らんちゃのフォルダーへ上書きで展開してください。";

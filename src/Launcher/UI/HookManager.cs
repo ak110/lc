@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Runtime.ExceptionServices;
 using Launcher.Core;
 using Launcher.Infrastructure;
 using Launcher.Win32;
@@ -142,7 +141,7 @@ sealed class HookManager
         if (unhookFailure is { } failure)
         {
             unhookFailure = null;
-            ExceptionDispatchInfo.Capture(failure).Throw();
+            DiagnosticLog.Error("Hook.Unregister", failure, StopFailureNextAction);
         }
     }
 
