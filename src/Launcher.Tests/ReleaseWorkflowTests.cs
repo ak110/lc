@@ -135,6 +135,41 @@ public sealed class ReleaseWorkflowTests
         env.Version.Should().Be("1.2.3");
     }
 
+    [Theory]
+    [InlineData("success", "cancelled", "success")]
+    [InlineData("failure", "cancelled", "failure", "success")]
+    [InlineData("waiting", "cancelled", "", "success")]
+    [InlineData("failure", "cancelled")]
+    public void CI合格判定_取り消された実行を除いた最新の実行で判定する(string expected, params string[] conclusions)
+    {
+        using var env = new ReleaseEnvironment();
+        var result = env.VerifyCi(conclusions);
+        if (expected == "success")
+        {
+            result.ExitCode.Should().Be(0, "{0}", result.Error);
+            return;
+        }
+        result.ExitCode.Should().NotBe(0);
+        result.Error.Should().Contain(expected == "waiting" ? "完了待ちに入った" : "CIが成功していません");
+    }
+
+    [Fact]
+    public void リリースノート_後続のタグがあっても対象タグの範囲から作る()
+    {
+        using var env = new ReleaseEnvironment();
+        env.Git("commit", "--allow-empty", "-m", "fix: 以前の変更");
+        env.Git("tag", "v1.2.3");
+        env.Git("commit", "--allow-empty", "-m", "fix: 対象の変更");
+        string tagCommit = env.CreateReleaseTag();
+        env.Git("commit", "--allow-empty", "-m", "fix: 後続の変更");
+        env.Git("tag", "v1.2.5");
+        env.Git("checkout", "--detach", tagCommit);
+
+        string notes = env.GenerateNotes("1.2.4");
+        notes.Should().Contain("対象の変更").And.NotContain("以前の変更").And.NotContain("後続の変更");
+        notes.TrimEnd().Should().EndWith("https://github.com/ak110/lc/compare/v1.2.3...v1.2.4");
+    }
+
     const string ProvenanceNotes = "[配布ZIPのビルド来歴を検証する](https://ak110.github.io/lc/guide/getting-started.html#配布zipのビルド来歴を検証する) · [来歴証明の一覧](https://github.com/ak110/lc/attestations)";
 
     [Theory]
@@ -209,6 +244,7 @@ public sealed class ReleaseWorkflowTests
     private sealed class ReleaseEnvironment : IDisposable
     {
         readonly string root = Path.Combine(Path.GetTempPath(), "lc_release_test_" + Guid.NewGuid().ToString("N"));
+        readonly string repository;
         readonly string workflow;
 
         public ReleaseEnvironment()
@@ -217,8 +253,10 @@ public sealed class ReleaseWorkflowTests
             var directory = new DirectoryInfo(AppContext.BaseDirectory);
             while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Launcher.sln")))
                 directory = directory.Parent;
-            workflow = File.ReadAllText(Path.Combine(directory!.FullName, ".github", "workflows", "release.yaml"));
-            Git("init", "--quiet");
+            repository = directory!.FullName;
+            workflow = File.ReadAllText(Path.Combine(repository, ".github", "workflows", "release.yaml"));
+            // git-cliffのlibgit2はreftable形式を読めない。 pyfltr: allow-comment
+            Git("init", "--quiet", "--ref-format=files");
             Git("config", "user.name", "Release Test");
             Git("config", "user.email", "release-test@example.invalid");
             Git("config", "commit.gpgsign", "false");
@@ -300,6 +338,33 @@ public sealed class ReleaseWorkflowTests
                 ["RELEASE_BRANCH"] = "master",
                 ["GITHUB_REPOSITORY"] = "ak110/lc",
             });
+        }
+
+        public ProcessResult VerifyCi(string[] conclusions)
+        {
+            // gh run listは新しい順に返し、完了前の実行のconclusionは空文字列になる。 pyfltr: allow-comment
+            const string prefix = """
+                function gh { $global:LASTEXITCODE = 0; $env:FIXTURE_RUNS }
+                function Start-Sleep { throw '完了待ちに入った' }
+                """;
+            return RunWorkflowScript("verify-ci.ps1", prefix + Environment.NewLine + StepScript("Verify CI passed"), new Dictionary<string, string>
+            {
+                ["GITHUB_REPOSITORY"] = "ak110/lc",
+                ["CI_COMMIT"] = Git("rev-parse", "HEAD"),
+                ["FIXTURE_RUNS"] = JsonSerializer.Serialize(conclusions.Select(conclusion => new { conclusion })),
+            });
+        }
+
+        public string GenerateNotes(string version)
+        {
+            File.Copy(Path.Combine(repository, "cliff.toml"), Path.Combine(root, "cliff.toml"));
+            var result = RunWorkflowScript("notes.ps1", StepScript("Generate release notes"), new Dictionary<string, string>
+            {
+                ["GITHUB_REPOSITORY"] = "ak110/lc",
+                ["RELEASE_VERSION"] = version,
+            });
+            result.ExitCode.Should().Be(0, "{0}", result.Error);
+            return File.ReadAllText(Path.Combine(root, "CHANGES.md"));
         }
 
         public ProcessResult Publish(bool exists, bool draft, bool hasAsset, string? signedAt = null, bool failUpload = false,

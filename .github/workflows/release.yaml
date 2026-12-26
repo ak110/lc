@@ -184,17 +184,22 @@ jobs:
       - name: Verify CI passed
         env:
           GH_TOKEN: ${{ github.token }}
+          CI_COMMIT: ${{ steps.version.outputs.ci_commit }}
         shell: pwsh
         run: |
           $maxAttempts = 45
           $intervalSec = 20
           for ($i = 1; $i -le $maxAttempts; $i++) {
-            $conclusion = gh run list --repo=${{ github.repository }} --workflow=ci.yaml `
-              --commit=${{ steps.version.outputs.ci_commit }} --limit=1 --json=conclusion --jq='.[0].conclusion'
+            $runsJson = gh run list --repo=$env:GITHUB_REPOSITORY --workflow=ci.yaml `
+              --commit=$env:CI_COMMIT --limit=100 --json=conclusion
             $ghExitCode = $LASTEXITCODE
             if ($ghExitCode -ne 0) {
               exit $ghExitCode
             }
+            $runs = @($runsJson | ConvertFrom-Json)
+            # 取り消された実行は合否を示さず、別ブランチへの同じコミットのpushでも付くため、残りの実行の最新で判定する。
+            $run = @($runs | Where-Object conclusion -cne 'cancelled') + $runs | Select-Object -First 1
+            $conclusion = $run.conclusion
             if ($conclusion -eq "success") {
               Write-Host "CI passed."
               exit 0
@@ -220,13 +225,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
       - name: Build
-        run: dotnet publish src/Launcher/Launcher.csproj -c Release -o publish/
-
-      - name: Copy LICENSE and README
-        run: |
-          Copy-Item LICENSE publish/
-          Copy-Item README.md publish/
-        shell: pwsh
+        run: mise run build
 
       - name: Create ZIP
         shell: pwsh
@@ -262,15 +261,17 @@ jobs:
           git push --atomic origin "HEAD:refs/heads/$env:RELEASE_BRANCH" "refs/tags/v${{ steps.version.outputs.version }}"
 
       - name: Generate release notes
-        run: git cliff --latest --strip=header --output=CHANGES.md
-
-      - name: Append changelog link
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
         shell: pwsh
         run: |
-          $version = "${{ steps.version.outputs.version }}"
-          $tags = git tag --sort=version:refname | Where-Object { $_ -match '^v\d' }
-          $prevTag = $tags[-2]
-          Add-Content CHANGES.md "`n**Full Changelog**: https://github.com/${{ github.repository }}/compare/$prevTag...v$version"
+          # 既存タグの補完では後続のタグがあるため、最新のタグではなく対象のタグを基準にする。
+          $tag = "v$env:RELEASE_VERSION"
+          $previousTag = git describe --tags --abbrev=0 --match 'v[0-9]*' "$tag^"
+          if ($LASTEXITCODE -ne 0) { throw "タグ $tag の直前のタグを取得できません。Checkoutステップのログでタグと履歴を取得できたか確認してください。" }
+          git cliff "$previousTag..$tag" --strip=header --output=CHANGES.md
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Add-Content CHANGES.md "`n**Full Changelog**: https://github.com/$env:GITHUB_REPOSITORY/compare/$previousTag...$tag"
 
       - name: Create GitHub Release
         env:
