@@ -24,6 +24,7 @@ sealed class HookManager
     volatile List<HotkeyBinding> hotkeys = [];
 
     readonly HookInputState inputState = new();
+    bool desktopChanged;
 
     Thread? hookThread;
     uint hookThreadId;
@@ -156,10 +157,8 @@ sealed class HookManager
         try
         {
             threadId = Hook.PrepareMessageQueue();
-            inputState.Reset();
-            int[] modifierKeys = [VK_LSHIFT, VK_RSHIFT, VK_LCONTROL, VK_RCONTROL, VK_LMENU, VK_RMENU, VK_LWIN, VK_RWIN];
-            foreach (int key in modifierKeys)
-                inputState.UpdateModifier(PhysicalKeyFor(key), NativeMethods.GetAsyncKeyState(key) < 0, false);
+            desktopChanged = true;
+            RefreshDesktopState();
             Hook.SetKeyHook();
             try { Hook.SetMouseHook(); }
             catch
@@ -174,10 +173,17 @@ sealed class HookManager
             return;
         }
 #pragma warning restore CA1031
+        Hook.WinEventProc switched = (_, _, _, _, _, _, _) => desktopChanged = true;
+        nint watcher = Hook.WatchDesktopSwitch(switched);
+        if (watcher == 0)
+            _ = Task.Run(() => DiagnosticLog.Warn("Hook.Register", "デスクトップ切り替えの監視を開始できなかった", StopFailureNextAction));
         started.SetResult(threadId);
 
         Hook.RunMessageLoop();
 
+        if (watcher != 0 && !Hook.UnhookWinEvent(watcher))
+            unhookFailure = new Win32Exception();
+        GC.KeepAlive(switched);
         Win32Exception? keyFailure = null;
         try { Hook.UnsetKeyHook(); }
         catch (Win32Exception ex) { keyFailure = ex; }
@@ -192,12 +198,25 @@ sealed class HookManager
         inputState.Reset();
     }
 
+    // 切り替え先がロック画面の間はGetAsyncKeyStateで取得できないため、次の入力で読み直す。 pyfltr: allow-comment
+    void RefreshDesktopState()
+    {
+        if (!desktopChanged) return;
+        desktopChanged = false;
+        PhysicalModifierKey pressed = PhysicalModifierKey.None;
+        ReadOnlySpan<byte> keys = [VK_LSHIFT, VK_RSHIFT, VK_LCONTROL, VK_RCONTROL, VK_LMENU, VK_RMENU, VK_LWIN, VK_RWIN];
+        foreach (byte key in keys)
+            if (NativeMethods.GetAsyncKeyState(key) < 0) pressed |= PhysicalKeyFor(key);
+        inputState.Reset(pressed);
+    }
+
     void OnKeyHook(object? sender, KeyHookEventArgs e)
     {
         try
         {
             if (e.HookCode == Hook.HC_ACTION)
             {
+                RefreshDesktopState();
                 UpdatePhysicalModifiers(e);
                 if (e.WParam == Hook.WM_KEYDOWN || e.WParam == Hook.WM_SYSKEYDOWN)
                 {
@@ -258,6 +277,7 @@ sealed class HookManager
             bool right = e.WParam == Hook.WM_RBUTTONDOWN || e.WParam == Hook.WM_RBUTTONUP;
             if (!left && !right) return;
             bool down = e.WParam == Hook.WM_LBUTTONDOWN || e.WParam == Hook.WM_RBUTTONDOWN;
+            RefreshDesktopState();
             var result = inputState.ProcessMouse(left, down, config.ButtonLauncherActivation);
             e.Handled = result.Handled;
             if (result.Activate)

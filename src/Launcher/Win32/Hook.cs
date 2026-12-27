@@ -248,6 +248,25 @@ public static class Hook
         return NativeMethods.GetCurrentThreadId();
     }
 
+    internal delegate void WinEventProc(nint hook, uint eventId, nint window, int objectId, int childId,
+        uint threadId, uint time);
+
+    internal static nint WatchDesktopSwitch(WinEventProc callback)
+    {
+        const uint EVENT_SYSTEM_DESKTOPSWITCH = 0x0020;
+        const uint WINEVENT_OUTOFCONTEXT = 0;
+        return SetWinEventHook(EVENT_SYSTEM_DESKTOPSWITCH, EVENT_SYSTEM_DESKTOPSWITCH, 0, callback,
+            0, 0, WINEVENT_OUTOFCONTEXT);
+    }
+
+    [DllImport("user32")]
+    static extern nint SetWinEventHook(uint first, uint last, nint module, WinEventProc callback,
+        uint processId, uint threadId, uint flags);
+
+    [DllImport("user32", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool UnhookWinEvent(nint hook);
+
     public static void RunMessageLoop()
     {
         while (GetMessage(out var message, IntPtr.Zero, 0, 0) > 0)

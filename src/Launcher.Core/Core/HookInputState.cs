@@ -93,9 +93,9 @@ public sealed class HookInputState
         return (false, false);
     }
 
-    public void Reset()
+    public void Reset(PhysicalModifierKey pressedModifiers = PhysicalModifierKey.None)
     {
-        physicalKeys = PhysicalModifierKey.None;
+        physicalKeys = pressedModifiers;
         pressedHotkey = null;
         leftButton = rightButton = MouseButtonPhase.Released;
     }

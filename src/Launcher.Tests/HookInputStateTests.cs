@@ -6,6 +6,24 @@ namespace Launcher.Tests;
 
 public sealed class HookInputStateTests
 {
+    [Theory]
+    [InlineData(PhysicalModifierKey.LeftWindows)]
+    [InlineData(PhysicalModifierKey.LeftControl | PhysicalModifierKey.RightAlt)]
+    public void デスクトップ復帰後は現在の修飾キーだけで初回から判定する(PhysicalModifierKey previous)
+    {
+        var state = new HookInputState();
+        state.UpdateModifier(previous, true, false);
+        state.TryBeginHotkey(32).Should().BeTrue();
+        state.Reset(PhysicalModifierKey.None);
+        state.MatchesHotkey(32, 32, InputModifiers.Windows).Should().BeFalse();
+        state.Modifiers.Should().Be(InputModifiers.None);
+        state.UpdateModifier(PhysicalModifierKey.RightWindows, true, false);
+        state.MatchesHotkey(32, 32, InputModifiers.Windows).Should().BeTrue();
+        state.TryBeginHotkey(32).Should().BeTrue();
+        state.Reset(PhysicalModifierKey.LeftControl);
+        state.MatchesHotkey(32, 32, InputModifiers.Control).Should().BeTrue();
+    }
+
     [Fact]
     public void 自注入のキー解放は物理状態を変えず左右両方の解放で修飾を解除する()
     {
