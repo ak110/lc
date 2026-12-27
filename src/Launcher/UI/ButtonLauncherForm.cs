@@ -17,8 +17,7 @@ public partial class ButtonLauncherForm : AutoHideForm
     Button? keyboardMenuTarget;
 
     const int ButtonWidth = 64;
-    // アイコンの下に名前を2行出しても重ならない高さ。 pyfltr: allow-comment
-    const int ButtonHeight = 76;
+    const int ButtonHeight = 64;
 
     Button? dragSource;
     readonly DragDropState dragState = new();
@@ -195,7 +194,6 @@ public partial class ButtonLauncherForm : AutoHideForm
             Margin = new Padding(0),
             FlatStyle = FlatStyle.Flat,
             UseMnemonic = false,
-            TextImageRelation = TextImageRelation.ImageAboveText,
             TextAlign = ContentAlignment.BottomCenter,
             ImageAlign = ContentAlignment.TopCenter,
             AllowDrop = true,
@@ -874,7 +872,7 @@ public partial class ButtonLauncherForm : AutoHideForm
 
     int ScaledButtonWidth() => Math.Max(LogicalToDeviceUnits(ButtonWidth), Font.Height * 4);
 
-    int ScaledButtonHeight() => Math.Max(LogicalToDeviceUnits(ButtonHeight), Font.Height * 5);
+    int ScaledButtonHeight() => Math.Max(LogicalToDeviceUnits(ButtonHeight), Font.Height * 4);
 
     private ButtonTab? GetCurrentTabData()
     {

@@ -24,6 +24,10 @@ lcの開発担当は、単一ユーザー向けのWindowsランチャー（C#/.N
 自動ロードされない環境では直接読む。
 STAスレッド・Shell API・Win32フック・ConfigStore派生クラスを変更した場合は、`.claude/agents/winforms-sta-reviewer.md`の専用エージェントの呼び出しを検討する。
 
+## UIの選好
+
+- ボタン型ランチャーのボタンは64x64（表示倍率100%換算。倍率に応じた拡大は妨げない）から高さを増やさず、文字とアイコンの重なりを許容する（ユーザー指定: WI `20261227-171231-517.md`）。
+
 ## CoreとUIの境界
 
 判断処理をUIから独立してテストできるよう、`src/Launcher.Core/Launcher.Core.csproj`ではWinForms・UI・Win32を参照せず、UI側から公開の純粋な型を呼び出す。
