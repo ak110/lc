@@ -168,7 +168,7 @@ public static class UpdatePerformer
         string appDir,
         string? sourceDir = null,
         string? appExecutableName = null,
-        Action<string, string[]>? launchApp = null,
+        Func<string, string[], bool>? launchApp = null,
         Action<string, string, MessageBoxIcon>? notify = null,
         UpdateFileOperations? operations = null)
     {
@@ -191,14 +191,20 @@ public static class UpdatePerformer
             case UpdateApplyResult.Succeeded:
                 TryDeleteDirectory(backupDir);
                 TryDeleteFile(sourceDir + ".zip");
-                launchApp(appExecutable, [CleanupUpdateArg + sourceDir]);
+                if (!launchApp(appExecutable, [CleanupUpdateArg + sourceDir]))
+                {
+                    notify(BuildUpdatedLaunchFailedMessage(), "らんちゃの更新", MessageBoxIcon.Warning);
+                }
                 break;
 
             case UpdateApplyResult.Restored:
                 TryDeleteDirectory(backupDir);
                 TryDeleteFile(sourceDir + ".zip");
-                launchApp(appExecutable, []);
-                notify(BuildRestoredMessage(), "らんちゃの更新", MessageBoxIcon.Warning);
+                bool relaunched = launchApp(appExecutable, []);
+                notify(
+                    relaunched ? BuildRestoredMessage() : BuildRestoredLaunchFailedMessage(),
+                    "らんちゃの更新",
+                    MessageBoxIcon.Warning);
                 break;
 
             case UpdateApplyResult.RestoreFailed:
@@ -345,9 +351,17 @@ public static class UpdatePerformer
         catch (PathTooLongException) { return null; }
     }
 
+    public static string BuildUpdatedLaunchFailedMessage() =>
+        "らんちゃの更新は完了しましたが、自動起動に失敗しました。\r\n\r\n" +
+        "手動でらんちゃを起動してください。";
+
     public static string BuildRestoredMessage() =>
         "らんちゃの更新に失敗したため、更新前のバージョンに戻して起動しました。\r\n\r\n" +
         "時間をおいて、もう一度更新してください。";
+
+    public static string BuildRestoredLaunchFailedMessage() =>
+        "らんちゃの更新に失敗したため、更新前のバージョンに戻しましたが、自動起動に失敗しました。\r\n\r\n" +
+        "手動でらんちゃを起動してから、時間をおいてもう一度更新してください。";
 
     public static string BuildRestoreFailedMessage(string appDir, string backupDir) =>
         "らんちゃの更新に失敗し、更新前のバージョンへ戻すこともできませんでした。\r\n\r\n" +
@@ -382,9 +396,9 @@ public static class UpdatePerformer
         catch (InvalidOperationException) { }
     }
 
-    static void DefaultLaunchApp(string executable, string[] arguments)
+    static bool DefaultLaunchApp(string executable, string[] arguments)
     {
-        if (!File.Exists(executable)) return;
+        if (!File.Exists(executable)) return false;
         try
         {
             var psi = new ProcessStartInfo(executable)
@@ -397,11 +411,13 @@ public static class UpdatePerformer
                 psi.ArgumentList.Add(arg);
             }
             using var process = Process.Start(psi);
+            return process is not null;
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
         {
             DiagnosticLog.Warn("Update.Launch", $"更新後の起動に失敗: {ex.GetType().Name}",
                 "手動でらんちゃを起動し直す");
+            return false;
         }
     }
 

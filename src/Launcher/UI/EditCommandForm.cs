@@ -21,6 +21,23 @@ public partial class EditCommandForm : Form
         });
     }
 
+    protected override void OnLayout(LayoutEventArgs levent)
+    {
+        base.OnLayout(levent);
+        if (launchOptions is null || checkBox1 is null) return;
+        int pad = LogicalToDeviceUnits(8);
+        int minLeft = launchOptions.Right + pad;
+        if (checkBox1.Left < minLeft)
+        {
+            checkBox1.Left = minLeft;
+            int minWidth = checkBox1.Right + pad;
+            if (ClientSize.Width < minWidth)
+            {
+                ClientSize = new Size(minWidth, ClientSize.Height);
+            }
+        }
+    }
+
     private void ShowValue(Command v)
     {
         textBox1.Text = v.Name;

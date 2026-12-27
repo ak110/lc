@@ -42,7 +42,8 @@ try {
 
     $env:LC_CHECK_UPDATE_BOUNDARIES = '1'
     $env:LC_UPDATER_BOUNDARIES_DIRECT = '1'
-    & $uvx --exclude-newer-package pyfltr2=false --from pyfltr2 pyfltr run --commands=dotnet-test '--dotnet-test-args=--filter FullyQualifiedName~UpdatePerformerTests'
+    $test = 'Launcher.Tests.UpdatePerformerTests.自己更新_処理境界で更新後のファイルがすべてそろった状態か復旧可能な状態を保つ'
+    & $uvx --exclude-newer-package pyfltr2=false --from pyfltr2 pyfltr run --commands=dotnet-test "--dotnet-test-args=--filter FullyQualifiedName=$test"
     $exitCode = $LASTEXITCODE
 } finally {
     if ($createdSelector) {

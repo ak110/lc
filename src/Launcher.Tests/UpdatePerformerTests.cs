@@ -104,6 +104,7 @@ public sealed class UpdatePerformerTests
                 {
                     launchedExe = exe;
                     launchedArgs = args;
+                    return true;
                 },
                 notify: (message, _, icon) => notified.Add((message, icon)),
                 operations: new UpdateFileOperations { RetryCount = 0, RetryDelay = TimeSpan.Zero }));
@@ -380,6 +381,7 @@ public sealed class UpdatePerformerTests
                 {
                     launchedExe = exe;
                     launchedArgs = args;
+                    return true;
                 },
                 notify: (message, _, icon) => notified.Add((message, icon)),
                 operations: new UpdateFileOperations { RetryCount = 0, RetryDelay = TimeSpan.Zero });
@@ -397,6 +399,61 @@ public sealed class UpdatePerformerTests
         notified.Should().ContainSingle();
         notified[0].Icon.Should().Be(MessageBoxIcon.Warning);
         notified[0].Message.Should().Be(UpdatePerformer.BuildRestoredMessage());
+    }
+
+    [Fact]
+    public void 更新後や復元後の自動起動に失敗した時は手動起動を案内する()
+    {
+        using (var env = new UpdateEnvironment())
+        {
+            env.WriteApp("app.exe", "old-app");
+            env.WriteNew("app.exe", "new-app");
+            var notified = new List<(string Message, MessageBoxIcon Icon)>();
+
+            var result = UpdatePerformer.ApplyUpdateProcess(
+                0,
+                env.AppDir,
+                sourceDir: env.SourceDir,
+                appExecutableName: "app.exe",
+                launchApp: (_, _) => false,
+                notify: (message, _, icon) => notified.Add((message, icon)),
+                operations: new UpdateFileOperations { RetryCount = 0, RetryDelay = TimeSpan.Zero });
+
+            result.Should().Be(UpdateApplyResult.Succeeded);
+            notified.Should().ContainSingle();
+            notified[0].Icon.Should().Be(MessageBoxIcon.Warning);
+            notified[0].Message.Should().Be(UpdatePerformer.BuildUpdatedLaunchFailedMessage());
+            notified[0].Message.Should().Contain("手動で");
+        }
+
+        using (var env = new UpdateEnvironment())
+        {
+            env.WriteApp("app.exe", "old-app");
+            env.WriteApp("locked.dat", "old-locked");
+            env.WriteNew("app.exe", "new-app");
+            env.WriteNew("locked.dat", "new-locked");
+            var notified = new List<(string Message, MessageBoxIcon Icon)>();
+
+            using (var locked = new FileStream(env.AppPath("locked.dat"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                var result = UpdatePerformer.ApplyUpdateProcess(
+                    0,
+                    env.AppDir,
+                    sourceDir: env.SourceDir,
+                    appExecutableName: "app.exe",
+                    launchApp: (_, _) => false,
+                    notify: (message, _, icon) => notified.Add((message, icon)),
+                    operations: new UpdateFileOperations { RetryCount = 0, RetryDelay = TimeSpan.Zero });
+
+                result.Should().Be(UpdateApplyResult.Restored);
+            }
+
+            notified.Should().ContainSingle();
+            notified[0].Icon.Should().Be(MessageBoxIcon.Warning);
+            notified[0].Message.Should().Be(UpdatePerformer.BuildRestoredLaunchFailedMessage());
+            notified[0].Message.Should().NotContain("起動しました");
+            notified[0].Message.Should().Contain("手動で");
+        }
     }
 
     [Fact]

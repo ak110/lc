@@ -368,6 +368,9 @@ public sealed class DialogLayoutTests
                 var options = form.Controls.OfType<LaunchOptionsControl>().Single();
                 var groups = options.Controls.OfType<GroupBox>().ToList();
                 groups.Select(g => g.Width).Distinct().Should().ContainSingle($"{name}({fontScale}x): 表示と優先度の枠幅をそろえる");
+                options.Parent!.Controls.Cast<Control>()
+                    .Where(other => other != options && other.Visible && other.Bounds.IntersectsWith(options.Bounds))
+                    .Should().BeEmpty($"{name}({fontScale}x): 起動方法の群が他の項目に重ならない");
             }
             else if (form is ScheduleEditForm)
             {
