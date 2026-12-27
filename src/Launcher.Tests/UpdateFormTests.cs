@@ -8,7 +8,7 @@ namespace Launcher.Tests;
 public sealed class UpdateFormTests
 {
     [Fact]
-    public void 更新のバッチを起動した後は終了準備に失敗しても終了する() => UiAcceptance.Run(() =>
+    public void 更新プロセスを起動した後は終了準備に失敗しても終了する() => UiAcceptance.Run(() =>
     {
         bool exited = false;
         using var form = new UpdateForm(new GitHubRelease(),
@@ -24,7 +24,7 @@ public sealed class UpdateFormTests
     });
 
     [Fact]
-    public void バッチの起動前に失敗したら案内して終了準備をせずに続行する() => UiAcceptance.Run(() =>
+    public void 更新プロセスの起動前に失敗したら案内して終了準備をせずに続行する() => UiAcceptance.Run(() =>
     {
         bool shutdown = false;
         using var form = new UpdateForm(new GitHubRelease(),

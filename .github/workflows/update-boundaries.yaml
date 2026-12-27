@@ -40,7 +40,7 @@ jobs:
       - run: |
           Set-StrictMode -Version Latest
           $ErrorActionPreference = 'Stop'
-          $test = 'Launcher.Tests.UpdatePerformerTests.更新バッチ_処理境界で更新後のファイルがすべてそろった状態か復旧可能な状態を保つ'
+          $test = 'Launcher.Tests.UpdatePerformerTests.自己更新_処理境界で更新後のファイルがすべてそろった状態か復旧可能な状態を保つ'
           uvx --exclude-newer-package pyfltr2=false --from pyfltr2 pyfltr ci --commands=dotnet-test "--dotnet-test-args=--filter FullyQualifiedName=$test --logger trx;LogFileName=boundaries.trx" --output-format=github-annotations
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

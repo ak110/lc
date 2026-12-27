@@ -84,7 +84,7 @@ run_windows = [
 ]
 
 [tasks.check-updater-boundaries]
-description = "Windowsで自己更新バッチの復旧境界を検査"
+description = "Windowsで自己更新の復旧境界を検査"
 run_windows = "powershell -NoProfile -NonInteractive -File scripts/check-updater-boundaries.ps1"
 
 [tasks.update]

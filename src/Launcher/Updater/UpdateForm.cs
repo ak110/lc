@@ -49,7 +49,6 @@ public sealed class UpdateForm : Form
             DiagnosticLog.Error("Update", ex, "画面の案内に従う");
             string guidance = ex switch
             {
-                AppPathTooLongException => "らんちゃを終了し、フォルダーを移動するか名前を変えて、パスを短くしてください（例：C:\\lc）。そのフォルダーから起動し、タスクトレイの「ネットワーク更新」をやり直してください。",
                 PathTooLongException => "らんちゃを終了し、" + ManualUpdate,
                 _ => RetryGuidance,
             };
@@ -59,7 +58,7 @@ public sealed class UpdateForm : Form
             return;
         }
 
-        // 起動したバッチはこのプロセスの終了を待って更新するため、ここからは失敗しても必ず終了する。 pyfltr: allow-comment
+        // 起動した新しい実行ファイルはこのプロセスの終了を待って更新するため、ここからは失敗しても必ず終了する。 pyfltr: allow-comment
         try
         {
             prepareShutdown();
@@ -124,18 +123,22 @@ public sealed class UpdateForm : Form
             TabIndex = 2,
         };
 
-        var buttons = new FlowLayoutPanel
+        var buttons = new TableLayoutPanel
         {
-            FlowDirection = FlowDirection.RightToLeft,
-            WrapContents = false,
+            ColumnCount = 3,
+            RowCount = 1,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Anchor = AnchorStyles.Right,
+            Dock = DockStyle.Fill,
             Margin = Padding.Empty,
             Padding = Padding.Empty,
         };
-        buttons.Controls.Add(buttonLater);
-        buttons.Controls.Add(buttonUpdate);
+        buttons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        buttons.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        buttons.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        buttons.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        buttons.Controls.Add(buttonUpdate, 1, 0);
+        buttons.Controls.Add(buttonLater, 2, 0);
 
         layout.Controls.Add(labelMessage, 0, 0);
         layout.Controls.Add(buttons, 0, 1);

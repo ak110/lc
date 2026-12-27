@@ -1,21 +1,39 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO.Compression;
-using System.Text;
 using Launcher.Infrastructure;
 
 namespace Launcher.Updater;
 
-public sealed record UpdateBatchOptions
+public enum UpdateApplyResult
 {
-    public string? ResultFilePath { get; init; }
-
-    public IReadOnlyCollection<string> FailSteps { get; init; } = [];
+    Succeeded,
+    Restored,
+    RestoreFailed,
 }
 
-internal sealed class AppPathTooLongException() : PathTooLongException("らんちゃのフォルダー内のファイルのパスが長すぎます。");
+public sealed class UpdateFileOperations
+{
+    public Action<string, int>? OnBeforeStep { get; init; }
+
+    public Action<string>? CreateDirectory { get; init; }
+
+    public Action<string, string>? MoveFile { get; init; }
+
+    public Action<string, string>? CopyFile { get; init; }
+
+    public Action<string>? DeleteFile { get; init; }
+
+    public int RetryCount { get; init; } = 5;
+
+    public TimeSpan RetryDelay { get; init; } = TimeSpan.FromMilliseconds(100);
+}
 
 public static class UpdatePerformer
 {
+    public const string ApplyUpdateArg = "--apply-update";
+    public const string CleanupUpdateArg = "--cleanup-update";
+
     static readonly TimeSpan DownloadIdleTimeout = TimeSpan.FromSeconds(60);
 
     public static async Task PerformUpdateAsync(GitHubRelease release, IProgress<string>? progress = null,
@@ -28,11 +46,10 @@ public static class UpdatePerformer
 
         appExecutable ??= Application.ExecutablePath;
         string appDir = Path.GetDirectoryName(appExecutable)!;
+        string exeName = Path.GetFileName(appExecutable);
         string updateId = Guid.NewGuid().ToString("N")[..8];
         string tempDir = Path.Combine(Path.GetTempPath(), "launcher_update_" + updateId);
         string zipPath = tempDir + ".zip";
-        // xcopy 等でアプリディレクトリへコピーされないよう、バッチスクリプトは tempDir の外に作成する。
-        string batchPath = Path.Combine(Path.GetTempPath(), "_launcher_update_" + updateId + ".bat");
 
         try
         {
@@ -44,35 +61,214 @@ public static class UpdatePerformer
             progress?.Report("展開中...");
             ZipFile.ExtractToDirectory(zipPath, tempDir);
 
-            var extractedFiles = GetRelativeFiles(tempDir);
+            string newExecutable = Path.Combine(tempDir, exeName);
+            if (!File.Exists(newExecutable))
+            {
+                throw new FileNotFoundException("更新パッケージに実行ファイルが見つかりません。", exeName);
+            }
 
             progress?.Report("更新を適用しています...");
-            var (batchContent, psi) = GenerateBatchScript(
-                processId ?? Environment.ProcessId,
-                appDir,
-                tempDir,
-                appExecutable,
-                batchPath,
-                extractedFiles
-            );
-            WriteMessageFiles(batchPath, appDir, GetBackupDir(appDir, batchPath));
-            WriteBatchFile(batchPath, batchContent);
-
-            using var process = Process.Start(psi);
+            var psi = BuildApplyStartInfo(newExecutable, processId ?? Environment.ProcessId, appDir);
+            using var process = Process.Start(psi)
+                ?? throw new InvalidOperationException("更新プロセスの起動に失敗しました。");
         }
         catch
         {
-            try { if (File.Exists(zipPath)) File.Delete(zipPath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-            try { if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-            foreach (var path in new[] { batchPath, RestoredMessagePath(batchPath), RestoreFailedMessagePath(batchPath) })
-            {
-                try { if (File.Exists(path)) File.Delete(path); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-            }
+            TryDeleteFile(zipPath);
+            TryDeleteDirectory(tempDir);
             throw;
         }
     }
 
-    private static List<string> GetRelativeFiles(string baseDir)
+    public static ProcessStartInfo BuildApplyStartInfo(string newExecutable, int parentPid, string appDir)
+    {
+        var psi = new ProcessStartInfo(newExecutable)
+        {
+            UseShellExecute = false,
+            WorkingDirectory = Path.GetDirectoryName(newExecutable) ?? "",
+        };
+        psi.ArgumentList.Add(ApplyUpdateArg);
+        psi.ArgumentList.Add(parentPid.ToString(CultureInfo.InvariantCulture));
+        psi.ArgumentList.Add(appDir);
+        return psi;
+    }
+
+    public static bool TryHandleCommandLine(string[] args)
+    {
+        if (args.Length < 3 || !string.Equals(args[0], ApplyUpdateArg, StringComparison.Ordinal))
+        {
+            return false;
+        }
+        if (!int.TryParse(args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int parentPid))
+        {
+            return false;
+        }
+
+        string appDir = args[2];
+        ApplyUpdateProcess(parentPid, appDir);
+        return true;
+    }
+
+    public static void StartCleanupTemp(string tempDir)
+    {
+        if (string.IsNullOrWhiteSpace(tempDir)) return;
+        _ = Task.Run(() =>
+        {
+            TryDeleteFile(tempDir + ".zip");
+            for (int i = 0; i < 10; i++)
+            {
+                if (!Directory.Exists(tempDir)) return;
+                TryDeleteDirectory(tempDir);
+                if (!Directory.Exists(tempDir)) return;
+                Thread.Sleep(200);
+            }
+        });
+    }
+
+    public static UpdateApplyResult ApplyUpdateProcess(
+        int parentPid,
+        string appDir,
+        string? sourceDir = null,
+        string? appExecutableName = null,
+        Action<string, string[]>? launchApp = null,
+        Action<string, string, MessageBoxIcon>? notify = null,
+        UpdateFileOperations? operations = null)
+    {
+        WaitForProcessExit(parentPid);
+
+        sourceDir ??= AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        appExecutableName ??= Path.GetFileName(Environment.ProcessPath) ?? "らんちゃ.exe";
+        string updateId = Guid.NewGuid().ToString("N")[..8];
+        string backupDir = Path.Combine(appDir, "_update_backup_" + updateId);
+        var files = GetRelativeFiles(sourceDir);
+
+        launchApp ??= DefaultLaunchApp;
+        notify ??= (message, title, icon) => MessageBox.Show(message, title, MessageBoxButtons.OK, icon);
+
+        var result = ApplyFiles(sourceDir, appDir, backupDir, files, operations);
+        string appExecutable = Path.Combine(appDir, appExecutableName);
+
+        switch (result)
+        {
+            case UpdateApplyResult.Succeeded:
+                TryDeleteDirectory(backupDir);
+                TryDeleteFile(sourceDir + ".zip");
+                launchApp(appExecutable, [CleanupUpdateArg, sourceDir]);
+                break;
+
+            case UpdateApplyResult.Restored:
+                TryDeleteDirectory(backupDir);
+                TryDeleteFile(sourceDir + ".zip");
+                launchApp(appExecutable, [CleanupUpdateArg, sourceDir]);
+                notify(BuildRestoredMessage(), "らんちゃの更新", MessageBoxIcon.Warning);
+                break;
+
+            case UpdateApplyResult.RestoreFailed:
+                TryDeleteFile(sourceDir + ".zip");
+                notify(BuildRestoreFailedMessage(appDir, backupDir), "らんちゃの更新", MessageBoxIcon.Error);
+                break;
+        }
+
+        return result;
+    }
+
+    public static UpdateApplyResult ApplyFiles(
+        string sourceDir,
+        string appDir,
+        string backupDir,
+        IReadOnlyList<string> files,
+        UpdateFileOperations? operations = null)
+    {
+        operations ??= new UpdateFileOperations();
+        var createDirectory = operations.CreateDirectory ?? (path => Directory.CreateDirectory(path));
+        var moveFile = operations.MoveFile ?? ((src, dst) => File.Move(src, dst, overwrite: true));
+        var copyFile = operations.CopyFile ?? ((src, dst) => File.Copy(src, dst, overwrite: true));
+        var deleteFile = operations.DeleteFile ?? File.Delete;
+
+        bool copyStarted = false;
+
+        try
+        {
+            operations.OnBeforeStep?.Invoke("mkdir_backup", 0);
+            ExecuteWithRetry(() => createDirectory(backupDir), operations);
+
+            for (int i = 0; i < files.Count; i++)
+            {
+                string target = Path.Combine(appDir, files[i]);
+                if (!File.Exists(target)) continue;
+
+                string backup = Path.Combine(backupDir, files[i]);
+                if (Path.GetDirectoryName(backup) is { Length: > 0 } backupParent)
+                {
+                    createDirectory(backupParent);
+                }
+                operations.OnBeforeStep?.Invoke("backup", i);
+                ExecuteWithRetry(() => moveFile(target, backup), operations);
+            }
+
+            copyStarted = true;
+            for (int i = 0; i < files.Count; i++)
+            {
+                string source = Path.Combine(sourceDir, files[i]);
+                string target = Path.Combine(appDir, files[i]);
+                if (Path.GetDirectoryName(target) is { Length: > 0 } targetParent)
+                {
+                    createDirectory(targetParent);
+                }
+                operations.OnBeforeStep?.Invoke("copy", i);
+                ExecuteWithRetry(() => copyFile(source, target), operations);
+            }
+
+            return UpdateApplyResult.Succeeded;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            DiagnosticLog.Warn("Update.Apply", $"更新の適用に失敗したため復元へ移行: {ex.GetType().Name}",
+                "復元結果の画面案内に従う");
+        }
+
+        bool restoreFailed = false;
+        for (int i = files.Count - 1; i >= 0; i--)
+        {
+            string target = Path.Combine(appDir, files[i]);
+            string backup = Path.Combine(backupDir, files[i]);
+            if (File.Exists(backup))
+            {
+                try
+                {
+                    if (Path.GetDirectoryName(target) is { Length: > 0 } targetParent)
+                    {
+                        createDirectory(targetParent);
+                    }
+                    operations.OnBeforeStep?.Invoke("restore", i);
+                    ExecuteWithRetry(() => moveFile(backup, target), operations);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    DiagnosticLog.Error("Update.Restore", ex, "画面の手動復旧案内に従う");
+                    restoreFailed = true;
+                }
+            }
+            else if (copyStarted && File.Exists(target))
+            {
+                try
+                {
+                    operations.OnBeforeStep?.Invoke("delete_added", i);
+                    ExecuteWithRetry(() => deleteFile(target), operations);
+                    if (File.Exists(target)) restoreFailed = true;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    DiagnosticLog.Error("Update.Restore", ex, "画面の手動復旧案内に従う");
+                    restoreFailed = true;
+                }
+            }
+        }
+
+        return restoreFailed ? UpdateApplyResult.RestoreFailed : UpdateApplyResult.Restored;
+    }
+
+    public static List<string> GetRelativeFiles(string baseDir)
     {
         List<string> files = [];
         foreach (var fullPath in Directory.GetFiles(baseDir, "*", SearchOption.AllDirectories))
@@ -81,24 +277,9 @@ public static class UpdatePerformer
             if (relativePath.Equals("_update.bat", StringComparison.OrdinalIgnoreCase)) continue;
             files.Add(relativePath);
         }
+        files.Sort(StringComparer.OrdinalIgnoreCase);
         return files;
     }
-
-    /// <include file="UpdatePerformerDocumentation.xml" path="/documentation/member[@name='WriteBatchFile']/*" /> <!-- pyfltr: allow-comment -->
-    public static void WriteBatchFile(string batchPath, string batchContent)
-    {
-        File.WriteAllText(batchPath, batchContent, Encoding.ASCII);
-    }
-
-    public static string GetBackupDir(string appDir, string batchPath)
-    {
-        string id = Path.GetFileNameWithoutExtension(batchPath).TrimStart('_');
-        return Path.Combine(appDir, "_update_backup_" + id);
-    }
-
-    public static string RestoredMessagePath(string batchPath) => batchPath + ".restored.txt";
-
-    public static string RestoreFailedMessagePath(string batchPath) => batchPath + ".failed.txt";
 
     public static string BuildRestoredMessage() =>
         "らんちゃの更新に失敗したため、更新前のバージョンに戻して起動しました。\r\n\r\n" +
@@ -113,183 +294,64 @@ public static class UpdatePerformer
         appDir + "\r\n\r\n" +
         "設定・コマンド・メモなどのファイルは更新の対象外のため、変更していません。";
 
-    public static void WriteMessageFiles(string batchPath, string appDir, string backupDir)
+    static void WaitForProcessExit(int pid)
     {
-        File.WriteAllText(RestoredMessagePath(batchPath), BuildRestoredMessage(), Encoding.UTF8);
-        File.WriteAllText(RestoreFailedMessagePath(batchPath), BuildRestoreFailedMessage(appDir, backupDir), Encoding.UTF8);
+        if (pid <= 0) return;
+        try
+        {
+            using var process = Process.GetProcessById(pid);
+            process.WaitForExit();
+        }
+        catch (ArgumentException) { }
+        catch (InvalidOperationException) { }
     }
 
-    /// <include file="UpdatePerformerDocumentation.xml" path="/documentation/member[@name='GenerateBatchScript']/*" /> <!-- pyfltr: allow-comment -->
-    public static (string Script, ProcessStartInfo StartInfo) GenerateBatchScript(
-        int pid, string appDir, string tempDir, string appExe, string batchPath, List<string> files,
-        UpdateBatchOptions? options = null)
+    static void DefaultLaunchApp(string executable, string[] arguments)
     {
-        options ??= new UpdateBatchOptions();
-        var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"))
+        if (!File.Exists(executable)) return;
+        var psi = new ProcessStartInfo(executable)
         {
             UseShellExecute = false,
-            WindowStyle = ProcessWindowStyle.Hidden,
+            WorkingDirectory = Path.GetDirectoryName(executable) ?? "",
         };
-        string prefix = "LC_";
-        while (psi.Environment.Keys.Any(key => key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
-            prefix += "_";
-        psi.Environment[prefix + "TITLE"] = "らんちゃの更新";
-        string Variable(string name, string path, bool temporary = false)
+        foreach (string arg in arguments)
         {
-            if (path.Length >= 260)
-                throw temporary
-                    ? new PathTooLongException("一時フォルダー内のファイルのパスが長すぎます。")
-                    : new AppPathTooLongException();
-            psi.Environment[prefix + name] = path;
-            return $"%{prefix}{name}%";
+            psi.ArgumentList.Add(arg);
         }
+        using var process = Process.Start(psi);
+    }
 
-        string backupRoot = GetBackupDir(appDir, batchPath);
-        string backupDir = Variable("BACKUP", backupRoot);
-        string batch = Variable("BATCH", batchPath, temporary: true);
-        psi.Arguments = $"/d /v:off /s /c \"\"{batch}\"\"";
-        string zipPath = Variable("ZIP", tempDir + ".zip", temporary: true);
-        string extracted = Variable("EXTRACTED", tempDir, temporary: true);
-        string restored = Variable("RESTORED", RestoredMessagePath(batchPath), temporary: true);
-        string failed = Variable("FAILED", RestoreFailedMessagePath(batchPath), temporary: true);
-        string executable = Variable("EXE", appExe);
-        string Target(int i) => Variable($"TARGET_{i}", Path.Combine(appDir, files[i]));
-        string Backup(int i) => Variable($"BACKUP_{i}", Path.Combine(backupRoot, files[i]));
-        string Source(int i) => Variable($"SOURCE_{i}", Path.Combine(tempDir, files[i]), temporary: true);
-        string Checked(string step, int i, string command) =>
-            options.FailSteps.Contains($"{step}:{i}") ? "cmd /c exit 1" : command;
-
-        if (options.ResultFilePath is not null)
-            Variable("RESULT", options.ResultFilePath);
-        var sb = new StringBuilder();
-        sb.AppendLine("@echo off");
-        sb.AppendLine("setlocal");
-        sb.AppendLine("set \"COPY_STARTED=\"");
-        sb.AppendLine("title Update");
-        sb.AppendLine();
-
-        sb.AppendLine(":WAIT_LOOP");
-        sb.AppendLine($"tasklist /FI \"PID eq {pid}\" 2>NUL | find \"{pid}\" >NUL");
-        sb.AppendLine("if errorlevel 1 goto WAIT_DONE");
-        sb.AppendLine("timeout /t 1 /nobreak >NUL");
-        sb.AppendLine("goto WAIT_LOOP");
-        sb.AppendLine(":WAIT_DONE");
-        sb.AppendLine();
-
-        sb.AppendLine($"if not exist \"{backupDir}\\\" mkdir \"{backupDir}\"");
-        sb.AppendLine($"if not exist \"{backupDir}\\\" goto RESTORE");
-        for (int i = 0; i < files.Count; i++)
+    static void ExecuteWithRetry(Action action, UpdateFileOperations operations)
+    {
+        for (int attempt = 0; ; attempt++)
         {
-            sb.AppendLine($"if not exist \"{Target(i)}\" goto B{i}_DONE");
-            if (Path.GetDirectoryName(files[i]) is { Length: > 0 } parent)
+            try
             {
-                string backupParent = Variable($"BACKUP_DIR_{i}", Path.Combine(backupRoot, parent));
-                sb.AppendLine($"if not exist \"{backupParent}\\\" mkdir \"{backupParent}\"");
+                action();
+                return;
             }
-            sb.AppendLine("ver >NUL");
-            sb.AppendLine(Checked("backup", i, $"move /Y \"{Target(i)}\" \"{Backup(i)}\" >NUL"));
-            sb.AppendLine("if errorlevel 1 goto RESTORE");
-            sb.AppendLine($":B{i}_DONE");
-        }
-        sb.AppendLine();
-
-        sb.AppendLine("set \"COPY_STARTED=1\"");
-        for (int i = 0; i < files.Count; i++)
-        {
-            if (Path.GetDirectoryName(files[i]) is { Length: > 0 } parent)
+            catch (Exception ex) when (attempt < operations.RetryCount
+                && ex is IOException or UnauthorizedAccessException)
             {
-                string targetParent = Variable($"TARGET_DIR_{i}", Path.Combine(appDir, parent));
-                sb.AppendLine($"if not exist \"{targetParent}\\\" mkdir \"{targetParent}\"");
+                if (operations.RetryDelay > TimeSpan.Zero)
+                {
+                    Thread.Sleep(operations.RetryDelay);
+                }
             }
-            sb.AppendLine("ver >NUL");
-            sb.AppendLine(Checked("copy", i, $"copy /Y \"{Source(i)}\" \"{Target(i)}\" >NUL"));
-            sb.AppendLine("if errorlevel 1 goto RESTORE");
-        }
-        sb.AppendLine();
-
-        AppendResult(sb, options, prefix, "success");
-        if (options.ResultFilePath is null)
-        {
-            AppendRestart();
-        }
-        sb.AppendLine($"rd /S /Q \"{backupDir}\"");
-        sb.AppendLine("goto CLEANUP");
-        sb.AppendLine();
-
-        sb.AppendLine(":RESTORE");
-        sb.AppendLine("set \"RESTORE_FAILED=0\"");
-        for (int i = files.Count - 1; i >= 0; i--)
-        {
-            sb.AppendLine($"if not exist \"{Backup(i)}\" goto R{i}_NEW");
-            sb.AppendLine("ver >NUL");
-            sb.AppendLine(Checked("restore", i, $"move /Y \"{Backup(i)}\" \"{Target(i)}\" >NUL"));
-            sb.AppendLine("if errorlevel 1 set \"RESTORE_FAILED=1\"");
-            sb.AppendLine($"goto R{i}_DONE");
-            sb.AppendLine($":R{i}_NEW");
-            sb.AppendLine($"if not defined COPY_STARTED goto R{i}_DONE");
-            sb.AppendLine($"if exist \"{Target(i)}\" del /F /Q \"{Target(i)}\" >NUL 2>&1");
-            sb.AppendLine($"if exist \"{Target(i)}\" set \"RESTORE_FAILED=1\"");
-            sb.AppendLine($":R{i}_DONE");
-        }
-        sb.AppendLine("if \"%RESTORE_FAILED%\"==\"1\" goto RESTORE_FAILED");
-        AppendResult(sb, options, prefix, "restored");
-        if (options.ResultFilePath is null)
-        {
-            AppendRestart();
-            AppendNotify(sb, prefix, "RESTORED", "Warning");
-        }
-        sb.AppendLine($"rd /S /Q \"{backupDir}\"");
-        sb.AppendLine("goto CLEANUP");
-        sb.AppendLine();
-
-        sb.AppendLine(":RESTORE_FAILED");
-        AppendResult(sb, options, prefix, "restore_failed");
-        if (options.ResultFilePath is null)
-        {
-            AppendNotify(sb, prefix, "FAILED", "Error");
-        }
-        sb.AppendLine();
-
-        sb.AppendLine(":CLEANUP");
-        sb.AppendLine($"if exist \"{zipPath}\" del /F /Q \"{zipPath}\"");
-        sb.AppendLine($"rd /S /Q \"{extracted}\"");
-        sb.AppendLine($"if exist \"{restored}\" del /F /Q \"{restored}\"");
-        sb.AppendLine($"if exist \"{failed}\" del /F /Q \"{failed}\"");
-        sb.AppendLine();
-
-        sb.AppendLine($"del /F /Q \"{batch}\"");
-        sb.AppendLine("exit");
-
-        return (sb.ToString(), psi);
-
-        void AppendRestart()
-        {
-            sb.AppendLine("endlocal");
-            sb.AppendLine("setlocal");
-            foreach (string key in psi.Environment.Keys)
-            {
-                if (key.StartsWith(prefix, StringComparison.Ordinal) && key != prefix + "EXE")
-                    sb.AppendLine($"set \"{key}=\"");
-            }
-            // cmdは同じ行の変数を実行前に展開するので、起動先に実行パスの変数を渡さずに済む。 pyfltr: allow-comment
-            sb.AppendLine($"set \"{prefix}EXE=\" & start \"\" \"{executable}\"");
-            sb.AppendLine("endlocal");
         }
     }
 
-    private static void AppendResult(StringBuilder sb, UpdateBatchOptions options, string prefix, string result)
+    static void TryDeleteFile(string path)
     {
-        if (options.ResultFilePath is not null)
-        {
-            sb.AppendLine($">\"%{prefix}RESULT%\" echo {result}");
-        }
+        try { if (File.Exists(path)) File.Delete(path); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 
-    private static void AppendNotify(StringBuilder sb, string prefix, string variable, string icon)
+    static void TryDeleteDirectory(string path)
     {
-        sb.AppendLine(
-            "powershell -NoProfile -ExecutionPolicy Bypass -Command \"Add-Type -AssemblyName System.Windows.Forms; " +
-            $"[void][System.Windows.Forms.MessageBox]::Show((Get-Content -Raw -Encoding UTF8 -LiteralPath $env:{prefix}{variable}), " +
-            $"$env:{prefix}TITLE, 'OK', '{icon}')\"");
+        try { if (Directory.Exists(path)) Directory.Delete(path, true); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 }

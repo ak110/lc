@@ -2,6 +2,7 @@ using System.Text.Json;
 using Launcher.Core;
 using Launcher.Infrastructure;
 using Launcher.UI;
+using Launcher.Updater;
 using Launcher.Win32;
 
 namespace Launcher;
@@ -40,6 +41,8 @@ static class Program
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
 
+        if (UpdatePerformer.TryHandleCommandLine(args)) return;
+
         using var app = new AppBase.Initializer();
 
         // WinExe でもコマンドプロンプトから実行した際に結果を表示するため、親コンソールへアタッチする。
@@ -68,6 +71,10 @@ static class Program
                     "メッセージの送信に失敗しました。",
                     ResidentNotReachedNextAction);
                 return;
+            }
+            else if (args[i] == UpdatePerformer.CleanupUpdateArg && i + 1 < args.Length)
+            {
+                UpdatePerformer.StartCleanupTemp(args[++i]);
             }
             else if (File.Exists(args[i]) || Directory.Exists(args[i]))
             {

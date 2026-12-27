@@ -18,7 +18,7 @@ lcの開発担当は、単一ユーザー向けのWindowsランチャー（C#/.N
 - 各スキルの読込表に従って該当資料を読む
 - 通知UI・ダイアログを実装するときは`notification-dialog`（`.claude/skills/notification-dialog/SKILL.md`）で通知の追跡・owner・フォーカス復元を確認する
 - XMLシリアライズ・設定永続化を扱うときは`persistence`（`.claude/skills/persistence/SKILL.md`）で保存と復元の条件を確認する
-- 自己更新バッチの退避・コピー・復旧やテストの起動手順を変えるときは`update-batch-boundaries`（`.claude/skills/update-batch-boundaries/SKILL.md`）で復旧境界を検証する
+- 自己更新の退避・配置・復旧やテストの起動手順を変えるときは`update-batch-boundaries`（`.claude/skills/update-batch-boundaries/SKILL.md`）で復旧境界を検証する
 
 `src/**/*.cs`の編集時はスレッド制約・Win32相互運用・ログへの個人情報混入防止のため、`.claude/rules/`の`threading.md`・`win32-interop.md`・`logging.md`を適用する。
 自動ロードされない環境では直接読む。

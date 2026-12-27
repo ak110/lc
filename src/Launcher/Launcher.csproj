@@ -8,7 +8,6 @@
     <ApplicationIcon>icon1.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
-    <AdditionalFiles Include="Updater/UpdatePerformerDocumentation.xml" />
     <ProjectReference Include="../Launcher.Core/Launcher.Core.csproj" />
   </ItemGroup>
 </Project>
