@@ -4,6 +4,9 @@ namespace Launcher.Tests;
 
 internal static class WindowsUiTestGuard
 {
+    public const string SkipReason =
+        "ログオン中のWindowsの画面・入力・クリップボードを妨げないため、UI・実入力・クリップボード・製品起動を伴う試験はWindows CIで実行する";
+
     public static bool IsLocalInteractiveSession { get; } = ShouldSkipWindowsUiTests(
         Environment.GetEnvironmentVariable("CI"),
         Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
@@ -19,11 +22,11 @@ internal static class WindowsUiTestGuard
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
 internal sealed class WindowsUiFactAttribute : FactAttribute
 {
-    public WindowsUiFactAttribute(string? reason = null)
+    public WindowsUiFactAttribute()
     {
         if (WindowsUiTestGuard.IsLocalInteractiveSession)
         {
-            Skip = reason ?? "ログオン中のWindowsの画面・入力・クリップボードを妨げないため、UI・実入力・クリップボード・製品起動を伴う試験はWindows CIで実行する";
+            Skip = WindowsUiTestGuard.SkipReason;
         }
     }
 }
@@ -31,11 +34,11 @@ internal sealed class WindowsUiFactAttribute : FactAttribute
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
 internal sealed class WindowsUiTheoryAttribute : TheoryAttribute
 {
-    public WindowsUiTheoryAttribute(string? reason = null)
+    public WindowsUiTheoryAttribute()
     {
         if (WindowsUiTestGuard.IsLocalInteractiveSession)
         {
-            Skip = reason ?? "ログオン中のWindowsの画面・入力・クリップボードを妨げないため、UI・実入力・クリップボード・製品起動を伴う試験はWindows CIで実行する";
+            Skip = WindowsUiTestGuard.SkipReason;
         }
     }
 }

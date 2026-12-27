@@ -48,7 +48,8 @@ agent-basicsの導入と開発コマンドは[開発ガイド](docs/development/
     `[WindowsUiFact]`・`[WindowsUiTheory]`だけのクラスは、ローカルではスキップされる
   - テストを実行しないときは、`run`の後に`--disable=dotnet-test`を付ける（Linuxの`mise run test`には指定済みだが、`pyfltr run`を直接呼ぶときは付かない）
 - Linuxでは`mise run setup-linux`の後に`mise run test`（`dotnet-test`以外の全チェック）と`mise run build`を実行できる
-- `dotnet-test`の実行と最終判定はWindows CIで行う
+- `dotnet-test`はWindowsだけで動く。
+  ローカルのWindowsでは画面・入力・クリップボード・製品起動を伴わない試験だけを実行し、全試験の最終判定はWindows CIで行う
 - リリース時は`releaser patch`（`minor`・`major`も同様）が未コミット変更と既定ブランチを確認し、プッシュとCI完了待機を経てリリースする
 
 ## 対話中の端末での検証
@@ -57,5 +58,5 @@ agent-basicsの導入と開発コマンドは[開発ガイド](docs/development/
 そのため、ユーザーの画面にウィンドウを出さずカーソルとクリップボードにも触れない。
 画面・実入力・クリップボードを使う試験か、別プロセスで製品を起動する試験を追加する時は、`[WindowsUiFact]`または`[WindowsUiTheory]`を付ける。
 ローカルでは環境変数`CI`や`GITHUB_ACTIONS`を`true`・`1`に設定しない（設定するとスキップが外れてユーザーの画面・カーソル・クリップボードを操作する）。
-画面・実入力・クリップボード・製品起動を伴う試験の実行と最終判定、および画面の試験の再現率測定などの反復実行は、一時ブランチをプッシュしてWindows CIで行う。
+画面・実入力・クリップボード・製品起動を伴う試験の実行（再現率を測るための反復実行を含む）は、一時ブランチをプッシュしてWindows CIで行う。
 Linuxの`mise run test`は`dotnet-test`を除くため、画面への影響を気にせず再実行できる。

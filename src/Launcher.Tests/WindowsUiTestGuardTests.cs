@@ -7,23 +7,16 @@ namespace Launcher.Tests;
 
 public sealed class WindowsUiTestGuardTests
 {
-    static readonly string[] UiOrInteractiveTokens =
-    [
-        "UiAcceptance.Run",
-        "new Form",
-        ".Show(",
-        ".ShowDialog(",
-        "Application.Run(",
-        "keybd_event(",
-        "mouse_event(",
-        "SendInput(",
-        "SetCursorPos(",
-        "Cursor.Position",
-        "Clipboard.",
-        "OpenClipboard(",
-        "CopyLauncherAppHost(",
-        "new ProcessStartInfo(Executable",
-    ];
+    static readonly Regex UiOrInteractivePattern = new(string.Join('|',
+        @"\bUiAcceptance\.",
+        @"\bnew\s+(?:\w+\.)*\w*(?:Form|Dialog)\b",
+        @"\.Show\w*\(",
+        @"\bApplication\.Run\(",
+        @"\b(?:keybd_event|mouse_event|SendInput|SetCursorPos|OpenClipboard)\(",
+        @"\bCursor\.Position\b",
+        @"\bClipboard\.",
+        @"\bCopyLauncherAppHost\(",
+        @"\bnew ProcessStartInfo\(Executable\b"));
 
     [Theory]
     [InlineData(null, null, true)]
@@ -37,6 +30,26 @@ public sealed class WindowsUiTestGuardTests
     {
         WindowsUiTestGuard.ShouldSkipWindowsUiTests(ci, githubActions).Should().Be(expected);
     }
+
+    [Theory]
+    [InlineData("UiAcceptance.InspectDialog(open, inspect);", true)]
+    [InlineData("using var form = new Form { Text = name };", true)]
+    [InlineData("using var host = new ApplicationHostForm(baseName);", true)]
+    [InlineData("using var dialog = new FindReplaceDialog();", true)]
+    [InlineData("form.Show();", true)]
+    [InlineData("host.ShowHideMemo();", true)]
+    [InlineData("host.ShowMemo();", true)]
+    [InlineData("host.ShowLauncher();", true)]
+    [InlineData("launcher.ShowWindow();", true)]
+    [InlineData("host.ShowConfigDialog();", true)]
+    [InlineData("dialog.ShowDialogOver(owner);", true)]
+    [InlineData("dialog.ShowOrActivate(owner);", true)]
+    [InlineData("mouse_event(LeftDown, 0, 0, 0, 0);", true)]
+    [InlineData("string text = Clipboard.GetText();", true)]
+    [InlineData("result.Show.Should().BeTrue();", false)]
+    [InlineData("action.Should().Be(TrayIconAction.ShowConfig);", false)]
+    public void 画面や入力を使う文だけを検出する(string statement, bool expected) =>
+        UiOrInteractivePattern.IsMatch(statement).Should().Be(expected);
 
     [Fact]
     public void UIや実入力やクリップボードや製品起動を使う試験メソッドは全てWindowsUi属性で保護する()
@@ -83,7 +96,7 @@ public sealed class WindowsUiTestGuardTests
                 }
                 resolvedCount++;
 
-                bool usesDirectly = UiOrInteractiveTokens.Any(token => body.Contains(token, StringComparison.Ordinal));
+                bool usesDirectly = UiOrInteractivePattern.IsMatch(body);
                 bool usesViaHelper = helperNames.Any(helper => Regex.IsMatch(body, $@"\b{Regex.Escape(helper)}\s*\("));
                 bool isProtected = method.GetCustomAttribute<WindowsUiFactAttribute>() is not null
                     || method.GetCustomAttribute<WindowsUiTheoryAttribute>() is not null;
@@ -114,8 +127,8 @@ public sealed class WindowsUiTestGuardTests
                 string name = match.Groups[1].Value;
                 if (result.Contains(name) || name is "if" or "for" or "foreach" or "while" or "switch" or "using" or "catch") continue;
                 string segment = ExtractMemberBody(source, match.Index + match.Length);
-                bool usesToken = UiOrInteractiveTokens.Any(token => segment.Contains(token, StringComparison.Ordinal));
-                if (usesToken || result.Any(helper => Regex.IsMatch(segment, $@"\b{Regex.Escape(helper)}\s*\(")))
+                bool usesDirectly = UiOrInteractivePattern.IsMatch(segment);
+                if (usesDirectly || result.Any(helper => Regex.IsMatch(segment, $@"\b{Regex.Escape(helper)}\s*\(")))
                 {
                     result.Add(name);
                     changed = true;
