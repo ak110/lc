@@ -316,8 +316,15 @@ public partial class MemoForm : Form
     void FindNextFromDialogOrOpen(bool reverse)
     {
         findReplaceDialog ??= CreateFindReplaceDialog();
-        if (!findReplaceDialog.TryGetFindCondition(out var args) || !ExecuteFind(args, reverse))
+        if (!findReplaceDialog.TryGetFindCondition(out var args))
+        {
             findReplaceDialog.ShowOrActivate(this, replaceMode: false, initialText: null, preserveStatus: true);
+            return;
+        }
+        if (!ExecuteFind(args, reverse) && !findReplaceDialog.Visible)
+        {
+            findReplaceDialog.ShowOrActivate(this, replaceMode: false, initialText: null, preserveStatus: true);
+        }
     }
 
     MemoSearch.SearchResult? CurrentMatch(FindEventArgs e)

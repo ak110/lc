@@ -373,6 +373,19 @@ public sealed class MemoFormTests(ITestOutputHelper output)
         {
             var input = dialog.Controls.OfType<TextBox>().Single(box => box.TabIndex == 1);
             editor.Select(1, 1);
+
+            input.Text = "X";
+            editor.FindForm()!.Activate();
+            editor.Focus();
+            UiAcceptance.PreProcessShortcut(editor, shortcut);
+            dialog.Visible.Should().BeTrue();
+            dialog.Text.Should().Be("置換");
+            dialog.Controls.OfType<TextBox>().Single(box => box.TabIndex == 3).Visible.Should().BeTrue();
+            dialog.Controls.OfType<Button>().Single(b => b.Text == "置換(&R)").Visible.Should().BeTrue();
+            dialog.Controls.OfType<Button>().Single(b => b.Text == "すべて置換(&A)").Visible.Should().BeTrue();
+            dialog.Controls.OfType<Label>().Should().Contain(label => label.Visible && label.Text.Contains("見つかりません"));
+            editor.Focused.Should().BeTrue();
+
             foreach (var (pattern, reason) in new[] { ("", "入力"), ("[", "正規表現エラー"), ("X", "見つかりません") })
             {
                 input.Text = pattern;
