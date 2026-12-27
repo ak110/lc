@@ -1,5 +1,5 @@
 ---
-verified-digest: 0d7536a891e970607c20d831ae4a6999cc36c84c01c2e7df1442a32517b8af11
+verified-digest: 16dd0f45f12ea9453e46ca8d1235e4f5ddaf4a3fe304646a37defb80ad0d3a91
 name: update-batch-boundaries
 user-invocable: false
 description: 自己更新の配布ファイルの退避・配置・復旧を変えた時に、失敗と中断の位置を網羅するWindows上の検査を実行する。

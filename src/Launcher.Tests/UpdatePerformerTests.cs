@@ -47,12 +47,16 @@ public sealed class UpdatePerformerTests
             {
                 DownloadUrl = $"http://127.0.0.1:{((IPEndPoint)server.LocalEndpoint).Port}/update.zip",
             };
-            await UpdatePerformer.PerformUpdateAsync(release, appExecutable: env.AppPath("app.cmd"), processId: 4242,
-                tempRoot: env.Root);
+            int pid = await UpdatePerformer.PerformUpdateAsync(release,
+                appExecutable: env.AppPath("app.cmd"), processId: 4242, tempRoot: env.Root);
             await serving;
 
-            SpinWait.SpinUntil(() => ReadIfPresent(receivedFile)?.Contains('\n') == true, TimeSpan.FromSeconds(30))
-                .Should().BeTrue("新しい実行ファイルが起動して引数と環境変数を受け取る");
+            try
+            {
+                using var process = Process.GetProcessById(pid);
+                process.WaitForExit(30_000).Should().BeTrue();
+            }
+            catch (ArgumentException) { }
             File.ReadAllText(receivedFile).Trim()
                 .Should().Be($"--apply-update|4242|{env.AppDir}|{markerValue}");
 
@@ -394,6 +398,13 @@ public sealed class UpdatePerformerTests
         File.WriteAllText(env.SourceDir + ".lc-update", "Launcher.Update");
         env.WriteNew("app.exe", "updated");
         File.WriteAllText(env.SourceDir + ".zip", "downloaded");
+        env.WriteNew("sub/lib.dll", "library");
+        using (File.Open(Path.Combine(env.SourceDir, "app.exe"), FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            UpdatePerformer.CleanupStaleTempUpdates(env.Root, current);
+            File.ReadAllText(Path.Combine(env.SourceDir, "sub/lib.dll")).Should().Be("library");
+            File.Exists(env.SourceDir + ".zip").Should().BeTrue();
+        }
         UpdatePerformer.CleanupTemp(env.SourceDir, env.Root, current);
         Directory.Exists(env.SourceDir).Should().BeFalse();
         File.Exists(env.SourceDir + ".zip").Should().BeFalse();

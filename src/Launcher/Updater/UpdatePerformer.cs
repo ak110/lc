@@ -40,7 +40,7 @@ public static class UpdatePerformer
 
     static readonly TimeSpan DownloadIdleTimeout = TimeSpan.FromSeconds(60);
 
-    public static async Task PerformUpdateAsync(GitHubRelease release, IProgress<string>? progress = null,
+    public static async Task<int> PerformUpdateAsync(GitHubRelease release, IProgress<string>? progress = null,
         string? appExecutable = null, int? processId = null, string? tempRoot = null)
     {
         if (string.IsNullOrEmpty(release.DownloadUrl))
@@ -83,6 +83,7 @@ public static class UpdatePerformer
             var psi = BuildApplyStartInfo(newExecutable, processId ?? Environment.ProcessId, appDir);
             using var process = Process.Start(psi)
                 ?? throw new InvalidOperationException("更新プロセスの起動に失敗しました。");
+            return process.Id;
         }
         catch
         {
@@ -191,6 +192,20 @@ public static class UpdatePerformer
 
     static bool DeleteTempFiles(string dir)
     {
+        // 親が印を閉じてから更新プロセスが開き直すまでの間も、実行中の展開先を丸ごと残す。 pyfltr: allow-comment
+        try
+        {
+            if (Directory.Exists(dir))
+            {
+                foreach (string exe in Directory.GetFiles(dir, "*.exe"))
+                {
+                    using var file = File.Open(exe, FileMode.Open, FileAccess.Write, FileShare.None);
+                }
+            }
+        }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+
         TryDeleteFile(dir + ".zip");
         TryDeleteDirectory(dir);
         if (Directory.Exists(dir) || File.Exists(dir + ".zip")) return false;
