@@ -13,6 +13,8 @@ public sealed class TestDesktopIsolationTests
         "SendInput(",
         "SetCursorPos(",
         "Cursor.Position =",
+        "Clipboard.",
+        "OpenClipboard(",
     ];
 
     static readonly string[] NonUiThreadTestFiles =
@@ -38,10 +40,15 @@ public sealed class TestDesktopIsolationTests
     }
 
     [Fact]
-    public void 隔離モードでは対話型ウィンドウステーションを使わない()
+    public void 隔離モードではDefaultデスクトップを使わない()
     {
         if (!TestDesktopIsolation.IsIsolated) return;
-        TestDesktopIsolation.GetCurrentWindowStationName().Should().NotBeEquivalentTo("WinSta0");
+        UiAcceptance.Run(() =>
+        {
+            string desktopName = TestDesktopIsolation.GetCurrentDesktopName();
+            desktopName.Should().NotBeEquivalentTo("Default");
+            desktopName.Should().Be(TestDesktopIsolation.IsolatedDesktopName);
+        });
     }
 
     [Fact]
@@ -98,15 +105,13 @@ public sealed class TestDesktopIsolationTests
     static HashSet<string> FindHelpersUsingInteractiveInput(string source)
     {
         var result = new HashSet<string>(StringComparer.Ordinal);
-        var matches = Regex.Matches(source, @"(?m)^\s*(?:private\s+|internal\s+)?static\s+[\w<>?\[\],\s]+\s+(\w+)\s*\([^)]*\)");
-        for (int i = 0; i < matches.Count; i++)
+        var matches = Regex.Matches(source, @"(?m)^\s*(?:private\s+|internal\s+)?static\s+(?!extern\b)[\w<>?\[\],\s]+\s+(\w+)\s*\([^)]*\)");
+        foreach (Match match in matches)
         {
-            int start = matches[i].Index;
-            int end = i + 1 < matches.Count ? matches[i + 1].Index : source.Length;
-            string segment = source[start..end];
+            string segment = ExtractMemberBody(source, match.Index + match.Length);
             if (InteractiveInputTokens.Any(token => segment.Contains(token, StringComparison.Ordinal)))
             {
-                result.Add(matches[i].Groups[1].Value);
+                result.Add(match.Groups[1].Value);
             }
         }
         return result;
@@ -117,21 +122,57 @@ public sealed class TestDesktopIsolationTests
         var list = new List<(string, bool, string)>();
         var matches = Regex.Matches(
             source,
-            @"(?ms)((?:\s*\[[^\]]+\]\s*)+)\s*public\s+(?:async\s+)?(?:void|Task)\s+(\w+)\s*\(");
-        for (int i = 0; i < matches.Count; i++)
+            @"(?ms)((?:\s*\[[^\]]+\]\s*)+)\s*public\s+(?:async\s+)?(?:void|Task)\s+(\w+)\s*\([^)]*\)");
+        foreach (Match match in matches)
         {
-            string attrs = matches[i].Groups[1].Value;
-            string name = matches[i].Groups[2].Value;
-            int start = matches[i].Index;
-            int end = i + 1 < matches.Count ? matches[i + 1].Index : source.Length;
+            string attrs = match.Groups[1].Value;
+            string name = match.Groups[2].Value;
             bool isTest = attrs.Contains("[Fact", StringComparison.Ordinal)
                 || attrs.Contains("[Theory", StringComparison.Ordinal)
-                || attrs.Contains("[InteractiveInputFact", StringComparison.Ordinal);
+                || attrs.Contains("[InteractiveInputFact", StringComparison.Ordinal)
+                || attrs.Contains("[InteractiveInputTheory", StringComparison.Ordinal);
             if (!isTest) continue;
-            bool isProtected = attrs.Contains("[InteractiveInputFact", StringComparison.Ordinal);
-            list.Add((name, isProtected, source[start..end]));
+            bool isProtected = attrs.Contains("[InteractiveInputFact", StringComparison.Ordinal)
+                || attrs.Contains("[InteractiveInputTheory", StringComparison.Ordinal);
+            string body = ExtractMemberBody(source, match.Index + match.Length);
+            list.Add((name, isProtected, body));
         }
         return list;
+    }
+
+    static string ExtractMemberBody(string source, int afterSignature)
+    {
+        int i = afterSignature;
+        while (i < source.Length && char.IsWhiteSpace(source[i])) i++;
+        if (i >= source.Length) return string.Empty;
+
+        int start = i;
+        if (source[i] == '{')
+        {
+            int depth = 0;
+            for (; i < source.Length; i++)
+            {
+                if (source[i] == '{') depth++;
+                else if (source[i] == '}' && --depth == 0) return source[start..(i + 1)];
+            }
+            return source[start..];
+        }
+
+        if (i + 1 < source.Length && source[i] == '=' && source[i + 1] == '>')
+        {
+            int braceDepth = 0;
+            int parenDepth = 0;
+            for (i += 2; i < source.Length; i++)
+            {
+                char ch = source[i];
+                if (ch == '{') braceDepth++;
+                else if (ch == '}') braceDepth--;
+                else if (ch == '(') parenDepth++;
+                else if (ch == ')') parenDepth--;
+                else if (ch == ';' && braceDepth == 0 && parenDepth == 0) return source[start..(i + 1)];
+            }
+        }
+        return string.Empty;
     }
 
     static string FindTestsDirectory()

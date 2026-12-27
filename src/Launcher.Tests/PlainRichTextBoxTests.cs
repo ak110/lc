@@ -16,7 +16,9 @@ public sealed class ClipboardTestsCollection { }
 [Collection("Clipboard")]
 public sealed class PlainRichTextBoxTests(ITestOutputHelper output)
 {
-    [Theory]
+    const string ClipboardSkipReason = "ログオン中のユーザーのクリップボードを書き換えないため、クリップボードを使う試験はWindows CIで実行する";
+
+    [InteractiveInputTheory(ClipboardSkipReason)]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
@@ -40,7 +42,7 @@ public sealed class PlainRichTextBoxTests(ITestOutputHelper output)
         font!.Bold.Should().BeFalse();
     });
 
-    [Theory]
+    [InteractiveInputTheory(ClipboardSkipReason)]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
@@ -60,7 +62,7 @@ public sealed class PlainRichTextBoxTests(ITestOutputHelper output)
         control.SelectionLength.Should().Be(5);
     });
 
-    [Fact]
+    [InteractiveInputFact(ClipboardSkipReason)]
     public void 空選択のコピーはクリップボードを変更しない() => RunWithClipboard(() =>
     {
         Clipboard.SetText("before");
@@ -70,7 +72,7 @@ public sealed class PlainRichTextBoxTests(ITestOutputHelper output)
         Clipboard.GetText().Should().Be("before");
     });
 
-    [Theory]
+    [InteractiveInputTheory(ClipboardSkipReason)]
     [InlineData(false)]
     [InlineData(true)]
     public void クリップボード競合時は文書と選択範囲を変更しない(bool copy) => RunWithClipboard(() =>
