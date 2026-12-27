@@ -355,6 +355,34 @@ public sealed class DialogLayoutTests
                 var cancel = (Button)form.CancelButton!;
                 Math.Abs(ScreenRight(cancel) - ScreenRight(group)).Should().BeLessThanOrEqualTo(2);
             }
+            else if (form is EditCommandForm)
+            {
+                var options = form.Controls.OfType<LaunchOptionsControl>().Single();
+                var admin = form.Controls.OfType<CheckBox>().Single();
+                options.Bounds.IntersectsWith(admin.Bounds).Should().BeFalse($"{name}({fontScale}x): 起動方法の群が管理者権限チェックボックスに重ならない");
+                var groups = options.Controls.OfType<GroupBox>().ToList();
+                groups.Select(g => g.Width).Distinct().Should().ContainSingle($"{name}({fontScale}x): 表示と優先度の枠幅をそろえる");
+            }
+            else if (form is SchedulerTaskForm)
+            {
+                var options = form.Controls.OfType<LaunchOptionsControl>().Single();
+                var groups = options.Controls.OfType<GroupBox>().ToList();
+                groups.Select(g => g.Width).Distinct().Should().ContainSingle($"{name}({fontScale}x): 表示と優先度の枠幅をそろえる");
+            }
+            else if (form is ScheduleEditForm)
+            {
+                foreach (var panel in Descendants(form).OfType<Panel>())
+                {
+                    foreach (var label in panel.Controls.OfType<Label>())
+                    {
+                        foreach (var num in panel.Controls.OfType<NumericUpDown>())
+                        {
+                            label.Bounds.IntersectsWith(num.Bounds)
+                                .Should().BeFalse($"{name}({fontScale}x): {label.Name}と{num.Name}が重ならない");
+                        }
+                    }
+                }
+            }
         });
     });
 
@@ -383,6 +411,41 @@ public sealed class DialogLayoutTests
         });
         UiAcceptance.Run(() => Application.HighDpiMode.Should().Be(HighDpiMode.SystemAware));
     }
+
+    [Fact]
+    public void ボタン型ランチャーは大きいフォントを設定してもボタンの高さが64の倍率換算から増えない() => UiAcceptance.Run(() =>
+    {
+        using var data = new UiHostData(new Config
+        {
+            TrayIcon = false,
+            HotKey = "",
+            HideFirst = true,
+            ButtonLauncherActivation = ButtonLauncherActivation.LeftThenRight,
+        });
+        using var host = new ApplicationHostForm(data.BaseName);
+        try
+        {
+            var launcher = host.OwnedForms.OfType<ButtonLauncherForm>().Single();
+            launcher.ApplyGridSize();
+            var baseButtonSize = launcher.Controls.OfType<TabControl>().Single()
+                .SelectedTab!.Controls.OfType<TableLayoutPanel>().Single()
+                .Controls.OfType<Button>().First().Size;
+
+            using var largeFont = new Font(launcher.Font.FontFamily, 24f, FontStyle.Regular);
+            launcher.Font = largeFont;
+            launcher.ApplyGridSize();
+
+            var button = launcher.Controls.OfType<TabControl>().Single()
+                .SelectedTab!.Controls.OfType<TableLayoutPanel>().Single()
+                .Controls.OfType<Button>().First();
+            button.Size.Should().Be(baseButtonSize);
+            button.Height.Should().BeLessThanOrEqualTo(launcher.LogicalToDeviceUnits(64));
+        }
+        finally
+        {
+            host.Close();
+        }
+    });
 
     static string? SpokenName(Control input)
     {

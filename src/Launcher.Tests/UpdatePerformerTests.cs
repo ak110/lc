@@ -2,8 +2,10 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Text;
 using FluentAssertions;
+using Launcher.Core;
 using Launcher.Updater;
 using Xunit;
 
@@ -51,7 +53,7 @@ public sealed class UpdatePerformerTests
             SpinWait.SpinUntil(() => ReadIfPresent(receivedFile)?.Contains('\n') == true, TimeSpan.FromSeconds(30))
                 .Should().BeTrue("新しい実行ファイルが起動して引数と環境変数を受け取る");
             File.ReadAllText(receivedFile).Trim()
-                .Should().Be($"{UpdatePerformer.ApplyUpdateArg}|4242|{env.AppDir}|{markerValue}");
+                .Should().Be($"--apply-update|4242|{env.AppDir}|{markerValue}");
         }
         finally
         {
@@ -59,6 +61,13 @@ public sealed class UpdatePerformerTests
             Environment.SetEnvironmentVariable(outputKey, previousOut);
             try { if (File.Exists(receivedFile)) File.Delete(receivedFile); } catch (IOException) { }
         }
+    }
+
+    [Fact]
+    public void 公開引数の名前と順序は旧版との互換性のため固定されている()
+    {
+        var psi = UpdatePerformer.BuildApplyStartInfo(@"C:\temp\らんちゃ.exe", 12345, @"C:\app");
+        psi.ArgumentList.Should().Equal("--apply-update", "12345", @"C:\app");
     }
 
     [Fact]
@@ -124,37 +133,225 @@ public sealed class UpdatePerformerTests
     }
 
     [Fact]
-    public void 公開引数で起動した更新プロセスが入れ替えを開始する()
+    public void apphostの実行ファイルで入れ替えに成功しても当日の診断ログを保ち更新後のアプリが起動する()
     {
         using var env = new UpdateEnvironment();
-        env.WriteApp("app.exe", "old-app");
+        string exeName = CopyLauncherAppHost(env.SourceDir);
+        string appExePath = env.AppPath(exeName);
+        env.WriteApp(exeName, "old-app");
         env.WriteApp("user.cfg", "user-data");
+        WriteHeadlessConfig(env.AppDir);
+        string todayLogRel = Path.Combine("logs", $"{DateTime.Now:yyyyMMdd}.log");
+        string[] userLogLines =
+        [
+            "USER-LOG-LINE 1",
+            "USER-LOG-LINE 2",
+            "USER-LOG-LINE 3",
+            "USER-LOG-LINE 4",
+            "USER-LOG-LINE 5",
+        ];
+        env.WriteApp(todayLogRel, string.Join("\r\n", userLogLines) + "\r\n");
+        env.WriteNew("marker.txt", "updated-by-apphost");
 
-        string launcherDir = AppContext.BaseDirectory;
-        string launcherDllName = typeof(UpdatePerformer).Assembly.GetName().Name + ".dll";
-        foreach (string file in Directory.GetFiles(launcherDir))
+        try
         {
-            File.Copy(file, Path.Combine(env.SourceDir, Path.GetFileName(file)), overwrite: true);
+            var psi = new ProcessStartInfo(Path.Combine(env.SourceDir, exeName))
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WorkingDirectory = env.SourceDir,
+            };
+            psi.ArgumentList.Add("--apply-update");
+            psi.ArgumentList.Add("0");
+            psi.ArgumentList.Add(env.AppDir);
+
+            using var process = Process.Start(psi)!;
+            process.WaitForExit(30_000).Should().BeTrue();
+            process.ExitCode.Should().Be(0);
+
+            env.ReadApp("marker.txt").Should().Be("updated-by-apphost");
+            env.ReadApp("user.cfg").Should().Be("user-data");
+            SpinWait.SpinUntil(
+                () => (ReadIfPresent(env.AppPath(todayLogRel)) ?? "").Contains("App.Start", StringComparison.Ordinal),
+                TimeSpan.FromSeconds(15))
+                .Should().BeTrue("入れ替え後の新しいアプリが起動してApp.Startを記録する");
+
+            string logText = env.ReadApp(todayLogRel);
+            foreach (string line in userLogLines)
+            {
+                logText.Should().Contain(line, "更新前からあった当日ログの行を失わない");
+            }
         }
-        env.WriteNew("marker.txt", "updated-by-real-process");
-
-        var psi = new ProcessStartInfo("dotnet")
+        finally
         {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            WorkingDirectory = env.SourceDir,
-        };
-        psi.ArgumentList.Add(Path.Combine(env.SourceDir, launcherDllName));
-        psi.ArgumentList.Add(UpdatePerformer.ApplyUpdateArg);
-        psi.ArgumentList.Add("0");
-        psi.ArgumentList.Add(env.AppDir);
+            KillProcessesByPath(appExePath);
+        }
+    }
 
-        using var process = Process.Start(psi)!;
-        process.WaitForExit(30_000).Should().BeTrue();
-        process.ExitCode.Should().Be(0);
+    [Fact]
+    public void apphostの実行ファイルで使用中ファイルがある時は復元して当日ログを保つ()
+    {
+        using var env = new UpdateEnvironment();
+        string exeName = CopyLauncherAppHost(env.SourceDir);
+        string appExePath = env.AppPath(exeName);
+        CopyLauncherAppHost(env.AppDir);
+        WriteHeadlessConfig(env.AppDir);
+        env.WriteApp("locked.dat", "old-locked");
+        env.WriteNew("locked.dat", "new-locked");
+        env.WriteNew("added.txt", "new-added");
+        string todayLogRel = Path.Combine("logs", $"{DateTime.Now:yyyyMMdd}.log");
+        string[] userLogLines = ["USER-LOG-1", "USER-LOG-2"];
+        env.WriteApp(todayLogRel, string.Join("\r\n", userLogLines) + "\r\n");
 
-        env.ReadApp("marker.txt").Should().Be("updated-by-real-process");
-        env.ReadApp("user.cfg").Should().Be("user-data");
+        using var cts = new CancellationTokenSource();
+        Task? closer = null;
+        try
+        {
+            using (var locked = new FileStream(env.AppPath("locked.dat"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                var psi = new ProcessStartInfo(Path.Combine(env.SourceDir, exeName))
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    WorkingDirectory = env.SourceDir,
+                };
+                psi.ArgumentList.Add("--apply-update");
+                psi.ArgumentList.Add("0");
+                psi.ArgumentList.Add(env.AppDir);
+
+                using var process = Process.Start(psi)!;
+                closer = CloseMessageBoxLoopAsync(process.Id, "らんちゃの更新", cts.Token);
+                process.WaitForExit(30_000).Should().BeTrue();
+                process.ExitCode.Should().Be(0);
+            }
+
+            env.ReadApp("locked.dat").Should().Be("old-locked");
+            File.Exists(env.AppPath("added.txt")).Should().BeFalse();
+            string logText = env.ReadApp(todayLogRel);
+            foreach (string line in userLogLines)
+            {
+                logText.Should().Contain(line, "復元後も当日ログの行を失わない");
+            }
+        }
+        finally
+        {
+            cts.Cancel();
+            try { closer?.Wait(TimeSpan.FromSeconds(5)); } catch (AggregateException) { }
+            KillProcessesByPath(appExePath);
+        }
+    }
+
+    [Fact]
+    public void apphostの実行ファイルを途中で強制終了しても設定とメモが変わらず旧ファイルが残る()
+    {
+        using var env = new UpdateEnvironment();
+        string exeName = CopyLauncherAppHost(env.SourceDir);
+        string appExePath = env.AppPath(exeName);
+        env.WriteApp("らんちゃ.cfg", "settings-before");
+        env.WriteApp("らんちゃ.memo.cfg", "memo-before");
+
+        const int fileCount = 40;
+        string payloadOld = new('A', 64 * 1024);
+        string payloadNew = new('B', 64 * 1024);
+        for (int i = 0; i < fileCount; i++)
+        {
+            string rel = Path.Combine("payload", $"f{i:D2}.dat");
+            env.WriteApp(rel, $"old-{i}-{payloadOld}");
+            env.WriteNew(rel, $"new-{i}-{payloadNew}");
+        }
+
+        try
+        {
+            var psi = new ProcessStartInfo(Path.Combine(env.SourceDir, exeName))
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WorkingDirectory = env.SourceDir,
+            };
+            psi.ArgumentList.Add("--apply-update");
+            psi.ArgumentList.Add("0");
+            psi.ArgumentList.Add(env.AppDir);
+
+            using var process = Process.Start(psi)!;
+            SpinWait.SpinUntil(() =>
+            {
+                if (process.HasExited) return true;
+                string[] backups = Directory.GetDirectories(env.AppDir, "_update_backup_*");
+                return backups.Length > 0
+                    && Directory.GetFiles(backups[0], "*", SearchOption.AllDirectories).Length > 0;
+            }, TimeSpan.FromSeconds(10));
+
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+            process.WaitForExit(10_000).Should().BeTrue();
+
+            env.ReadApp("らんちゃ.cfg").Should().Be("settings-before");
+            env.ReadApp("らんちゃ.memo.cfg").Should().Be("memo-before");
+
+            string[] backupDirs = Directory.GetDirectories(env.AppDir, "_update_backup_*");
+            bool allNew = Enumerable.Range(0, fileCount).All(i =>
+                ReadIfPresent(env.AppPath(Path.Combine("payload", $"f{i:D2}.dat"))) == $"new-{i}-{payloadNew}");
+            if (!allNew)
+            {
+                for (int i = 0; i < fileCount; i++)
+                {
+                    string rel = Path.Combine("payload", $"f{i:D2}.dat");
+                    string expectedOld = $"old-{i}-{payloadOld}";
+                    bool inApp = ReadIfPresent(env.AppPath(rel)) == expectedOld;
+                    bool inBackup = backupDirs.Any(b => ReadIfPresent(Path.Combine(b, rel)) == expectedOld);
+                    (inApp || inBackup).Should().BeTrue($"旧ファイル {rel} が配置先または退避先に残る");
+                }
+            }
+        }
+        finally
+        {
+            KillProcessesByPath(appExePath);
+        }
+    }
+
+    [Fact]
+    public void 通常起動時の削除で残った更新一時フォルダーとZIPを除去し実行中フォルダーと退避物は残す()
+    {
+        using var env = new UpdateEnvironment();
+        string tempRoot = Path.Combine(env.Root, "temp");
+        string staleDir = Path.Combine(tempRoot, "launcher_update_old1");
+        string staleZip = staleDir + ".zip";
+        string selfDir = Path.Combine(tempRoot, "launcher_update_self");
+        string unrelatedDir = Path.Combine(tempRoot, "other_dir");
+        string backupDir = Path.Combine(env.AppDir, "_update_backup_keep");
+        Directory.CreateDirectory(staleDir);
+        File.WriteAllText(Path.Combine(staleDir, "app.exe"), "stale");
+        File.WriteAllText(staleZip, "zip");
+        Directory.CreateDirectory(selfDir);
+        File.WriteAllText(Path.Combine(selfDir, "app.exe"), "self");
+        Directory.CreateDirectory(unrelatedDir);
+        Directory.CreateDirectory(backupDir);
+        File.WriteAllText(Path.Combine(backupDir, "app.exe"), "backup");
+
+        UpdatePerformer.CleanupStaleTempUpdates(tempRoot, selfDir);
+
+        Directory.Exists(staleDir).Should().BeFalse();
+        File.Exists(staleZip).Should().BeFalse();
+        Directory.Exists(selfDir).Should().BeTrue("自分自身の実行フォルダーは消さない");
+        Directory.Exists(unrelatedDir).Should().BeTrue("無関係なフォルダーは消さない");
+        Directory.Exists(backupDir).Should().BeTrue("配置先の退避物は消さない");
+    }
+
+    [Fact]
+    public void 配布ファイルの列挙は実行時生成のログとキャッシュと退避物を除外する()
+    {
+        using var env = new UpdateEnvironment();
+        env.WriteNew("らんちゃ.exe", "bin");
+        env.WriteNew(@"sub\lib.dll", "lib");
+        env.WriteNew(@"logs\20261227.log", "runtime-log");
+        env.WriteNew(@"favicons\example.com.png", "cache");
+        env.WriteNew(@"_update_backup_12345678\old.dll", "backup");
+        env.WriteNew("_update.bat", "legacy");
+
+        UpdatePerformer.GetRelativeFiles(env.SourceDir)
+            .Should().BeEquivalentTo(["らんちゃ.exe", Path.Combine("sub", "lib.dll")]);
     }
 
     [Fact]
@@ -196,7 +393,7 @@ public sealed class UpdatePerformerTests
         File.Exists(env.AppPath("added.txt")).Should().BeFalse("更新前に無かったファイルは削除する");
         Directory.GetDirectories(env.AppDir, "_update_backup_*").Should().BeEmpty();
         launchedExe.Should().Be(env.AppPath("app.exe"));
-        launchedArgs.Should().BeEmpty("旧版へ未知の掃除引数を渡して登録画面を開かせない");
+        launchedArgs.Should().BeEmpty("旧版へ未知の削除引数を渡して登録画面を開かせない");
         notified.Should().ContainSingle();
         notified[0].Icon.Should().Be(MessageBoxIcon.Warning);
         notified[0].Message.Should().Be(UpdatePerformer.BuildRestoredMessage());
@@ -333,6 +530,81 @@ public sealed class UpdatePerformerTests
             }
         }
     }
+
+    static string CopyLauncherAppHost(string destDir)
+    {
+        string exeName = (typeof(UpdatePerformer).Assembly.GetName().Name ?? "らんちゃ") + ".exe";
+        string launcherDir = AppContext.BaseDirectory;
+        foreach (string file in Directory.GetFiles(launcherDir))
+        {
+            File.Copy(file, Path.Combine(destDir, Path.GetFileName(file)), overwrite: true);
+        }
+        File.Exists(Path.Combine(destDir, exeName)).Should().BeTrue("apphost実行ファイルがテスト出力に存在する");
+        return exeName;
+    }
+
+    static void WriteHeadlessConfig(string appDir)
+    {
+        string baseName = Path.Combine(appDir, "らんちゃ");
+        var config = new Config
+        {
+            TrayIcon = false,
+            HotKey = "",
+            HideFirst = true,
+            ReplaceEnv = [],
+        };
+        config.Save(_ => { }, baseName);
+    }
+
+    static void KillProcessesByPath(string fullExePath)
+    {
+        string targetName = Path.GetFileNameWithoutExtension(fullExePath);
+        foreach (var proc in Process.GetProcessesByName(targetName))
+        {
+            try
+            {
+                if (string.Equals(proc.MainModule?.FileName, fullExePath, StringComparison.OrdinalIgnoreCase))
+                {
+                    proc.Kill(entireProcessTree: true);
+                    proc.WaitForExit(5000);
+                }
+            }
+            catch (InvalidOperationException) { }
+            catch (System.ComponentModel.Win32Exception) { }
+            catch (NotSupportedException) { }
+            finally
+            {
+                proc.Dispose();
+            }
+        }
+    }
+
+    static Task CloseMessageBoxLoopAsync(int targetPid, string title, CancellationToken token) => Task.Run(() =>
+    {
+        while (!token.IsCancellationRequested)
+        {
+            nint hwnd = FindWindow("#32770", title);
+            if (hwnd != 0)
+            {
+                _ = GetWindowThreadProcessId(hwnd, out uint pid);
+                if (pid == (uint)targetPid)
+                {
+                    PostMessage(hwnd, 0x0010, 0, 0);
+                }
+            }
+            Thread.Sleep(50);
+        }
+    }, token);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern nint FindWindow(string? className, string? windowName);
+
+    [DllImport("user32.dll")]
+    static extern uint GetWindowThreadProcessId(nint hWnd, out uint lpdwProcessId);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool PostMessage(nint hWnd, uint msg, nint wParam, nint lParam);
 
     static byte[] CreateZip(params (string Name, string Content)[] files)
     {

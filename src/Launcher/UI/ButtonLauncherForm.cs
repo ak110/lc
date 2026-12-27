@@ -245,7 +245,7 @@ public partial class ButtonLauncherForm : AutoHideForm
         ShowLabel(btn);
         buttonNames.SetToolTip(btn, btn.AccessibleName);
         if (entry is null || entry.IsEmpty) return;
-        iconLoader.Load(entry.FileName, false, btn);
+        iconLoader.Load(entry.FileName, false, btn, LogicalToDeviceUnits(32));
     }
 
     // ボタンの描画は左右の余白の分だけ幅が狭く、越えた文字は省略記号なしで欠ける。 pyfltr: allow-comment

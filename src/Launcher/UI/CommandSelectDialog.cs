@@ -15,9 +15,9 @@ internal sealed class CommandSelectDialog : Form
     {
         SuspendLayout();
         Text = "コマンドの選択";
-        AutoScaleDimensions = new SizeF(6F, 12F);
-        AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(600, 350);
+        // 寸法はLogicalToDeviceUnitsと実フォントで決めるため、自動拡大による二重拡大を防ぐ。 pyfltr: allow-comment
+        AutoScaleMode = AutoScaleMode.None;
+        ClientSize = LogicalToDeviceUnits(new Size(600, 350));
         FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterParent;
         MaximizeBox = false;
@@ -120,10 +120,10 @@ internal sealed class CommandSelectDialog : Form
     void ApplyLayoutMetrics()
     {
         int unit = Font.Height;
-        int margin = Math.Max(8, unit * 2 / 3);
-        int gap = Math.Max(4, unit / 2);
-        int buttonMinWidth = unit * 6;
-        int buttonMinHeight = unit * 7 / 4;
+        int margin = Math.Max(LogicalToDeviceUnits(8), unit * 2 / 3);
+        int gap = Math.Max(LogicalToDeviceUnits(4), unit / 2);
+        int buttonMinWidth = Math.Max(LogicalToDeviceUnits(88), unit * 5);
+        int buttonMinHeight = Math.Max(LogicalToDeviceUnits(25), unit * 3 / 2);
 
         layout.Padding = new Padding(margin);
         listView.Margin = new Padding(0, 0, 0, margin);

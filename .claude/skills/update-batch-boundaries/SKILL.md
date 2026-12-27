@@ -1,5 +1,5 @@
 ---
-verified-digest: cea3f190670b152f884d393ca7017abc9a299b355fee74439e957234251024f6
+verified-digest: f75f2a4eed42e2df5a1094091b1230e55f936dbb88db4c81935597830bdde154
 name: update-batch-boundaries
 user-invocable: false
 description: 自己更新の配布ファイルの退避・配置・復旧を変えた時に、失敗と中断の位置を網羅するWindows上の検査を実行する。
@@ -18,20 +18,26 @@ verifies:
 
 ## 対象と上限
 
-テスト結果を実際に試した範囲で判断するため、`UpdatePerformer.ApplyFiles` のファイル操作を次の条件で調べる。
+テスト結果を実際に試した範囲で判断するため、`UpdatePerformer.ApplyFiles` のファイル操作を次の前提（単一の更新、衝突しない作業領域、通常ファイル）と条件で調べる。
 
-- `PerformUpdateAsync` が展開し、新しい実行ファイルが `--apply-update <PID> <配置先>` で起動されて `GetRelativeFiles` が列挙した配布ファイルを `ApplyFiles` へ渡す。
-  網羅テストは同じ形式の一覧を直接渡し、隔離ディレクトリで実行する。
-  ダウンロード・ZIPの展開・親プロセスの終了待ち・実プロセスの起動は別のテストで検証する。
+- `PerformUpdateAsync` が展開した新しい実行ファイルは、`--apply-update <PID> <配置先>` で起動される。
+  起動された側の `UpdatePerformer.ApplyUpdateProcess` が `GetRelativeFiles` で列挙した配布ファイルを `ApplyFiles` へ渡す。
+  網羅テスト（`UpdatePerformerTests.自己更新_処理境界で更新後のファイルがすべてそろった状態か復旧可能な状態を保つ`）は同じ形式の一覧を直接渡し、隔離ディレクトリで実行する。
+  ダウンロード・ZIPの展開・親プロセスの終了待ち・apphost実行ファイルでの実プロセス起動と強制終了は、`UpdatePerformerTests` の通常テストで検証する。
+  通常テストは `CI` ワークフローで動き、`Updater boundaries` ワークフローでは網羅テストだけを実行する。
 - ルートとサブディレクトリの2ファイルについて、その順序と更新前の有無を全列挙する。
-  退避・コピーのうち最初の失敗になる各位置と、その後に到達する復旧（復元移動・追加ファイル削除）の失敗の部分集合を `UpdateFileOperations` で注入する。
+  退避（`backup`）・コピー（`copy`）のうち最初の失敗になる各位置と、その後に到達する復旧（`restore`・`delete_added`）の失敗の部分集合を `UpdateFileOperations` で注入する。
   注入した操作は状態を変更する前に `IOException` を送出する。
-- 退避ディレクトリの作成、退避移動、コピー、復元移動、追加ファイル削除の各操作を1手順とする。
+- `ApplyFiles` の全ファイル操作を中断点（`OnBeforeStep`）として1手順ずつ数える。
+  対象は退避ディレクトリの作成（`mkdir_backup`）、退避先の親ディレクトリ作成（`mkdir_backup_parent`）、退避移動（`backup`）、配置先の親ディレクトリ作成（`mkdir_target_parent`）の4手順である。
+  さらにコピー（`copy`）、復元先の親ディレクトリ作成（`mkdir_restore_parent`）、復元移動（`restore`）、追加ファイル削除（`delete_added`）の4手順を加えた全8手順を調べる。
   各操作の直前で中断する実行と最後まで進む実行で、残った対象・退避・設定・メモの内容を調べる。
   元々なかった配布ファイルは更新前の状態に戻す際の削除対象として扱う。
 - 利用者のデータを上書きしないよう、正規のリリースZIPには配布ファイルを収め、設定・メモを入れない（`.github/workflows/release.yaml` の配布物の組み立てを参照）。
   任意のZIPの内容の検証ではない。
-- 個々のファイル操作の途中での電源断、親プロセスが存続する場合の待機の停止性はテスト範囲外である。
+- 再試行の繰り返し（網羅テストは `RetryCount=0` で実行する）と `UnauthorizedAccessException` の分岐は範囲外である。
+  ディレクトリ作成（`mkdir_backup`・`mkdir_backup_parent`・`mkdir_target_parent`・`mkdir_restore_parent`）への失敗注入も範囲外とする。
+  個々のファイル操作の途中での電源断、親プロセスが存続する場合の待機の停止性も範囲外である。
 
 ## 再実行
 

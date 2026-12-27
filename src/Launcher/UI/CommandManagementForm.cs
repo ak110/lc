@@ -57,7 +57,7 @@ public partial class CommandManagementForm : Form
                 }
                 else if (requestedIcons.Add(cmd.FileName))
                 {
-                    iconLoader.Load(cmd.FileName, true, cmd.FileName);
+                    iconLoader.Load(cmd.FileName, true, cmd.FileName, LogicalToDeviceUnits(16));
                 }
             }
             listView1.Items.Add(item);
@@ -87,7 +87,7 @@ public partial class CommandManagementForm : Form
                     item.ImageIndex = index;
                 }
             }
-        });
+        }, () => requestedIcons.Remove((string)e.Arg!));
     }
 
     private void UpdateButtonState()

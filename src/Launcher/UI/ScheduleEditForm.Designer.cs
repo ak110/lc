@@ -413,7 +413,7 @@ namespace Launcher.UI {
 			// labelWeeksStartSlash
 			//
 			this.labelWeeksStartSlash.AutoSize = true;
-			this.labelWeeksStartSlash.Location = new System.Drawing.Point(46, 8);
+			this.labelWeeksStartSlash.Location = new System.Drawing.Point(47, 8);
 			this.labelWeeksStartSlash.Name = "labelWeeksStartSlash";
 			this.labelWeeksStartSlash.Size = new System.Drawing.Size(7, 12);
 			this.labelWeeksStartSlash.TabIndex = 1;
@@ -422,7 +422,7 @@ namespace Launcher.UI {
 			// numWeeksStartD
 			//
 			this.numWeeksStartD.AccessibleName = "曜日の期間の開始日";
-			this.numWeeksStartD.Location = new System.Drawing.Point(56, 4);
+			this.numWeeksStartD.Location = new System.Drawing.Point(62, 4);
 			this.numWeeksStartD.Maximum = new decimal(new int[] { 31, 0, 0, 0 });
 			this.numWeeksStartD.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
 			this.numWeeksStartD.Name = "numWeeksStartD";
@@ -433,7 +433,7 @@ namespace Launcher.UI {
 			// labelWeeksTilde
 			//
 			this.labelWeeksTilde.AutoSize = true;
-			this.labelWeeksTilde.Location = new System.Drawing.Point(100, 8);
+			this.labelWeeksTilde.Location = new System.Drawing.Point(106, 8);
 			this.labelWeeksTilde.Name = "labelWeeksTilde";
 			this.labelWeeksTilde.Size = new System.Drawing.Size(17, 12);
 			this.labelWeeksTilde.TabIndex = 3;
@@ -442,7 +442,7 @@ namespace Launcher.UI {
 			// numWeeksEndM
 			//
 			this.numWeeksEndM.AccessibleName = "曜日の期間の終了月";
-			this.numWeeksEndM.Location = new System.Drawing.Point(120, 4);
+			this.numWeeksEndM.Location = new System.Drawing.Point(128, 4);
 			this.numWeeksEndM.Maximum = new decimal(new int[] { 12, 0, 0, 0 });
 			this.numWeeksEndM.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
 			this.numWeeksEndM.Name = "numWeeksEndM";
@@ -453,7 +453,7 @@ namespace Launcher.UI {
 			// labelWeeksEndSlash
 			//
 			this.labelWeeksEndSlash.AutoSize = true;
-			this.labelWeeksEndSlash.Location = new System.Drawing.Point(162, 8);
+			this.labelWeeksEndSlash.Location = new System.Drawing.Point(171, 8);
 			this.labelWeeksEndSlash.Name = "labelWeeksEndSlash";
 			this.labelWeeksEndSlash.Size = new System.Drawing.Size(7, 12);
 			this.labelWeeksEndSlash.TabIndex = 5;
@@ -462,7 +462,7 @@ namespace Launcher.UI {
 			// numWeeksEndD
 			//
 			this.numWeeksEndD.AccessibleName = "曜日の期間の終了日";
-			this.numWeeksEndD.Location = new System.Drawing.Point(172, 4);
+			this.numWeeksEndD.Location = new System.Drawing.Point(186, 4);
 			this.numWeeksEndD.Maximum = new decimal(new int[] { 31, 0, 0, 0 });
 			this.numWeeksEndD.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
 			this.numWeeksEndD.Name = "numWeeksEndD";
@@ -571,7 +571,7 @@ namespace Launcher.UI {
 			// labelDateStartSlash
 			//
 			this.labelDateStartSlash.AutoSize = true;
-			this.labelDateStartSlash.Location = new System.Drawing.Point(46, 12);
+			this.labelDateStartSlash.Location = new System.Drawing.Point(47, 12);
 			this.labelDateStartSlash.Name = "labelDateStartSlash";
 			this.labelDateStartSlash.Size = new System.Drawing.Size(7, 12);
 			this.labelDateStartSlash.TabIndex = 1;
@@ -580,7 +580,7 @@ namespace Launcher.UI {
 			// numDateIntervalStartD
 			//
 			this.numDateIntervalStartD.AccessibleName = "日数間隔の開始日";
-			this.numDateIntervalStartD.Location = new System.Drawing.Point(56, 8);
+			this.numDateIntervalStartD.Location = new System.Drawing.Point(62, 8);
 			this.numDateIntervalStartD.Maximum = new decimal(new int[] { 31, 0, 0, 0 });
 			this.numDateIntervalStartD.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
 			this.numDateIntervalStartD.Name = "numDateIntervalStartD";
@@ -591,7 +591,7 @@ namespace Launcher.UI {
 			// labelDateTilde
 			//
 			this.labelDateTilde.AutoSize = true;
-			this.labelDateTilde.Location = new System.Drawing.Point(100, 12);
+			this.labelDateTilde.Location = new System.Drawing.Point(106, 12);
 			this.labelDateTilde.Name = "labelDateTilde";
 			this.labelDateTilde.Size = new System.Drawing.Size(17, 12);
 			this.labelDateTilde.TabIndex = 3;
@@ -600,7 +600,7 @@ namespace Launcher.UI {
 			// numDateIntervalEndM
 			//
 			this.numDateIntervalEndM.AccessibleName = "日数間隔の終了月";
-			this.numDateIntervalEndM.Location = new System.Drawing.Point(120, 8);
+			this.numDateIntervalEndM.Location = new System.Drawing.Point(128, 8);
 			this.numDateIntervalEndM.Maximum = new decimal(new int[] { 12, 0, 0, 0 });
 			this.numDateIntervalEndM.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
 			this.numDateIntervalEndM.Name = "numDateIntervalEndM";
@@ -611,7 +611,7 @@ namespace Launcher.UI {
 			// labelDateEndSlash
 			//
 			this.labelDateEndSlash.AutoSize = true;
-			this.labelDateEndSlash.Location = new System.Drawing.Point(162, 12);
+			this.labelDateEndSlash.Location = new System.Drawing.Point(171, 12);
 			this.labelDateEndSlash.Name = "labelDateEndSlash";
 			this.labelDateEndSlash.Size = new System.Drawing.Size(7, 12);
 			this.labelDateEndSlash.TabIndex = 5;
@@ -620,7 +620,7 @@ namespace Launcher.UI {
 			// numDateIntervalEndD
 			//
 			this.numDateIntervalEndD.AccessibleName = "日数間隔の終了日";
-			this.numDateIntervalEndD.Location = new System.Drawing.Point(172, 8);
+			this.numDateIntervalEndD.Location = new System.Drawing.Point(186, 8);
 			this.numDateIntervalEndD.Maximum = new decimal(new int[] { 31, 0, 0, 0 });
 			this.numDateIntervalEndD.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
 			this.numDateIntervalEndD.Name = "numDateIntervalEndD";
@@ -631,7 +631,7 @@ namespace Launcher.UI {
 			// labelDateEvery
 			//
 			this.labelDateEvery.AutoSize = true;
-			this.labelDateEvery.Location = new System.Drawing.Point(220, 12);
+			this.labelDateEvery.Location = new System.Drawing.Point(234, 12);
 			this.labelDateEvery.Name = "labelDateEvery";
 			this.labelDateEvery.Size = new System.Drawing.Size(17, 12);
 			this.labelDateEvery.TabIndex = 7;
@@ -640,7 +640,7 @@ namespace Launcher.UI {
 			// numDateInterval
 			//
 			this.numDateInterval.AccessibleName = "日数間隔の日数";
-			this.numDateInterval.Location = new System.Drawing.Point(244, 8);
+			this.numDateInterval.Location = new System.Drawing.Point(258, 8);
 			this.numDateInterval.Maximum = new decimal(new int[] { 366, 0, 0, 0 });
 			this.numDateInterval.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
 			this.numDateInterval.Name = "numDateInterval";
@@ -651,7 +651,7 @@ namespace Launcher.UI {
 			// labelDateDay
 			//
 			this.labelDateDay.AutoSize = true;
-			this.labelDateDay.Location = new System.Drawing.Point(304, 12);
+			this.labelDateDay.Location = new System.Drawing.Point(318, 12);
 			this.labelDateDay.Name = "labelDateDay";
 			this.labelDateDay.Size = new System.Drawing.Size(17, 12);
 			this.labelDateDay.TabIndex = 9;

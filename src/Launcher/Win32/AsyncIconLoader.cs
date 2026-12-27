@@ -40,7 +40,7 @@ public sealed class AsyncIconLoader : IDisposable
 
     readonly BlockingCollection<Request> queue = new();
     readonly CancellationTokenSource cts = new();
-    readonly Func<string, bool, System.Drawing.Icon?> extractIcon;
+    readonly Func<string, bool, int?, System.Drawing.Icon?> extractIcon;
     readonly FaviconCache _faviconCache;
     volatile int generation;
     bool disposed;
@@ -49,13 +49,15 @@ public sealed class AsyncIconLoader : IDisposable
     {
         public string FileName;
         public bool Small;
+        public int? IconSize;
         public object? Arg;
         public int Generation;
         public int RetryCount;
-        public Request(string fileName, bool small, object? arg, int generation)
+        public Request(string fileName, bool small, int? iconSize, object? arg, int generation)
         {
             FileName = fileName;
             Small = small;
+            IconSize = iconSize;
             Arg = arg;
             Generation = generation;
             RetryCount = 0;
@@ -74,7 +76,9 @@ public sealed class AsyncIconLoader : IDisposable
         Func<string, bool, System.Drawing.Icon?>? extractIcon = null)
     {
         _faviconCache = new FaviconCache(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "favicons"));
-        this.extractIcon = extractIcon ?? DefaultExtractIcon;
+        this.extractIcon = extractIcon is not null
+            ? (fileName, small, _) => extractIcon(fileName, small)
+            : DefaultExtractIcon;
         var token = cts.Token;
         for (int i = 0; i < workerCount; i++)
         {
@@ -86,13 +90,13 @@ public sealed class AsyncIconLoader : IDisposable
         }
     }
 
-    System.Drawing.Icon? DefaultExtractIcon(string fileName, bool small)
+    System.Drawing.Icon? DefaultExtractIcon(string fileName, bool small, int? iconSize)
     {
         string path = PathHelper.ExpandRegisteredPath(fileName);
         if (path.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
             || path.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
         {
-            return _faviconCache.Get(path, small);
+            return _faviconCache.Get(path, iconSize ?? (small ? 16 : 32));
         }
 
         // シェル名前空間パス ("::{CLSID}"や"shell:xxx"形式) はPIDL経由で取得
@@ -112,11 +116,11 @@ public sealed class AsyncIconLoader : IDisposable
         while (queue.TryTake(out _)) { }
     }
 
-    public void Load(string fileName, bool small, object? arg)
+    public void Load(string fileName, bool small, object? arg, int? iconSize = null)
     {
         if (disposed) return;
 
-        queue.Add(new Request(fileName, small, arg, generation));
+        queue.Add(new Request(fileName, small, iconSize, arg, generation));
     }
 
     void OnThread(CancellationToken token)
@@ -139,7 +143,7 @@ public sealed class AsyncIconLoader : IDisposable
         System.Drawing.Icon? icon = null;
         try
         {
-            icon = extractIcon(r.FileName, r.Small);
+            icon = extractIcon(r.FileName, r.Small, r.IconSize);
 
             if (r.Generation != generation)
             {

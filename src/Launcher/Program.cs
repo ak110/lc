@@ -15,9 +15,6 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
-        DiagnosticLog.Info("App.Start",
-            $"pid={Environment.ProcessId} version={Application.ProductVersion}");
-
         AppDomain.CurrentDomain.UnhandledException += (sender, e) =>
         {
             var message = e.ExceptionObject is Exception ex
@@ -42,6 +39,9 @@ static class Program
         Application.SetCompatibleTextRenderingDefault(false);
 
         if (UpdatePerformer.TryHandleCommandLine(args, out int updateExitCode)) return updateExitCode;
+
+        DiagnosticLog.Info("App.Start",
+            $"pid={Environment.ProcessId} version={Application.ProductVersion}");
 
         using var app = new AppBase.Initializer();
 
@@ -95,6 +95,8 @@ static class Program
             SingleInstance.SetActive(Environment.ProcessPath!);
             return 0;
         }
+
+        UpdatePerformer.StartCleanupStaleTempUpdates();
 
         using var applicationHostForm = new ApplicationHostForm();
         Application.Run(applicationHostForm);

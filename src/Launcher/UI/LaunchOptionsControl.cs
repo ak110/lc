@@ -14,22 +14,19 @@ public sealed class LaunchOptionsControl : UserControl
     {
         SuspendLayout();
         AccessibleName = "起動時の表示と優先度";
-        AutoScaleDimensions = new SizeF(6F, 12F);
-        AutoScaleMode = AutoScaleMode.Font;
-        Size = new Size(280, 152);
-        showGroup = new GroupBox { Text = "表示(&S)", Location = Point.Empty, Size = new Size(280, 72) };
-        priorityGroup = new GroupBox { Text = "優先度(&P)", Location = new Point(0, 80), Size = new Size(240, 72), TabIndex = 1 };
+        // 子要素の寸法は実フォントからFitGroupsToContentsで決めるため、親の自動拡大による二重拡大を防ぐ。 pyfltr: allow-comment
+        AutoScaleMode = AutoScaleMode.None;
+        showGroup = new GroupBox { Text = "表示(&S)", Location = Point.Empty };
+        priorityGroup = new GroupBox { Text = "優先度(&P)", TabIndex = 1 };
         windowStyles = new RadioButtonList
         {
             Name = "windowStyles",
-            Location = new Point(12, 24),
             ColumnCount = 3,
             StringItems = ["通常", "最小化", "最大化", "非ｱｸﾃｨﾌﾞ", "最小化非ｱｸﾃｨﾌﾞ", "非表示"],
         };
         priorities = new RadioButtonList
         {
             Name = "priorities",
-            Location = new Point(12, 24),
             ColumnCount = 3,
             StringItems = ["最高", "高", "通常以上", "通常", "通常以下", "低"],
         };
@@ -38,7 +35,12 @@ public sealed class LaunchOptionsControl : UserControl
         Controls.Add(showGroup);
         Controls.Add(priorityGroup);
         ResumeLayout(false);
-        PerformLayout();
+        FitGroupsToContents();
+    }
+
+    protected override void ScaleControl(SizeF factor, BoundsSpecified specified)
+    {
+        base.ScaleControl(factor, specified & ~BoundsSpecified.Size);
     }
 
     protected override void OnFontChanged(EventArgs e)
@@ -56,15 +58,20 @@ public sealed class LaunchOptionsControl : UserControl
     void FitGroupsToContents()
     {
         int pad = Math.Max(4, Font.Height / 3);
-        int neededWidth = Math.Max(windowStyles.Right, priorities.Right) + pad;
-        if (showGroup.Width < neededWidth) showGroup.Width = neededWidth;
-        if (priorityGroup.Width < neededWidth) priorityGroup.Width = neededWidth;
-        if (showGroup.Height < windowStyles.Bottom + pad) showGroup.Height = windowStyles.Bottom + pad;
-        if (priorityGroup.Top < showGroup.Bottom + pad) priorityGroup.Top = showGroup.Bottom + pad;
-        if (priorityGroup.Height < priorities.Bottom + pad) priorityGroup.Height = priorities.Bottom + pad;
-        int totalWidth = Math.Max(Width, Math.Max(showGroup.Right, priorityGroup.Right));
-        int totalHeight = Math.Max(Height, priorityGroup.Bottom);
-        if (Width != totalWidth || Height != totalHeight) Size = new Size(totalWidth, totalHeight);
+        int innerLeft = pad * 2;
+        int innerTop = Font.Height + pad;
+        windowStyles.Location = new Point(innerLeft, innerTop);
+        priorities.Location = new Point(innerLeft, innerTop);
+
+        int groupWidth = Math.Max(windowStyles.Right, priorities.Right) + pad;
+        int showHeight = windowStyles.Bottom + pad;
+        int priorityHeight = priorities.Bottom + pad;
+
+        showGroup.Bounds = new Rectangle(0, 0, groupWidth, showHeight);
+        priorityGroup.Bounds = new Rectangle(0, showGroup.Bottom + pad, groupWidth, priorityHeight);
+
+        Size targetSize = new(groupWidth, priorityGroup.Bottom);
+        if (Size != targetSize) Size = targetSize;
     }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]

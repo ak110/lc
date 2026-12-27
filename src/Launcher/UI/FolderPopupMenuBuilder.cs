@@ -96,7 +96,7 @@ public sealed class FolderPopupMenuBuilder : IDisposable
                 AttachShellMouseHandler(item, entry.FullPath, topMenu);
                 items.Add(item);
 
-                iconLoader.Load(entry.FullPath, small: true, arg: item);
+                iconLoader.Load(entry.FullPath, small: true, arg: item, iconSize: ownerControl.LogicalToDeviceUnits(16));
             }
             if (omittedCount > 0)
             {

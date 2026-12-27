@@ -31,8 +31,10 @@ public sealed class UpdateFileOperations
 
 public static class UpdatePerformer
 {
+    // 公開済みの旧版がこの引数名と順序（--apply-update <PID> <配置先>）で新しい実行ファイルを起動するため変更不可。 pyfltr: allow-comment
     public const string ApplyUpdateArg = "--apply-update";
     public const string CleanupUpdateArg = "--cleanup-update=";
+    const string TempUpdatePrefix = "launcher_update_";
 
     static readonly TimeSpan DownloadIdleTimeout = TimeSpan.FromSeconds(60);
 
@@ -48,7 +50,7 @@ public static class UpdatePerformer
         string appDir = Path.GetDirectoryName(appExecutable)!;
         string exeName = Path.GetFileName(appExecutable);
         string updateId = Guid.NewGuid().ToString("N")[..8];
-        string tempDir = Path.Combine(Path.GetTempPath(), "launcher_update_" + updateId);
+        string tempDir = Path.Combine(Path.GetTempPath(), TempUpdatePrefix + updateId);
         string zipPath = tempDir + ".zip";
 
         try
@@ -128,6 +130,39 @@ public static class UpdatePerformer
         });
     }
 
+    public static void StartCleanupStaleTempUpdates(string? tempRoot = null, string? currentProcessDir = null)
+    {
+        _ = Task.Run(() => CleanupStaleTempUpdates(tempRoot, currentProcessDir));
+    }
+
+    public static void CleanupStaleTempUpdates(string? tempRoot = null, string? currentProcessDir = null)
+    {
+        string root = tempRoot ?? Path.GetTempPath();
+        if (!Directory.Exists(root)) return;
+
+        string? normalizedCurrent = NormalizeDirectoryPath(currentProcessDir ?? AppContext.BaseDirectory);
+
+        try
+        {
+            foreach (string dir in Directory.GetDirectories(root, TempUpdatePrefix + "*"))
+            {
+                if (normalizedCurrent is not null
+                    && string.Equals(NormalizeDirectoryPath(dir), normalizedCurrent, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                TryDeleteDirectory(dir);
+            }
+
+            foreach (string zip in Directory.GetFiles(root, TempUpdatePrefix + "*.zip"))
+            {
+                TryDeleteFile(zip);
+            }
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
     public static UpdateApplyResult ApplyUpdateProcess(
         int parentPid,
         string appDir,
@@ -203,7 +238,8 @@ public static class UpdatePerformer
                 string backup = Path.Combine(backupDir, files[i]);
                 if (Path.GetDirectoryName(backup) is { Length: > 0 } backupParent)
                 {
-                    createDirectory(backupParent);
+                    operations.OnBeforeStep?.Invoke("mkdir_backup_parent", i);
+                    ExecuteWithRetry(() => createDirectory(backupParent), operations);
                 }
                 operations.OnBeforeStep?.Invoke("backup", i);
                 ExecuteWithRetry(() => moveFile(target, backup), operations);
@@ -216,7 +252,8 @@ public static class UpdatePerformer
                 string target = Path.Combine(appDir, files[i]);
                 if (Path.GetDirectoryName(target) is { Length: > 0 } targetParent)
                 {
-                    createDirectory(targetParent);
+                    operations.OnBeforeStep?.Invoke("mkdir_target_parent", i);
+                    ExecuteWithRetry(() => createDirectory(targetParent), operations);
                 }
                 operations.OnBeforeStep?.Invoke("copy", i);
                 ExecuteWithRetry(() => copyFile(source, target), operations);
@@ -241,7 +278,8 @@ public static class UpdatePerformer
                 {
                     if (Path.GetDirectoryName(target) is { Length: > 0 } targetParent)
                     {
-                        createDirectory(targetParent);
+                        operations.OnBeforeStep?.Invoke("mkdir_restore_parent", i);
+                        ExecuteWithRetry(() => createDirectory(targetParent), operations);
                     }
                     operations.OnBeforeStep?.Invoke("restore", i);
                     ExecuteWithRetry(() => moveFile(backup, target), operations);
@@ -277,11 +315,34 @@ public static class UpdatePerformer
         foreach (var fullPath in Directory.GetFiles(baseDir, "*", SearchOption.AllDirectories))
         {
             string relativePath = Path.GetRelativePath(baseDir, fullPath);
-            if (relativePath.Equals("_update.bat", StringComparison.OrdinalIgnoreCase)) continue;
+            if (IsRuntimeGeneratedPath(relativePath)) continue;
             files.Add(relativePath);
         }
         files.Sort(StringComparer.OrdinalIgnoreCase);
         return files;
+    }
+
+    static bool IsRuntimeGeneratedPath(string relativePath)
+    {
+        if (relativePath.Equals("_update.bat", StringComparison.OrdinalIgnoreCase)) return true;
+        int sep = relativePath.IndexOfAny([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar]);
+        if (sep < 0) return false;
+        string topDir = relativePath[..sep];
+        return topDir.Equals("logs", StringComparison.OrdinalIgnoreCase)
+            || topDir.Equals("favicons", StringComparison.OrdinalIgnoreCase)
+            || topDir.StartsWith("_update_backup_", StringComparison.OrdinalIgnoreCase);
+    }
+
+    static string? NormalizeDirectoryPath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        try
+        {
+            return Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        }
+        catch (ArgumentException) { return null; }
+        catch (NotSupportedException) { return null; }
+        catch (PathTooLongException) { return null; }
     }
 
     public static string BuildRestoredMessage() =>
@@ -324,16 +385,24 @@ public static class UpdatePerformer
     static void DefaultLaunchApp(string executable, string[] arguments)
     {
         if (!File.Exists(executable)) return;
-        var psi = new ProcessStartInfo(executable)
+        try
         {
-            UseShellExecute = false,
-            WorkingDirectory = Path.GetDirectoryName(executable) ?? "",
-        };
-        foreach (string arg in arguments)
-        {
-            psi.ArgumentList.Add(arg);
+            var psi = new ProcessStartInfo(executable)
+            {
+                UseShellExecute = false,
+                WorkingDirectory = Path.GetDirectoryName(executable) ?? "",
+            };
+            foreach (string arg in arguments)
+            {
+                psi.ArgumentList.Add(arg);
+            }
+            using var process = Process.Start(psi);
         }
-        using var process = Process.Start(psi);
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
+        {
+            DiagnosticLog.Warn("Update.Launch", $"更新後の起動に失敗: {ex.GetType().Name}",
+                "手動でらんちゃを起動し直す");
+        }
     }
 
     static void ExecuteWithRetry(Action action, UpdateFileOperations operations)

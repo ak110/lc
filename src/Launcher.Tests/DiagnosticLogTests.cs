@@ -53,7 +53,7 @@ public sealed class DiagnosticLogTests : IDisposable
     {
         var writer = new DiagnosticLogWriter(tempDir.FullName, clock);
         var cache = new FaviconCache(Path.Combine(tempDir.FullName, "favicons"), writer.Warn);
-        cache.Get("https://user:secret@[invalid/path?token=secret", true).Should().BeNull();
+        cache.Get("https://user:secret@[invalid/path?token=secret", 16).Should().BeNull();
         var content = File.ReadAllText(Path.Combine(tempDir.FullName, "20260101.log"));
         content.Should().Contain("UriFormatException");
         content.Should().NotContain("https://").And.NotContain("secret").And.NotContain("invalid");

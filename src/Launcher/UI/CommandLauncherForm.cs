@@ -166,11 +166,12 @@ public partial class CommandLauncherForm : AutoHideForm
     {
         if (loadedLargeIcon is null) return;
         bool largeIcon = loadedLargeIcon.Value;
+        int iconSize = LogicalToDeviceUnits(largeIcon ? 32 : 16);
         foreach (Command command in ownerForm.CommandList.Commands)
         {
             if (!string.IsNullOrEmpty(command.FileName) && requestedIcons.Add(command.FileName))
             {
-                iconLoader.Load(command.FileName, !largeIcon, command.FileName);
+                iconLoader.Load(command.FileName, !largeIcon, command.FileName, iconSize);
             }
         }
     }
@@ -509,7 +510,7 @@ public partial class CommandLauncherForm : AutoHideForm
                     listView1.RedrawItems(item.Index, item.Index, true);
                 }
             }
-        });
+        }, () => requestedIcons.Remove((string)e.Arg!));
     }
 
     #endregion

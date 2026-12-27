@@ -22,7 +22,7 @@ public sealed class IconResourceTests : IDisposable
         File.WriteAllText(file, "");
         var cache = new FaviconCache(Path.Combine(file, "favicons"), fetch: _ => Png());
 
-        using var icon = cache.Get("https://example.com/", small: true);
+        using var icon = cache.Get("https://example.com/", 16);
 
         icon.Should().NotBeNull();
     }
@@ -40,13 +40,161 @@ public sealed class IconResourceTests : IDisposable
             return Png();
         });
 
-        using var icon = cache.Get("https://example.com/", small: true);
+        using var icon = cache.Get("https://example.com/", 16);
         reader!.Dispose();
 
         icon.Should().NotBeNull();
         File.ReadAllBytes(cached).Should().Equal(first);
         root.GetFiles().Should().ContainSingle("一時ファイルを残さない");
     }
+
+    [Fact]
+    public void ファビコンは指定サイズで生成し旧32pxキャッシュは大きいサイズ要求時に高解像度へ更新する()
+    {
+        int fetchCount = 0;
+        var cache = new FaviconCache(root.FullName, fetch: _ =>
+        {
+            fetchCount++;
+            return Png(128);
+        });
+
+        using (var small24 = cache.Get("https://new.example.com/", 24))
+        using (var large48 = cache.Get("https://new.example.com/", 48))
+        {
+            small24.Should().NotBeNull();
+            small24!.Width.Should().Be(24);
+            small24.Height.Should().Be(24);
+            large48.Should().NotBeNull();
+            large48!.Width.Should().Be(48);
+            large48.Height.Should().Be(48);
+            fetchCount.Should().Be(1);
+        }
+
+        string oldCachePath = Path.Combine(root.FullName, "old.example.com.png");
+        File.WriteAllBytes(oldCachePath, Png(32));
+        fetchCount = 0;
+
+        using (var upgraded = cache.Get("https://old.example.com/", 48))
+        {
+            upgraded.Should().NotBeNull();
+            upgraded!.Width.Should().Be(48);
+            upgraded.Height.Should().Be(48);
+            fetchCount.Should().Be(1, "旧32pxキャッシュは48px要求時に高解像度へ再取得する");
+        }
+
+        using (var cachedBitmap = new Bitmap(oldCachePath))
+        {
+            cachedBitmap.Width.Should().Be(128);
+        }
+
+        using (var second = cache.Get("https://old.example.com/", 48))
+        {
+            second.Should().NotBeNull();
+            fetchCount.Should().Be(1, "更新済みキャッシュは再取得しない");
+        }
+
+        string smallOnlyPath = Path.Combine(root.FullName, "smallonly.example.com.png");
+        File.WriteAllBytes(smallOnlyPath, Png(32));
+        int smallOnlyFetches = 0;
+        var smallOnlyCache = new FaviconCache(root.FullName, fetch: _ =>
+        {
+            smallOnlyFetches++;
+            return Png(32);
+        });
+        using (var first = smallOnlyCache.Get("https://smallonly.example.com/", 48))
+        using (var second = smallOnlyCache.Get("https://smallonly.example.com/", 48))
+        {
+            first.Should().NotBeNull();
+            second.Should().NotBeNull();
+            smallOnlyFetches.Should().Be(1, "再取得しても小さいままなら同じセッションで繰り返さない");
+        }
+    }
+
+    [Fact]
+    public void 読み込みに失敗したアイコンは同じファイル名のまま編集して保存すると読み直され成功済みは読み直さない() => UiAcceptance.Run(() =>
+    {
+        bool failRetryTarget = true;
+        var loadedFiles = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        using var launcherLoader = new AsyncIconLoader(workerCount: 1, extractIcon: (file, _) =>
+        {
+            loadedFiles.Enqueue(file);
+            if (file == "retry.exe" && failRetryTarget) throw new FileLoadException("一時失敗");
+            return (Icon)SystemIcons.Application.Clone();
+        });
+        using var mgmtLoader = new AsyncIconLoader(workerCount: 1, extractIcon: (file, _) =>
+        {
+            if (file == "retry.exe" && failRetryTarget) throw new FileLoadException("一時失敗");
+            return (Icon)SystemIcons.Application.Clone();
+        });
+        using var data = new UiHostData(new Config
+        {
+            TrayIcon = false,
+            HotKey = "",
+            HideFirst = true,
+            LargeIcon = false,
+            ReplaceEnv = [],
+        });
+        data.Write(".cmd.cfg", new CommandList
+        {
+            Commands =
+            [
+                new Command { Name = "成功", FileName = "ok.exe" },
+                new Command { Name = "再試行対象", FileName = "retry.exe" },
+            ],
+        });
+        using var host = new ApplicationHostForm(data.BaseName, commandIconLoader: launcherLoader);
+        try
+        {
+            var launcher = host.OwnedForms.OfType<CommandLauncherForm>().Single();
+            var list = launcher.Controls.Find("listView1", true).OfType<ListView>().Single();
+
+            using var management = new CommandManagementForm(host, mgmtLoader);
+            management.Show();
+            var mgmtList = management.Controls.Find("listView1", true).OfType<ListView>().Single();
+            var editButton = management.Controls.Find("buttonEdit", true).OfType<Button>().Single();
+
+            SpinWait.SpinUntil(() =>
+            {
+                Application.DoEvents();
+                return list.Items.Count == 2
+                    && list.Items[0].ImageIndex >= 0
+                    && mgmtList.Items.Count == 2
+                    && mgmtList.Items[0].ImageIndex >= 0
+                    && loadedFiles.Count(f => f == "retry.exe") >= 3;
+            }, TimeSpan.FromSeconds(20)).Should().BeTrue();
+
+            // 失敗したアイコンのnull通知がUIスレッドで処理されるのを待つ。 pyfltr: allow-comment
+            for (int i = 0; i < 10; i++)
+            {
+                Thread.Sleep(20);
+                Application.DoEvents();
+            }
+            list.Items[1].ImageIndex.Should().Be(-1);
+            mgmtList.Items[1].ImageIndex.Should().Be(-1);
+
+            while (loadedFiles.TryDequeue(out _)) { }
+            failRetryTarget = false;
+            mgmtList.Items[0].Selected = false;
+            mgmtList.Items[1].Selected = true;
+            UiAcceptance.OperateChild<EditCommandForm>(editButton.PerformClick, dialog =>
+            {
+                dialog.Controls["textBox1"]!.Text = "再試行対象(更新)";
+                dialog.AcceptButton!.PerformClick();
+            });
+
+            SpinWait.SpinUntil(() =>
+            {
+                Application.DoEvents();
+                return list.Items.Cast<ListViewItem>().All(item => item.ImageIndex >= 0)
+                    && mgmtList.Items.Cast<ListViewItem>().All(item => item.ImageIndex >= 0);
+            }, TimeSpan.FromSeconds(20)).Should().BeTrue("同じファイル名のまま編集保存すると失敗していたアイコンが読み直される");
+            loadedFiles.ToArray().Should().Equal("retry.exe");
+        }
+        finally
+        {
+            host.Close();
+        }
+    });
 
     [Fact]
     public void アイコンを取得できない例外にパスを含めない()
@@ -212,9 +360,9 @@ public sealed class IconResourceTests : IDisposable
         }
     });
 
-    static byte[] Png()
+    static byte[] Png(int size = 16)
     {
-        using var bitmap = new Bitmap(16, 16);
+        using var bitmap = new Bitmap(size, size);
         using var stream = new MemoryStream();
         bitmap.Save(stream, ImageFormat.Png);
         return stream.ToArray();
