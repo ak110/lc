@@ -223,7 +223,6 @@ public partial class MemoForm : Form
     void UpdateFileMenu()
     {
         renameTabMenuItem.Enabled = tabControl1.SelectedTab is not null;
-        closeTabMenuItem.Enabled = tabControl1.TabPages.Count > 1;
 
         restoreClosedTabMenuItem.DropDownItems.Clear();
         if (Data.ClosedTabs.Count == 0)
@@ -434,7 +433,7 @@ public partial class MemoForm : Form
 
             foreach (var tab in Data.Tabs)
             {
-                tabControl1.TabPages.Add(CreateTabPage(tab));
+                AddTabPage(tab);
             }
 
             int sel = MemoPresenter.ClampCurrentIndex(Data);
@@ -450,7 +449,7 @@ public partial class MemoForm : Form
         }
     }
 
-    TabPage CreateTabPage(MemoTab tab)
+    TabPage AddTabPage(MemoTab tab)
     {
 #pragma warning disable CA2000
         var page = new TabPage(tab.Name) { Tag = tab };
@@ -469,12 +468,16 @@ public partial class MemoForm : Form
             ScheduleSave();
         };
         page.Controls.Add(textBox);
+        tabControl1.TabPages.Add(page);
+        UpdateCloseTabMenuItem();
         return page;
     }
 
     #endregion
 
     #region タブ操作
+
+    void UpdateCloseTabMenuItem() => closeTabMenuItem.Enabled = tabControl1.TabCount > 1;
 
     void TabContextMenu_Opening(object? sender, CancelEventArgs e)
     {
@@ -538,9 +541,7 @@ public partial class MemoForm : Form
     {
         var tab = new MemoTab { Name = name };
         Data.Tabs.Add(tab);
-        var page = CreateTabPage(tab);
-        tabControl1.TabPages.Add(page);
-        tabControl1.SelectedTab = page;
+        tabControl1.SelectedTab = AddTabPage(tab);
         Data.CurrentTabIndex = tabControl1.SelectedIndex;
         SaveData();
         FocusCurrentTextBox();
@@ -590,6 +591,7 @@ public partial class MemoForm : Form
         try
         {
             tabControl1.TabPages.RemoveAt(index);
+            UpdateCloseTabMenuItem();
             if (result.NewCurrentIndex >= 0 && result.NewCurrentIndex < tabControl1.TabPages.Count)
             {
                 tabControl1.SelectedIndex = result.NewCurrentIndex;
@@ -609,9 +611,7 @@ public partial class MemoForm : Form
 
         int newIndex = MemoPresenter.RestoreTab(Data, closedIndex);
         var tab = Data.Tabs[newIndex];
-        var page = CreateTabPage(tab);
-        tabControl1.TabPages.Add(page);
-        tabControl1.SelectedTab = page;
+        tabControl1.SelectedTab = AddTabPage(tab);
         SaveData();
         FocusCurrentTextBox();
     }

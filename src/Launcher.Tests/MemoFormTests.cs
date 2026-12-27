@@ -14,6 +14,47 @@ namespace Launcher.Tests;
 public sealed class MemoFormTests(ITestOutputHelper output)
 {
     [Fact]
+    public void ファイルメニューでタブを追加または復元した直後に本文のCtrlF4で閉じられる() => UiAcceptance.Run(() =>
+    {
+        using var data = CreateData();
+        data.Write(".memo.cfg", new MemoData { Tabs = [new MemoTab { Name = "元", Text = "残す本文" }] });
+        using var host = new ApplicationHostForm(data.BaseName);
+        using var form = new MemoForm(host);
+        form.ShowMemo();
+        var tabs = form.Controls.OfType<TabControl>().Single();
+        var file = form.MainMenuStrip!.Items.OfType<ToolStripMenuItem>().Single(item => item.Name == "fileMenu");
+        var items = file.DropDownItems.OfType<ToolStripMenuItem>().ToDictionary(item => item.Name!);
+        var close = items["closeTabMenuItem"];
+        PlainRichTextBox Editor() => tabs.SelectedTab!.Controls.OfType<PlainRichTextBox>().Single();
+        void CloseTab() => UiAcceptance.PreProcessShortcut(Editor(), Keys.Control | Keys.F4);
+
+        file.ShowDropDown();
+        close.Enabled.Should().BeFalse();
+        UiAcceptance.OperateChild<InputDialog>(items["newTabMenuItem"].PerformClick, dialog => dialog.AcceptButton!.PerformClick());
+        tabs.TabCount.Should().Be(2);
+        Editor().Text.Should().BeEmpty();
+        CloseTab();
+        tabs.TabCount.Should().Be(1);
+        Editor().Text.Should().Be("残す本文");
+        close.Enabled.Should().BeFalse();
+
+        file.ShowDropDown();
+        var restore = items["restoreClosedTabMenuItem"];
+        restore.ShowDropDown();
+        restore.DropDownItems.OfType<ToolStripMenuItem>().Single().PerformClick();
+        tabs.TabCount.Should().Be(2);
+        Editor().Text.Should().BeEmpty();
+        Editor().Text = "編集中";
+        UiAcceptance.AnswerConfirm(false, CloseTab);
+        tabs.TabCount.Should().Be(2);
+        Editor().Text.Should().Be("編集中");
+        UiAcceptance.AnswerConfirm(true, CloseTab);
+        tabs.TabCount.Should().Be(1);
+        Editor().Text.Should().Be("残す本文");
+        close.Enabled.Should().BeFalse();
+    });
+
+    [Fact]
     public void 連続入力の直後にタブを切り替えて保存しても両方の本文を保持する() => UiAcceptance.Run(() =>
     {
         using var data = CreateData();
