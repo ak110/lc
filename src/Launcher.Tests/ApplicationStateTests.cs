@@ -1,7 +1,5 @@
-using System.Runtime.ExceptionServices;
 using FluentAssertions;
 using Launcher.Core;
-using Launcher.Infrastructure;
 using Launcher.UI;
 using Xunit;
 
@@ -142,48 +140,36 @@ public sealed class ApplicationStateTests
         });
     }
 
-    static void RunWithHost(Action<ApplicationHostForm, string> action)
+    static void RunWithHost(Action<ApplicationHostForm, string> action) => UiAcceptance.Run(() =>
     {
-        ExceptionDispatchInfo? failure = null;
-        var thread = StaThreadRunner.Start(() =>
+        string directory = Path.Combine(Path.GetTempPath(), "lc_host_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
         {
-            string directory = Path.Combine(Path.GetTempPath(), "lc_host_" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(directory);
+            string baseName = Path.Combine(directory, "data");
+            new Config
+            {
+                HideFirst = true,
+                TrayIcon = false,
+                HotKey = "",
+                MemoHotKey = "",
+                ReplaceEnv = [],
+                WindowHideNoActive = false,
+            }.Save(_ => Assert.Fail("初期設定の保存失敗"), baseName).Should().BeTrue();
+            using var host = new ApplicationHostForm(baseName);
             try
             {
-                string baseName = Path.Combine(directory, "data");
-                new Config
-                {
-                    HideFirst = true,
-                    TrayIcon = false,
-                    HotKey = "",
-                    MemoHotKey = "",
-                    ReplaceEnv = [],
-                    WindowHideNoActive = false,
-                }.Save(_ => Assert.Fail("初期設定の保存失敗"), baseName).Should().BeTrue();
-                using var host = new ApplicationHostForm(baseName);
-                try
-                {
-                    action(host, baseName);
-                }
-                finally
-                {
-                    host.PrepareShutdown();
-                    host.Close();
-                }
-            }
-#pragma warning disable CA1031
-            catch (Exception error)
-#pragma warning restore CA1031
-            {
-                failure = ExceptionDispatchInfo.Capture(error);
+                action(host, baseName);
             }
             finally
             {
-                Directory.Delete(directory, true);
+                host.PrepareShutdown();
+                host.Close();
             }
-        });
-        thread.Join(TimeSpan.FromSeconds(30)).Should().BeTrue("STAでのフォーム操作を完了する");
-        failure?.Throw();
-    }
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    });
 }

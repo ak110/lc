@@ -45,7 +45,7 @@ public sealed class HookLifecycleTests(ITestOutputHelper output)
         }
     }
 
-    [Fact]
+    [InteractiveInputFact]
     public void 登録したスレッドがメッセージを処理しなくてもフックの専用スレッドで入力を受ける()
     {
         var managerType = typeof(Launcher.UI.ConfigForm).Assembly.GetType("Launcher.UI.HookManager", throwOnError: true)!;

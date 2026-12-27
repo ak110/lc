@@ -65,7 +65,7 @@ public sealed class UnexpectedUiExceptionTests
         }
     });
 
-    [Fact]
+    [InteractiveInputFact]
     public void 実キーフックのハンドル取得例外は同期通知せずUIへ配送する() => Run(() =>
     {
         using var data = CreateData("F12");

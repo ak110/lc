@@ -138,6 +138,7 @@ public sealed class PlainRichTextBoxTests(ITestOutputHelper output)
         int lockError = 0;
         var thread = new Thread(() =>
         {
+            TestDesktopIsolation.AttachCurrentThread();
             using var owner = new Form();
             for (int attempt = 0; attempt < 100 && !locked; attempt++)
             {
