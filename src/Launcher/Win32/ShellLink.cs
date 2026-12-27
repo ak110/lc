@@ -100,6 +100,7 @@ public sealed class ShellLink : IDisposable
     private IShellLinkW? shellLinkW;
 
     private bool disposed;
+    private string? longWorkingDirectory;
 
     const int LinkBufferSize = 32768;
 
@@ -220,7 +221,20 @@ public sealed class ShellLink : IDisposable
         }
         set
         {
-            shellLinkW!.SetPath(value);
+            if (value.Length < WIN32_FIND_DATAW.MAX_PATH)
+            {
+                shellLinkW!.SetPath(value);
+                return;
+            }
+            Marshal.ThrowExceptionForHR(NativeMethods.SHParseDisplayName(value, IntPtr.Zero, out var pidl, 0, out _));
+            try
+            {
+                shellLinkW!.SetIDList(pidl);
+            }
+            finally
+            {
+                Marshal.FreeCoTaskMem(pidl);
+            }
         }
     }
 
@@ -228,6 +242,8 @@ public sealed class ShellLink : IDisposable
     {
         get
         {
+            if (longWorkingDirectory is not null)
+                return longWorkingDirectory;
             StringBuilder workingDirectory = new StringBuilder(LinkBufferSize);
             shellLinkW!.GetWorkingDirectory(workingDirectory, workingDirectory.Capacity);
             return workingDirectory.ToString();
@@ -235,6 +251,7 @@ public sealed class ShellLink : IDisposable
         set
         {
             shellLinkW!.SetWorkingDirectory(value);
+            longWorkingDirectory = null;
         }
     }
 
@@ -320,6 +337,46 @@ public sealed class ShellLink : IDisposable
         }
 
         shellLinkW!.Resolve(hWnd, flags);
+        longWorkingDirectory = null;
+        string directory = WorkingDirectory;
+        if (directory.Length >= WIN32_FIND_DATAW.MAX_PATH - 1)
+            longWorkingDirectory = ReadLongWorkingDirectory(linkFile, directory);
+    }
+
+    // GetWorkingDirectoryは先頭260文字までしか返さないため、MS-SHLLINK 2.4のWORKING_DIRを読む。 pyfltr: allow-comment
+    static string? ReadLongWorkingDirectory(string file, string prefix)
+    {
+        using var stream = File.OpenRead(file);
+        using var reader = new BinaryReader(stream);
+        stream.Position = 0x14;
+        uint flags = reader.ReadUInt32();
+        const uint hasIdList = 1, hasLinkInfo = 2, hasName = 4, hasRelativePath = 8;
+        const uint hasWorkingDir = 0x10, isUnicode = 0x80;
+        if ((flags & (hasWorkingDir | isUnicode)) != (hasWorkingDir | isUnicode))
+            return null;
+
+        stream.Position = 0x4C;
+        if ((flags & hasIdList) != 0)
+            stream.Seek(reader.ReadUInt16(), SeekOrigin.Current);
+        if ((flags & hasLinkInfo) != 0)
+        {
+            uint size = reader.ReadUInt32();
+            if (size < 4)
+                return null;
+            stream.Seek(size - 4, SeekOrigin.Current);
+        }
+        if ((flags & hasName) != 0)
+            stream.Seek(reader.ReadUInt16() * 2, SeekOrigin.Current);
+        if ((flags & hasRelativePath) != 0)
+            stream.Seek(reader.ReadUInt16() * 2, SeekOrigin.Current);
+
+        int count = reader.ReadUInt16();
+        if (count <= prefix.Length || count >= LinkBufferSize)
+            return null;
+        byte[] bytes = new byte[count * 2];
+        stream.ReadExactly(bytes);
+        string path = Encoding.Unicode.GetString(bytes);
+        return path.StartsWith(prefix, StringComparison.Ordinal) && !path.Contains('\0') ? path : null;
     }
 
     #endregion

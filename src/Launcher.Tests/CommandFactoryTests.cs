@@ -60,6 +60,26 @@ public sealed class CommandFactoryTests : IDisposable
         command.Param.Should().Be(arguments);
     });
 
+    [Fact]
+    public void 長いリンク先と作業フォルダーを末尾まで登録する() => UiAcceptance.Run(() =>
+    {
+        string parent = root.CreateSubdirectory(Path.Combine(new string('a', 150), new string('b', 130))).FullName;
+        string target = Path.Combine(parent, "app.exe");
+        string work = Directory.CreateDirectory(Path.Combine(parent, "work")).FullName;
+        File.WriteAllText(target, "");
+        string file = Path.Combine(root.FullName, "long.lnk");
+        using (var link = new ShellLink())
+        {
+            link.TargetPath = target;
+            link.WorkingDirectory = work;
+            link.Save(file);
+        }
+        File.ReadAllBytes(file).AsSpan().IndexOf(System.Text.Encoding.Unicode.GetBytes(work)).Should().BeGreaterThanOrEqualTo(0);
+        var command = CommandFactory.FromFile(file);
+        command.FileName.Should().Be(target);
+        command.WorkDir.Should().Be(work);
+    });
+
     string Target => Path.Combine(root.FullName, "app.exe");
 
     Command FromShortcut(string arguments, string workingDirectory, ShellLink.ShellLinkDisplayMode displayMode)
