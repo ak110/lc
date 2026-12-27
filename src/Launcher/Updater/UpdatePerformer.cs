@@ -34,12 +34,14 @@ public static class UpdatePerformer
     // 公開済みの旧版がこの引数名と順序（--apply-update <PID> <配置先>）で新しい実行ファイルを起動するため変更不可。 pyfltr: allow-comment
     public const string ApplyUpdateArg = "--apply-update";
     public const string CleanupUpdateArg = "--cleanup-update=";
+    const int TempUpdateIdLength = 8;
+    const string OwnershipExtension = ".lc-update";
     const string TempUpdatePrefix = "launcher_update_";
 
     static readonly TimeSpan DownloadIdleTimeout = TimeSpan.FromSeconds(60);
 
-    public static async Task PerformUpdateAsync(GitHubRelease release, IProgress<string>? progress = null,
-        string? appExecutable = null, int? processId = null)
+    public static async Task<int> PerformUpdateAsync(GitHubRelease release, IProgress<string>? progress = null,
+        string? appExecutable = null, int? processId = null, string? tempRoot = null)
     {
         if (string.IsNullOrEmpty(release.DownloadUrl))
         {
@@ -49,12 +51,20 @@ public static class UpdatePerformer
         appExecutable ??= Application.ExecutablePath;
         string appDir = Path.GetDirectoryName(appExecutable)!;
         string exeName = Path.GetFileName(appExecutable);
-        string updateId = Guid.NewGuid().ToString("N")[..8];
-        string tempDir = Path.Combine(Path.GetTempPath(), TempUpdatePrefix + updateId);
+        string updateId = Guid.NewGuid().ToString("N")[..TempUpdateIdLength];
+        string tempDir = Path.Combine(tempRoot ?? Path.GetTempPath(), TempUpdatePrefix + updateId);
         string zipPath = tempDir + ".zip";
+        string marker = tempDir + OwnershipExtension;
+        if (Directory.Exists(tempDir) || File.Exists(zipPath))
+        {
+            throw new IOException("更新の一時保存先が既に使われています。");
+        }
+        using var ownership = new FileStream(marker, FileMode.CreateNew, FileAccess.Write, FileShare.Delete);
 
         try
         {
+            ownership.Write("Launcher.Update"u8);
+            ownership.Flush();
             progress?.Report("ダウンロード中...");
             using var request = SharedHttpClient.CreateUpdateRequest(release.DownloadUrl);
             await HttpFileDownloader.DownloadAsync(SharedHttpClient.Instance, request, zipPath, DownloadIdleTimeout)
@@ -73,11 +83,11 @@ public static class UpdatePerformer
             var psi = BuildApplyStartInfo(newExecutable, processId ?? Environment.ProcessId, appDir);
             using var process = Process.Start(psi)
                 ?? throw new InvalidOperationException("更新プロセスの起動に失敗しました。");
+            return process.Id;
         }
         catch
         {
-            TryDeleteFile(zipPath);
-            TryDeleteDirectory(tempDir);
+            DeleteTempFiles(tempDir);
             throw;
         }
     }
@@ -116,18 +126,20 @@ public static class UpdatePerformer
 
     public static void StartCleanupTemp(string tempDir)
     {
-        if (string.IsNullOrWhiteSpace(tempDir)) return;
-        _ = Task.Run(() =>
+        _ = Task.Run(() => CleanupTemp(tempDir));
+    }
+
+    public static void CleanupTemp(string tempDir, string? tempRoot = null, string? currentProcessDir = null)
+    {
+        if (ContainsCurrentProcess(tempDir, currentProcessDir)) return;
+        for (int i = 0; i < 10; i++)
         {
-            TryDeleteFile(tempDir + ".zip");
-            for (int i = 0; i < 10; i++)
+            using (var ownership = OpenUpdateMarker(tempDir, tempRoot ?? Path.GetTempPath()))
             {
-                if (!Directory.Exists(tempDir)) return;
-                TryDeleteDirectory(tempDir);
-                if (!Directory.Exists(tempDir)) return;
-                Thread.Sleep(200);
+                if (ownership is null || DeleteTempFiles(tempDir)) return;
             }
-        });
+            Thread.Sleep(200);
+        }
     }
 
     public static void StartCleanupStaleTempUpdates(string? tempRoot = null, string? currentProcessDir = null)
@@ -140,27 +152,74 @@ public static class UpdatePerformer
         string root = tempRoot ?? Path.GetTempPath();
         if (!Directory.Exists(root)) return;
 
-        string? normalizedCurrent = NormalizeDirectoryPath(currentProcessDir ?? AppContext.BaseDirectory);
-
         try
         {
-            foreach (string dir in Directory.GetDirectories(root, TempUpdatePrefix + "*"))
+            foreach (string marker in Directory.GetFiles(root, TempUpdatePrefix + "*" + OwnershipExtension))
             {
-                if (normalizedCurrent is not null
-                    && string.Equals(NormalizeDirectoryPath(dir), normalizedCurrent, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-                TryDeleteDirectory(dir);
-            }
-
-            foreach (string zip in Directory.GetFiles(root, TempUpdatePrefix + "*.zip"))
-            {
-                TryDeleteFile(zip);
+                string dir = marker[..^OwnershipExtension.Length];
+                CleanupTemp(dir, root, currentProcessDir);
             }
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
+    }
+
+    static FileStream? OpenUpdateMarker(string path, string root)
+    {
+        string name = Path.GetFileName(path);
+        if (name.Length != TempUpdatePrefix.Length + TempUpdateIdLength
+            || !name.StartsWith(TempUpdatePrefix, StringComparison.Ordinal)
+            || !name[TempUpdatePrefix.Length..].All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f')
+            || !string.Equals(path, Path.Combine(root, name), StringComparison.OrdinalIgnoreCase)) return null;
+
+        FileStream? marker = null;
+        try
+        {
+            marker = new FileStream(path + OwnershipExtension, FileMode.Open, FileAccess.Read, FileShare.Delete);
+            ReadOnlySpan<byte> expected = "Launcher.Update"u8;
+            if (marker.Length == expected.Length)
+            {
+                Span<byte> actual = stackalloc byte[expected.Length];
+                marker.ReadExactly(actual);
+                if (actual.SequenceEqual(expected)) return marker;
+            }
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        marker?.Dispose();
+        return null;
+    }
+
+    static bool DeleteTempFiles(string dir)
+    {
+        // 親が印を閉じてから更新プロセスが開き直すまでの間も、実行中の展開先を丸ごと残す。 pyfltr: allow-comment
+        try
+        {
+            if (Directory.Exists(dir))
+            {
+                foreach (string exe in Directory.GetFiles(dir, "*.exe"))
+                {
+                    using var file = File.Open(exe, FileMode.Open, FileAccess.Write, FileShare.None);
+                }
+            }
+        }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+
+        TryDeleteFile(dir + ".zip");
+        TryDeleteDirectory(dir);
+        if (Directory.Exists(dir) || File.Exists(dir + ".zip")) return false;
+        TryDeleteFile(dir + OwnershipExtension);
+        return true;
+    }
+
+    static bool ContainsCurrentProcess(string dir, string? currentProcessDir)
+    {
+        string? current = NormalizeDirectoryPath(currentProcessDir ?? AppContext.BaseDirectory);
+        string? candidate = NormalizeDirectoryPath(dir);
+        return current is null || candidate is null
+            || current.Equals(candidate, StringComparison.OrdinalIgnoreCase)
+            || current.StartsWith(candidate + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
     }
 
     public static UpdateApplyResult ApplyUpdateProcess(
@@ -170,7 +229,8 @@ public static class UpdatePerformer
         string? appExecutableName = null,
         Func<string, string[], bool>? launchApp = null,
         Action<string, string, MessageBoxIcon>? notify = null,
-        UpdateFileOperations? operations = null)
+        UpdateFileOperations? operations = null,
+        string? tempRoot = null)
     {
         WaitForProcessExit(parentPid);
 
@@ -178,19 +238,22 @@ public static class UpdatePerformer
         appExecutableName ??= ResolveDefaultExecutableName();
         string updateId = Guid.NewGuid().ToString("N")[..8];
         string backupDir = Path.Combine(appDir, "_update_backup_" + updateId);
-        var files = GetRelativeFiles(sourceDir);
 
         launchApp ??= DefaultLaunchApp;
         notify ??= (message, title, icon) => MessageBox.Show(message, title, MessageBoxButtons.OK, icon);
 
-        var result = ApplyFiles(sourceDir, appDir, backupDir, files, operations);
+        UpdateApplyResult result;
+        using (var ownership = OpenUpdateMarker(sourceDir, tempRoot ?? Path.GetTempPath()))
+        {
+            result = ApplyFiles(sourceDir, appDir, backupDir, GetRelativeFiles(sourceDir), operations);
+            if (ownership is not null) TryDeleteFile(sourceDir + ".zip");
+        }
         string appExecutable = Path.Combine(appDir, appExecutableName);
 
         switch (result)
         {
             case UpdateApplyResult.Succeeded:
                 TryDeleteDirectory(backupDir);
-                TryDeleteFile(sourceDir + ".zip");
                 if (!launchApp(appExecutable, [CleanupUpdateArg + sourceDir]))
                 {
                     notify(BuildUpdatedLaunchFailedMessage(), "らんちゃの更新", MessageBoxIcon.Warning);
@@ -199,7 +262,6 @@ public static class UpdatePerformer
 
             case UpdateApplyResult.Restored:
                 TryDeleteDirectory(backupDir);
-                TryDeleteFile(sourceDir + ".zip");
                 bool relaunched = launchApp(appExecutable, []);
                 notify(
                     relaunched ? BuildRestoredMessage() : BuildRestoredLaunchFailedMessage(),
@@ -208,7 +270,6 @@ public static class UpdatePerformer
                 break;
 
             case UpdateApplyResult.RestoreFailed:
-                TryDeleteFile(sourceDir + ".zip");
                 notify(BuildRestoreFailedMessage(appDir, backupDir), "らんちゃの更新", MessageBoxIcon.Error);
                 break;
         }
