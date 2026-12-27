@@ -12,6 +12,8 @@ public partial class ButtonLauncherForm : AutoHideForm
     readonly ContextMenuStrip buttonContextMenu;
     readonly ContextMenuStrip tabContextMenu;
     readonly ContextMenuStrip mainMenu;
+    readonly ToolTip buttonNames = new();
+    Button? keyboardMenuTarget;
 
     const int ButtonWidth = 64;
     const int ButtonHeight = 64;
@@ -191,6 +193,7 @@ public partial class ButtonLauncherForm : AutoHideForm
             Margin = new Padding(0),
             FlatStyle = FlatStyle.Flat,
             UseMnemonic = false,
+            TextImageRelation = TextImageRelation.ImageAboveText,
             TextAlign = ContentAlignment.BottomCenter,
             ImageAlign = ContentAlignment.TopCenter,
             AllowDrop = true,
@@ -202,7 +205,15 @@ public partial class ButtonLauncherForm : AutoHideForm
         ShowEntry(btn, entry);
 
         // ボタンは設定された画像を所有しないため、破棄に合わせて解放する。 pyfltr: allow-comment
-        btn.Disposed += (_, _) => btn.Image?.Dispose();
+        btn.Disposed += (_, _) =>
+        {
+            buttonNames.SetToolTip(btn, null);
+            btn.Image?.Dispose();
+        };
+        btn.LostFocus += (_, _) =>
+        {
+            if (keyboardMenuTarget == btn) keyboardMenuTarget = null;
+        };
         btn.Click += GridButton_Click;
         btn.MouseDown += GridButton_MouseDown;
         btn.MouseMove += GridButton_MouseMove;
@@ -229,12 +240,9 @@ public partial class ButtonLauncherForm : AutoHideForm
     private void ShowEntry(Button btn, ButtonEntry? entry)
     {
         SetImage(btn, null);
-        if (entry is null || entry.IsEmpty)
-        {
-            btn.Text = "";
-            return;
-        }
-        btn.Text = entry.Name ?? "";
+        btn.Text = entry is null || entry.IsEmpty ? "" : entry.Name ?? "";
+        buttonNames.SetToolTip(btn, btn.Text);
+        if (entry is null || entry.IsEmpty) return;
         iconLoader.Load(entry.FileName, false, btn);
     }
 
@@ -282,6 +290,15 @@ public partial class ButtonLauncherForm : AutoHideForm
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
+        if (keyData == (Keys.Alt | Keys.Down) && !Data.IsLocked &&
+            ActiveControl is Button { Tag: ButtonPosition pos } button &&
+            GetCurrentTabData()?.GetButton(pos.Row, pos.Col) is { IsEmpty: false } entry)
+        {
+            ResetLongPress();
+            keyboardMenuTarget = button;
+            RequestFolderMenu(button, entry, fromKeyboard: true);
+            return true;
+        }
         if (keyData == Keys.Escape)
         {
             Hide();
@@ -399,8 +416,12 @@ public partial class ButtonLauncherForm : AutoHideForm
         if (!longPressCandidate.ClientRectangle.Contains(
                 longPressCandidate.PointToClient(Cursor.Position))) return;
 
-        Button candidate = longPressCandidate;
-        string registeredPath = longPressEntry.FileName;
+        RequestFolderMenu(longPressCandidate, longPressEntry, fromKeyboard: false);
+    }
+
+    private void RequestFolderMenu(Button candidate, ButtonEntry entry, bool fromKeyboard)
+    {
+        string registeredPath = entry.FileName;
         long operationId = longPressOperationId;
         StaThreadRunner.Start(() =>
         {
@@ -408,23 +429,31 @@ public partial class ButtonLauncherForm : AutoHideForm
             bool isDirectory = Directory.Exists(folderPath);
             UiThreadDispatcher.SafeBeginInvoke(this, () =>
             {
-                if (!ReferenceEquals(longPressCandidate, candidate) || candidate.IsDisposed) return;
-                if (!isDirectory) return;
-                if ((MouseButtons & MouseButtons.Left) != MouseButtons.Left ||
-                    !candidate.ClientRectangle.Contains(candidate.PointToClient(Cursor.Position)))
+                if (!isDirectory || candidate.IsDisposed || !candidate.Visible || Data.IsLocked) return;
+                var pos = (ButtonPosition)candidate.Tag!;
+                if (!ReferenceEquals(GetCurrentTabData()?.GetButton(pos.Row, pos.Col), entry) ||
+                    !string.Equals(entry.FileName, registeredPath, StringComparison.Ordinal)) return;
+                if (fromKeyboard)
                 {
-                    return;
+                    if (keyboardMenuTarget != candidate || !candidate.Focused || operationId != longPressOperationId) return;
+                    keyboardMenuTarget = null;
                 }
-                if (!longPressState.TryFire(operationId)) return;
-                longPressClickSuppressionTarget = candidate;
+                else
+                {
+                    if (!ReferenceEquals(longPressCandidate, candidate) ||
+                        (MouseButtons & MouseButtons.Left) != MouseButtons.Left ||
+                        !candidate.ClientRectangle.Contains(candidate.PointToClient(Cursor.Position)) ||
+                        !longPressState.TryFire(operationId)) return;
+                    longPressClickSuppressionTarget = candidate;
+                }
 
 #pragma warning disable CA2000
                 var builder = new FolderPopupMenuBuilder(Handle, this);
                 var menu = builder.Build(folderPath);
 #pragma warning restore CA2000
-                var pos = (ButtonPosition)candidate.Tag!;
                 DiagnosticLog.Info("Button.FolderPopup", $"row={pos.Row} col={pos.Col}");
-                menu.Show(candidate, candidate.PointToClient(Cursor.Position));
+                menu.Show(candidate, fromKeyboard ? new Point(0, candidate.Height) : candidate.PointToClient(Cursor.Position));
+                if (fromKeyboard) menu.GetNextItem(null, ArrowDirection.Down)?.Select();
             });
         });
     }
@@ -459,6 +488,7 @@ public partial class ButtonLauncherForm : AutoHideForm
 
     private void ResetLongPress()
     {
+        keyboardMenuTarget = null;
         longPressTimer.Stop();
         longPressOperationId = longPressState.Begin();
         longPressCandidate = null;
@@ -845,6 +875,7 @@ public partial class ButtonLauncherForm : AutoHideForm
         {
             // ボタンとタブコントロールがContextMenuStripとして参照するため、
             // base.Disposeが子の破棄を終えた後に解放する。
+            buttonNames.Dispose();
             buttonContextMenu?.Dispose();
             tabContextMenu?.Dispose();
         }
