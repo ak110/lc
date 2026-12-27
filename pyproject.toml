@@ -7,7 +7,10 @@ dotnet = true
 # 既定の`dotnet format`はstyle・analyzersの検査でソリューション全体を解析し、CIと手元の律速になる。
 # ビルドで実行され.editorconfigでwarning以上にしたstyle・analyzersの診断はEnforceCodeStyleInBuildとTreatWarningsAsErrorsによりdotnet-buildが検出するため、
 # 整形の対象は空白とusingの順序（ビルドが検出しない規則）に限定する。style違反の自動修正は行わない。
-dotnet-format-args = ["format", "--diagnostics", "IMPORTS"]
+# どちらの規則も構文だけで判定でき、パッケージの復元の有無で結果が変わらないため、復元を省いてCPU時間を減らす。
+dotnet-format-args = ["format", "--no-restore", "--diagnostics", "IMPORTS"]
+# 3つのプロジェクトは順に依存していて並列に進まないため、MSBuildのノードを1つにしてCPU時間とスレッドを減らす。
+dotnet-build-args = ["build", "--nologo", "-m:1"]
 # Windowsで古いmise shimを拾わず、
 # node_modules/.binの実行ファイルを直接解決する。
 js-runner = "direct"

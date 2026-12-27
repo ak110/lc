@@ -75,6 +75,8 @@ run = [
 
 [tasks.test]
 description = "全チェック実行（これを通過すればコミット可能）"
+# コンパイラーは短時間で終わり、実行時プロファイルによる最適化（PGO）の費用を回収できないため無効にし、CPU時間を減らす。
+env = { DOTNET_TieredPGO = "0" }
 # Linuxではテストのwin-x64自己完結型のtesthostを起動できないため、dotnet-testだけを除く。
 run = [
   "uvx --exclude-newer-package pyfltr2=false --from pyfltr2 pyfltr run --disable=dotnet-test",
