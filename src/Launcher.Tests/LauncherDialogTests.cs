@@ -9,6 +9,38 @@ namespace Launcher.Tests;
 [Collection("UI受入")]
 public sealed class LauncherDialogTests
 {
+    [Fact]
+    public void フォルダーのボタンからキーで一覧とサブメニューを開く() => UiAcceptance.Run(() =>
+    {
+        using var data = new UiHostData(new Config { TrayIcon = false, HotKey = "", HideFirst = true });
+        string folder = Directory.CreateDirectory(data.BaseName + ".folder").FullName;
+        Directory.CreateDirectory(Path.Combine(folder, "R&D"));
+        using var host = new ApplicationHostForm(data.BaseName);
+        var tab = new ButtonTab { Name = "Tools" };
+        tab.SetButton(0, 0, new ButtonEntry { Name = "R&D", FileName = folder });
+        host.ButtonLauncherData.Tabs = [tab];
+        using var menu = new ContextMenuStrip();
+        using var launcher = new ButtonLauncherForm(host, menu);
+        launcher.Show();
+        var grid = launcher.Controls.OfType<TabControl>().Single().SelectedTab!.Controls.OfType<TableLayoutPanel>().Single();
+        var button = (Button)grid.GetControlFromPosition(0, 0)!;
+        button.Focus().Should().BeTrue();
+        UiAcceptance.PreProcessShortcut(button, Keys.Alt | Keys.Down);
+        ContextMenuStrip? popup = null;
+        SpinWait.SpinUntil(() =>
+        {
+            Application.DoEvents();
+            popup = UiAcceptance.VisibleMenu(button);
+            return popup is not null;
+        }, TimeSpan.FromSeconds(5)).Should().BeTrue();
+        var item = (ToolStripMenuItem)popup!.Items[0];
+        item.Selected.Should().BeTrue();
+        UiAcceptance.PreProcessShortcut(popup, Keys.Enter);
+        item.DropDown.Visible.Should().BeTrue();
+        popup.Close();
+        host.Close();
+    });
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

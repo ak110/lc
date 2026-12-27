@@ -148,6 +148,12 @@ public sealed class FolderPopupMenuBuilder : IDisposable
                 if (item is not ToolStripMenuItem menuItem) continue;
                 if (!menuItem.Selected) continue;
                 if (menuItem.Tag is not FolderEntry entry) return;
+                if (entry.IsDirectory)
+                {
+                    menuItem.ShowDropDown();
+                    e.Handled = true;
+                    return;
+                }
                 topMenu.Close(ToolStripDropDownCloseReason.Keyboard);
                 InvokeShellExecuteDeferred(entry.FullPath);
                 e.Handled = true;

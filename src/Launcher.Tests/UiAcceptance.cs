@@ -64,18 +64,31 @@ internal static class UiAcceptance
         var original = new byte[256];
         GetKeyboardState(original).Should().BeTrue();
         var state = new byte[256];
+        if ((keys & Keys.Alt) != 0) state[(int)Keys.Menu] = 0x80;
         if ((keys & Keys.Control) != 0) state[(int)Keys.ControlKey] = 0x80;
         if ((keys & Keys.Shift) != 0) state[(int)Keys.ShiftKey] = 0x80;
         try
         {
             SetKeyboardState(state).Should().BeTrue();
-            var message = Message.Create(control.Handle, 0x0100, (nint)(keys & Keys.KeyCode), nint.Zero);
+            var message = Message.Create(control.Handle, (keys & Keys.Alt) != 0 ? 0x0104 : 0x0100, (nint)(keys & Keys.KeyCode), nint.Zero);
             control.PreProcessMessage(ref message).Should().BeTrue();
         }
         finally
         {
             SetKeyboardState(original).Should().BeTrue();
         }
+    }
+
+    public static ContextMenuStrip? VisibleMenu(Control source)
+    {
+        ContextMenuStrip? menu = null;
+        EnumThreadWindows(GetCurrentThreadId(), (window, _) =>
+        {
+            if (Control.FromHandle(window) is ContextMenuStrip { Visible: true } popup && popup.SourceControl == source)
+                menu = popup;
+            return menu is null;
+        }, 0);
+        return menu;
     }
 
     public static void PressMouse(Control control)

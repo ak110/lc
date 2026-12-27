@@ -315,6 +315,7 @@ public partial class ButtonLauncherForm : AutoHideForm
             ActiveControl is Button { Tag: ButtonPosition pos } button &&
             GetCurrentTabData()?.GetButton(pos.Row, pos.Col) is { IsEmpty: false } entry)
         {
+            if (longPressCandidate is not null || (MouseButtons & MouseButtons.Left) != 0) return true;
             ResetLongPress();
             keyboardMenuTarget = button;
             RequestFolderMenu(button, entry, fromKeyboard: true);
@@ -410,6 +411,7 @@ public partial class ButtonLauncherForm : AutoHideForm
 
     private void ExecuteGridButton(Button btn)
     {
+        keyboardMenuTarget = null;
         var pos = (ButtonPosition)btn.Tag!;
         var tabData = GetCurrentTabData();
         if (tabData is null) return;
