@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using FluentAssertions;
 using Launcher.Core;
 using Launcher.UI;
@@ -24,6 +26,8 @@ public sealed class RegisterStartupTests : IDisposable
     [InlineData("button3", false, "", "button4", Keys.Space)]
     [InlineData("button4", true, "User", "button3", Keys.Space)]
     [InlineData("button4", true, "Common,User", NextItem, Keys.Enter)]
+    [InlineData("button4", false, "Common,User", NextItem, Keys.Enter)]
+    [InlineData("button5", false, "Common", "button6", Keys.Space)]
     [InlineData("button5", true, "", "button6", Keys.Space)]
     [InlineData("button5", false, "User", "button6", Keys.Enter)]
     [InlineData("button5", true, "Common,User", "button6", Keys.Space)]
@@ -32,22 +36,35 @@ public sealed class RegisterStartupTests : IDisposable
     public void 登録や削除をキーで続けて押しても別の対象は変わらない(
         string pressed, bool commonWritable, string registered, string expectedFocus, Keys key) => UiAcceptance.Run(() =>
     {
-        string common = Path.Combine(root.FullName, "Common");
+        var common = root.CreateSubdirectory("Common");
         string user = root.CreateSubdirectory("User").FullName;
         string sendTo = root.CreateSubdirectory("SendTo").FullName;
-        // 存在しないフォルダーは、書き込めない共有のスタートアップと同じ扱いになる。 pyfltr: allow-comment
-        if (commonWritable) Directory.CreateDirectory(common);
         using var form = new ConfigForm(new Config(), new ButtonLauncherData(), new DraftNode());
         var shortcuts = (RegisterStartup)form.Controls.Find("registerStartup1", true).Single();
-        shortcuts.Folders = new ShortcutFolders(() => common, () => user, () => sendTo);
+        shortcuts.Folders = new ShortcutFolders(() => common.FullName, () => user, () => sendTo);
         foreach (string name in registered.Split(',', StringSplitOptions.RemoveEmptyEntries))
         {
             string file = name == "SendTo" ? shortcuts.SendToName! : shortcuts.BaseName!;
             File.WriteAllText(Path.Combine(root.FullName, name, file + ".lnk"), "");
         }
 
+        if (!commonWritable)
+        {
+            using var identity = WindowsIdentity.GetCurrent();
+            var access = common.GetAccessControl();
+            access.AddAccessRule(new FileSystemAccessRule(identity.User!, FileSystemRights.CreateFiles, AccessControlType.Deny));
+            common.SetAccessControl(access);
+        }
+
         UiAcceptance.InspectDialog(form, () =>
         {
+            if (!commonWritable)
+            {
+                shortcuts.Controls["button1"]!.Enabled.Should().BeFalse();
+                shortcuts.Controls["button2"]!.Enabled.Should().BeFalse();
+            }
+            if (registered == "Common") shortcuts.Controls["button3"]!.Enabled.Should().BeFalse();
+
             string pressedFolder = pressed switch { "button1" or "button2" => "Common", "button3" or "button4" => "User", _ => "SendTo" };
             string[] others = Others();
             bool wasRegistered = IsRegistered();
@@ -56,6 +73,10 @@ public sealed class RegisterStartupTests : IDisposable
 
             Press(key);
             IsRegistered().Should().Be(!wasRegistered, "押したボタンの対象は切り替わる");
+            if (pressed == "button4" && registered == "Common,User")
+            {
+                shortcuts.Controls["button3"]!.Enabled.Should().BeFalse();
+            }
             Control.FromHandle(GetFocus())!.Name.Should().Be(expectedFocus);
 
             Press(key);

@@ -120,6 +120,7 @@ public partial class RegisterStartup : UserControl
     private void UpdateButtonValid()
     {
         int common = -1, user = -1;
+        bool commonWritable = false;
         try
         {
             string path = GetCommonStartupLinkName();
@@ -131,10 +132,7 @@ public partial class RegisterStartup : UserControl
         }
         try
         {
-            if (!IsCommonStartupWritable())
-            {
-                common = -1;
-            }
+            commonWritable = IsCommonStartupWritable();
         }
         catch (IOException ex)
         {
@@ -149,7 +147,7 @@ public partial class RegisterStartup : UserControl
         {
             DiagnosticLog.Error("Startup.UserLink", ex, "設定を続けられます。現在のユーザーのスタートアップの登録状態を確認してください");
         }
-        SetEnabled(button1, common == 0 && user <= 0, button2, common == 1);
+        SetEnabled(button1, commonWritable && common == 0 && user <= 0, button2, commonWritable && common == 1);
         SetEnabled(button3, common <= 0 && user == 0, button4, user == 1);
         if (UseSendTo)
         {
