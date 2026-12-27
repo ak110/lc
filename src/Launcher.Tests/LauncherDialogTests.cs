@@ -42,6 +42,34 @@ public sealed class LauncherDialogTests
         host.Close();
     });
 
+    [Fact]
+    public void ボタンに2行で収まる名前は全部表示し長い名前は末尾を残して省く() => UiAcceptance.Run(() =>
+    {
+        using var data = new UiHostData(new Config { TrayIcon = false, HotKey = "", HideFirst = true });
+        using var host = new ApplicationHostForm(data.BaseName);
+        string[] names = ["Chrome", "R&D", "割当コマンド", "R&D report 2026 second half final", "R&D report 2026 second half draft"];
+        var tab = new ButtonTab { Name = "Tools" };
+        for (int col = 0; col < names.Length; col++)
+            tab.SetButton(0, col, new ButtonEntry { Name = names[col], FileName = "a.exe" });
+        host.ButtonLauncherData.Tabs = [tab];
+        using var menu = new ContextMenuStrip();
+        using var launcher = new ButtonLauncherForm(host, menu);
+        launcher.ApplyGridSize();
+        launcher.Show();
+        var grid = launcher.Controls.OfType<TabControl>().Single().SelectedTab!.Controls.OfType<TableLayoutPanel>().Single();
+        var buttons = Enumerable.Range(0, names.Length).Select(col => (Button)grid.GetControlFromPosition(col, 0)!).ToArray();
+
+        buttons.Should().OnlyContain(button => !button.UseMnemonic, "名前の&を文字として表示する");
+        buttons.Take(3).Select(button => button.Text).Should().Equal(names.Take(3));
+        buttons[3].Text.Should().StartWith("R").And.Contain("…").And.EndWith("al");
+        buttons[4].Text.Should().StartWith("R").And.Contain("…").And.EndWith("ft");
+        buttons.Select(button => button.AccessibilityObject.Name).Should().Equal(names);
+
+        launcher.Width *= 3;
+        buttons.Select(button => button.Text).Should().Equal(names);
+        host.Close();
+    });
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -110,7 +138,7 @@ public sealed class LauncherDialogTests
                 if (topMost) UiAcceptance.PreProcessShortcut(list, Keys.Enter);
                 else dialog.AcceptButton!.PerformClick();
             });
-            button.Text.Should().Be(command.Name);
+            button.AccessibilityObject.Name.Should().Be(command.Name);
             host.ButtonLauncherData.Tabs.Single().Buttons.Single().FileName.Should().Be(secondPath);
 
             host.CommandList.Commands.Clear();
@@ -122,7 +150,7 @@ public sealed class LauncherDialogTests
                 else dialog.CancelButton!.PerformClick();
                 dialog.DialogResult.Should().Be(DialogResult.Cancel);
             });
-            button.Text.Should().Be(command.Name);
+            button.AccessibilityObject.Name.Should().Be(command.Name);
             host.ButtonLauncherData.Tabs.Single().Buttons.Single().FileName.Should().Be(secondPath);
         }
         finally

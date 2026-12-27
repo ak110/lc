@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Launcher.Core;
 using Launcher.Infrastructure;
 using Launcher.Win32;
@@ -16,7 +17,8 @@ public partial class ButtonLauncherForm : AutoHideForm
     Button? keyboardMenuTarget;
 
     const int ButtonWidth = 64;
-    const int ButtonHeight = 64;
+    // アイコンの下に名前を2行出しても重ならない高さ。 pyfltr: allow-comment
+    const int ButtonHeight = 76;
 
     Button? dragSource;
     readonly DragDropState dragState = new();
@@ -210,6 +212,7 @@ public partial class ButtonLauncherForm : AutoHideForm
             buttonNames.SetToolTip(btn, null);
             btn.Image?.Dispose();
         };
+        btn.SizeChanged += (_, _) => ShowLabel(btn);
         btn.LostFocus += (_, _) =>
         {
             if (keyboardMenuTarget == btn) keyboardMenuTarget = null;
@@ -240,10 +243,33 @@ public partial class ButtonLauncherForm : AutoHideForm
     private void ShowEntry(Button btn, ButtonEntry? entry)
     {
         SetImage(btn, null);
-        btn.Text = entry is null || entry.IsEmpty ? "" : entry.Name ?? "";
-        buttonNames.SetToolTip(btn, btn.Text);
+        btn.AccessibleName = entry is null || entry.IsEmpty ? "" : entry.Name ?? "";
+        ShowLabel(btn);
+        buttonNames.SetToolTip(btn, btn.AccessibleName);
         if (entry is null || entry.IsEmpty) return;
         iconLoader.Load(entry.FileName, false, btn);
+    }
+
+    // ボタンの描画は左右の余白の分だけ幅が狭く、越えた文字は省略記号なしで欠ける。 pyfltr: allow-comment
+    private static void ShowLabel(Button btn) =>
+        btn.Text = ButtonLabel(btn.AccessibleName ?? "", btn.Font, btn.Width - 8);
+
+    private static string ButtonLabel(string name, Font font, int width)
+    {
+        bool Fits(string label) => TextRenderer.MeasureText(label, font, new Size(width, int.MaxValue),
+            TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl | TextFormatFlags.NoPrefix).Height <= font.Height * 2;
+        if (name.Length == 0 || Fits(name)) return name;
+        var text = new StringInfo(name);
+        string label = "…";
+        for (int count = 1; count < text.LengthInTextElements; count++)
+        {
+            int suffix = count / 2;
+            string candidate = text.SubstringByTextElements(0, count - suffix) + "…"
+                + (suffix == 0 ? "" : text.SubstringByTextElements(text.LengthInTextElements - suffix));
+            if (!Fits(candidate)) break;
+            label = candidate;
+        }
+        return label;
     }
 
     private static void SetImage(Button btn, Image? image)
