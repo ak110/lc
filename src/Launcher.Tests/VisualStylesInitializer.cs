@@ -7,8 +7,8 @@ internal static class VisualStylesInitializer
     [ModuleInitializer]
     internal static void Initialize()
     {
-        // 読み上げ名の取得でプロセスがSystemAwareに変わる前に、本体と同じWindows既定のモードに固定する。 pyfltr: allow-comment
-        Application.SetHighDpiMode(HighDpiMode.DpiUnaware);
+        // 読み上げ名の取得より前に、本体と同じSystemAwareへ固定する。 pyfltr: allow-comment
+        Application.SetHighDpiMode(HighDpiMode.SystemAware);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
     }

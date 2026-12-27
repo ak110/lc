@@ -53,8 +53,11 @@ public partial class CommandLauncherForm : AutoHideForm
         components ??= new Container();
         components.Add(saveConfigTimer);
 
-        Size = ownerForm.Config.WindowSize;
-        this.SetLocationWithClip(ownerForm.Config.WindowPos);
+        columnHeader1.Width = LogicalToDeviceUnits(columnHeader1.Width);
+        columnHeader2.Width = LogicalToDeviceUnits(columnHeader2.Width);
+
+        Size = DpiScaler.ToDevice(ownerForm.Config.WindowSize, DeviceDpi);
+        this.SetLocationWithClip(DpiScaler.ToDevice(ownerForm.Config.WindowPos, DeviceDpi));
     }
 
     public void PreInitialize()
@@ -109,10 +112,11 @@ public partial class CommandLauncherForm : AutoHideForm
 
     public void ApplyConfig()
     {
-        Size s = ownerForm.Config.WindowSize;
+        Size logicalSize = ownerForm.Config.WindowSize;
         FormBorderStyle = ownerForm.Config.WindowNoResize ?
             FormBorderStyle.FixedDialog : FormBorderStyle.Sizable;
-        Size = ownerForm.Config.WindowSize = s; // FormBorderStyle変更後にサイズがずれるため再設定する
+        Size = DpiScaler.ToDevice(logicalSize, DeviceDpi); // FormBorderStyle変更後にサイズがずれるため再設定する
+        ownerForm.Config.WindowSize = logicalSize;
         TopMost = ownerForm.Config.WindowTopMost;
         if (ownerForm.Config.CloseButton == CloseButtonBehavior.Disabled)
         {
@@ -153,7 +157,8 @@ public partial class CommandLauncherForm : AutoHideForm
         imageList1.Images.Clear();
         bool largeIcon = ownerForm.Config.LargeIcon;
         loadedLargeIcon = largeIcon;
-        imageList1.ImageSize = largeIcon ? new Size(32, 32) : new Size(16, 16);
+        int iconSize = LogicalToDeviceUnits(largeIcon ? 32 : 16);
+        imageList1.ImageSize = new Size(iconSize, iconSize);
         SyncIcons();
     }
 
@@ -174,7 +179,7 @@ public partial class CommandLauncherForm : AutoHideForm
 
     public void ShowWindow()
     {
-        this.SetLocationWithClip(ownerForm.Config.WindowPos);
+        this.SetLocationWithClip(DpiScaler.ToDevice(ownerForm.Config.WindowPos, DeviceDpi));
         WindowHelper.ActivateForce(this);
     }
 
@@ -192,7 +197,7 @@ public partial class CommandLauncherForm : AutoHideForm
     {
         if (Visible && WindowState == FormWindowState.Normal)
         {
-            ownerForm.Config.WindowPos = Location;
+            ownerForm.Config.WindowPos = DpiScaler.ToLogical(Location, DeviceDpi);
             saveConfigTimer.Stop();
             saveConfigTimer.Start();
         }
@@ -202,7 +207,7 @@ public partial class CommandLauncherForm : AutoHideForm
     {
         if (Visible && WindowState == FormWindowState.Normal)
         {
-            ownerForm.Config.WindowSize = Size;
+            ownerForm.Config.WindowSize = DpiScaler.ToLogical(Size, DeviceDpi);
             saveConfigTimer.Stop();
             saveConfigTimer.Start();
         }

@@ -252,7 +252,7 @@ public partial class ButtonLauncherForm : AutoHideForm
 
     // ボタンの描画は左右の余白の分だけ幅が狭く、越えた文字は省略記号なしで欠ける。 pyfltr: allow-comment
     private static void ShowLabel(Button btn) =>
-        btn.Text = ButtonLabel(btn.AccessibleName ?? "", btn.Font, btn.Width - 8);
+        btn.Text = ButtonLabel(btn.AccessibleName ?? "", btn.Font, btn.Width - btn.LogicalToDeviceUnits(8));
 
     private static string ButtonLabel(string name, Font font, int width)
     {
@@ -293,7 +293,7 @@ public partial class ButtonLauncherForm : AutoHideForm
         {
             ClientSize = ButtonLauncherPresenter.CalculateWindowSize(
                 Data.Columns, Data.Rows,
-                ButtonWidth, ButtonHeight,
+                LogicalToDeviceUnits(ButtonWidth), LogicalToDeviceUnits(ButtonHeight),
                 toolStrip1.Height, tabControl1.ItemSize.Height);
 
             FormsHelper.CenterOnCursor(this);
@@ -866,7 +866,7 @@ public partial class ButtonLauncherForm : AutoHideForm
     {
         ClientSize = ButtonLauncherPresenter.CalculateWindowSize(
             Data.Columns, Data.Rows,
-            ButtonWidth, ButtonHeight,
+            LogicalToDeviceUnits(ButtonWidth), LogicalToDeviceUnits(ButtonHeight),
             toolStrip1.Height, tabControl1.ItemSize.Height);
         BuildTabs();
     }

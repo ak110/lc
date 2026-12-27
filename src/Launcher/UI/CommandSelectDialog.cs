@@ -4,29 +4,47 @@ namespace Launcher.UI;
 
 internal sealed class CommandSelectDialog : Form
 {
+    readonly TableLayoutPanel layout;
+    readonly ListView listView;
+    readonly Button ok;
+    readonly Button cancel;
+
     public Command? SelectedCommand { get; private set; }
 
     public CommandSelectDialog(CommandList commandList)
     {
+        SuspendLayout();
         Text = "コマンドの選択";
+        AutoScaleDimensions = new SizeF(6F, 12F);
+        AutoScaleMode = AutoScaleMode.Font;
         ClientSize = new Size(600, 350);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterParent;
         MaximizeBox = false;
         MinimizeBox = false;
 
-        var listView = new ListView
+        layout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+        };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+        listView = new ListView
         {
             AccessibleName = "コマンド一覧",
-            Dock = DockStyle.Top,
-            Height = 300,
+            Dock = DockStyle.Fill,
             View = View.Details,
             FullRowSelect = true,
             HideSelection = false,
             MultiSelect = false,
+            TabIndex = 0,
         };
-        listView.Columns.Add("名前", 150);
-        listView.Columns.Add("ファイル名", 420);
+        listView.Columns.Add("名前", LogicalToDeviceUnits(150));
+        listView.Columns.Add("ファイル名", LogicalToDeviceUnits(420));
 
         foreach (var cmd in commandList.Commands)
         {
@@ -39,12 +57,14 @@ internal sealed class CommandSelectDialog : Form
             listView.Items.Add(item);
         }
 
-        var ok = new Button
+        ok = new Button
         {
             Text = "割り当て",
             Enabled = false,
-            Location = new Point(ClientSize.Width - 170, 315),
-            Width = 75,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            UseVisualStyleBackColor = true,
+            TabIndex = 1,
         };
         listView.SelectedIndexChanged += (_, _) => ok.Enabled = listView.SelectedItems.Count == 1;
         listView.DoubleClick += (_, _) => ok.PerformClick();
@@ -53,18 +73,59 @@ internal sealed class CommandSelectDialog : Form
             SelectedCommand = (Command)listView.SelectedItems[0].Tag!;
             DialogResult = DialogResult.OK;
         };
-        var cancel = new Button
+        cancel = new Button
         {
             Text = "キャンセル",
             DialogResult = DialogResult.Cancel,
-            Location = new Point(ClientSize.Width - 90, 315),
-            Width = 75,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            UseVisualStyleBackColor = true,
+            TabIndex = 2,
         };
 
-        Controls.Add(listView);
-        Controls.Add(ok);
-        Controls.Add(cancel);
+        var buttons = new FlowLayoutPanel
+        {
+            FlowDirection = FlowDirection.RightToLeft,
+            WrapContents = false,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Anchor = AnchorStyles.Right,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty,
+        };
+        buttons.Controls.Add(cancel);
+        buttons.Controls.Add(ok);
+
+        layout.Controls.Add(listView, 0, 0);
+        layout.Controls.Add(buttons, 0, 1);
+        Controls.Add(layout);
+
         AcceptButton = ok;
         CancelButton = cancel;
+        ApplyLayoutMetrics();
+        ResumeLayout(false);
+        PerformLayout();
+    }
+
+    protected override void OnFontChanged(EventArgs e)
+    {
+        base.OnFontChanged(e);
+        if (layout is not null) ApplyLayoutMetrics();
+    }
+
+    void ApplyLayoutMetrics()
+    {
+        int unit = Font.Height;
+        int margin = Math.Max(8, unit * 2 / 3);
+        int gap = Math.Max(4, unit / 2);
+        int buttonMinWidth = unit * 6;
+        int buttonMinHeight = unit * 7 / 4;
+
+        layout.Padding = new Padding(margin);
+        listView.Margin = new Padding(0, 0, 0, margin);
+        ok.MinimumSize = new Size(buttonMinWidth, buttonMinHeight);
+        ok.Margin = new Padding(0, 0, gap, 0);
+        cancel.MinimumSize = new Size(buttonMinWidth, buttonMinHeight);
+        cancel.Margin = Padding.Empty;
     }
 }

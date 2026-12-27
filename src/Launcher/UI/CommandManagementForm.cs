@@ -18,11 +18,16 @@ public partial class CommandManagementForm : Form
         this.iconLoader = iconLoader ?? new AsyncIconLoader();
         owner.CommandsChanged += Owner_CommandsChanged;
 
+        int iconSize = LogicalToDeviceUnits(16);
         imageList = new ImageList
         {
-            ImageSize = new Size(16, 16),
+            ImageSize = new Size(iconSize, iconSize),
             ColorDepth = ColorDepth.Depth32Bit,
         };
+        columnName.Width = LogicalToDeviceUnits(columnName.Width);
+        columnFileName.Width = LogicalToDeviceUnits(columnFileName.Width);
+        columnParam.Width = LogicalToDeviceUnits(columnParam.Width);
+        columnWorkDir.Width = LogicalToDeviceUnits(columnWorkDir.Width);
         listView1.SmallImageList = imageList;
         this.iconLoader.IconLoaded += IconLoader_IconLoaded;
 

@@ -108,11 +108,19 @@ public partial class RadioButtonList : UserControl
         set { Items = value!; }
     }
 
+    protected override void OnFontChanged(EventArgs e)
+    {
+        base.OnFontChanged(e);
+        UpdateLayout();
+    }
+
     void UpdateLayout()
     {
         lock (lockObject)
         {
             Controls.Clear();
+            int gap = LogicalToDeviceUnits(4);
+            int minSize = LogicalToDeviceUnits(8);
             int[] widths = new int[columnCount];
             int rowHeight = 0;
             for (int i = 0; i < items.Count; i++)
@@ -129,10 +137,10 @@ public partial class RadioButtonList : UserControl
                 r.TabIndex = i;
                 r.Location = new Point(x, i / columnCount * rowHeight);
                 Controls.Add(r);
-                x += widths[i % columnCount] + 4;
+                x += widths[i % columnCount] + gap;
             }
-            ClientSize = new Size(Math.Max(8, widths.Sum() + (columnCount - 1) * 4),
-                Math.Max(8, (items.Count + columnCount - 1) / columnCount * rowHeight));
+            ClientSize = new Size(Math.Max(minSize, widths.Sum() + (columnCount - 1) * gap),
+                Math.Max(minSize, (items.Count + columnCount - 1) / columnCount * rowHeight));
             PerformLayout();
         }
     }

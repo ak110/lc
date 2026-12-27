@@ -297,6 +297,81 @@ public sealed class DialogLayoutTests
             .Select(SpokenName).Should().BeEquivalentTo(InputNames[formName]);
     });
 
+    [Theory]
+    [InlineData("入力ダイアログ", 1.0f)]
+    [InlineData("入力ダイアログ", 1.5f)]
+    [InlineData("更新通知", 1.0f)]
+    [InlineData("更新通知", 1.5f)]
+    [InlineData("コマンドの選択", 1.0f)]
+    [InlineData("コマンドの選択", 1.5f)]
+    [InlineData("通知", 1.0f)]
+    [InlineData("通知", 1.5f)]
+    [InlineData("検索と置換", 1.0f)]
+    [InlineData("検索と置換", 1.5f)]
+    [InlineData("コマンドの編集", 1.0f)]
+    [InlineData("コマンドの編集", 1.5f)]
+    [InlineData("タスクの編集", 1.0f)]
+    [InlineData("タスクの編集", 1.5f)]
+    [InlineData("スケジュール項目の編集", 1.0f)]
+    [InlineData("スケジュール項目の編集", 1.5f)]
+    public void ダイアログは100パーセントと150パーセント相当で欠けず重ならず右端がそろう(string name, float fontScale) => UiAcceptance.Run(() =>
+    {
+        using var form = OpenForScaleCheck(name);
+        using var scaledFont = fontScale > 1f ? new Font(form.Font.FontFamily, form.Font.Size * fontScale) : null;
+        if (scaledFont is not null) form.Font = scaledFont;
+
+        UiAcceptance.InspectDialog(form, () =>
+        {
+            foreach (var control in Descendants(form).Where(c => c.Visible))
+            {
+                control.Parent!.ClientRectangle.Contains(control.Bounds).Should().BeTrue(
+                    $"{name}({fontScale}x): {control.Name}（{control.Text}）{control.Bounds}が{control.Parent.Name}{control.Parent.ClientRectangle}に収まる");
+            }
+            foreach (var button in Descendants(form).OfType<Button>().Where(b => b.Visible))
+            {
+                TextRenderer.MeasureText(button.Text, button.Font).Width.Should().BeLessThan(button.Width,
+                    $"{name}({fontScale}x): {button.Text}");
+                button.Parent!.Controls.Cast<Control>()
+                    .Where(other => other != button && other.Visible && other.Bounds.IntersectsWith(button.Bounds))
+                    .Should().BeEmpty($"{name}({fontScale}x): {button.Text}に他の項目が重ならない");
+            }
+
+            if (form is InputDialog)
+            {
+                var input = Descendants(form).OfType<TextBox>().Single();
+                var cancel = (Button)form.CancelButton!;
+                ScreenRight(cancel).Should().Be(ScreenRight(input));
+            }
+            else if (form is UpdateForm)
+            {
+                var message = Descendants(form).OfType<Label>().Single();
+                var later = (Button)form.CancelButton!;
+                ScreenRight(later).Should().Be(ScreenRight(message));
+            }
+            else if (form is SchedulerItemForm)
+            {
+                var group = form.Controls.Find("groupBoxSchedules", true).Single();
+                var cancel = (Button)form.CancelButton!;
+                Math.Abs(ScreenRight(cancel) - ScreenRight(group)).Should().BeLessThanOrEqualTo(2);
+            }
+        });
+    });
+
+    static int ScreenRight(Control control) =>
+        control.RectangleToScreen(new Rectangle(Point.Empty, control.Size)).Right;
+
+    static Form OpenForScaleCheck(string name) => name switch
+    {
+        "入力ダイアログ" => new InputDialog("タブ名を入力してください:", "新しいタブ", "メモ1", "追加"),
+        "更新通知" => new UpdateForm(new GitHubRelease { TagName = "v9.9.9" }, () => { }),
+        "コマンドの選択" => (Form)Activator.CreateInstance(
+            typeof(ConfigForm).Assembly.GetType("Launcher.UI.CommandSelectDialog", throwOnError: true)!,
+            new CommandList { Commands = [new Command { Name = "cmd", FileName = @"C:\app\cmd.exe" }] })!,
+        "通知" => new NotificationForm("通知", "テストの通知本文です。"),
+        "検索と置換" => new FindReplaceDialog(),
+        _ => Open(name, new DraftNode()),
+    };
+
     [Fact]
     public void 読み上げ名を取得した後の画面も本体と同じDPIモードで開く()
     {
@@ -305,7 +380,7 @@ public sealed class DialogLayoutTests
             using var input = new TextBox { AccessibleName = "入力欄" };
             SpokenName(input).Should().Be("入力欄");
         });
-        UiAcceptance.Run(() => Application.HighDpiMode.Should().Be(HighDpiMode.DpiUnaware));
+        UiAcceptance.Run(() => Application.HighDpiMode.Should().Be(HighDpiMode.SystemAware));
     }
 
     static string? SpokenName(Control input)

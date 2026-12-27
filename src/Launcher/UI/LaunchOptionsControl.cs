@@ -10,8 +10,10 @@ public sealed class LaunchOptionsControl : UserControl
 
     public LaunchOptionsControl()
     {
+        SuspendLayout();
         AccessibleName = "起動時の表示と優先度";
-        AutoScaleMode = AutoScaleMode.None;
+        AutoScaleDimensions = new SizeF(6F, 12F);
+        AutoScaleMode = AutoScaleMode.Font;
         Size = new Size(280, 152);
         var showGroup = new GroupBox { Text = "表示(&S)", Location = Point.Empty, Size = new Size(280, 72) };
         var priorityGroup = new GroupBox { Text = "優先度(&P)", Location = new Point(0, 80), Size = new Size(240, 72), TabIndex = 1 };
@@ -33,6 +35,8 @@ public sealed class LaunchOptionsControl : UserControl
         priorityGroup.Controls.Add(priorities);
         Controls.Add(showGroup);
         Controls.Add(priorityGroup);
+        ResumeLayout(false);
+        PerformLayout();
     }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]

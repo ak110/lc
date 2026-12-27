@@ -721,11 +721,11 @@ public partial class MemoForm : Form
         {
             if (Data.WindowSize != Size.Empty)
             {
-                Size = Data.WindowSize;
+                Size = DpiScaler.ToDevice(Data.WindowSize, DeviceDpi);
             }
             if (Data.WindowPos != Point.Empty)
             {
-                FormsHelper.SetLocationWithClip(this, Data.WindowPos);
+                FormsHelper.SetLocationWithClip(this, DpiScaler.ToDevice(Data.WindowPos, DeviceDpi));
             }
         }
         finally
@@ -739,7 +739,7 @@ public partial class MemoForm : Form
         if (loading) return;
         if (Visible && WindowState == FormWindowState.Normal)
         {
-            Data.WindowPos = Location;
+            Data.WindowPos = DpiScaler.ToLogical(Location, DeviceDpi);
             ScheduleSave();
         }
     }
@@ -749,7 +749,7 @@ public partial class MemoForm : Form
         if (loading) return;
         if (Visible && WindowState == FormWindowState.Normal)
         {
-            Data.WindowSize = Size;
+            Data.WindowSize = DpiScaler.ToLogical(Size, DeviceDpi);
             ScheduleSave();
         }
     }

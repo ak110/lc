@@ -135,7 +135,7 @@ public sealed class ApplicationStateTests
             host.PrepareShutdown();
 
             MemoData.Load(baseName).Value.Tabs[0].Text.Should().Be("終了直前の本文");
-            Config.Load(baseName).Value.WindowPos.Should().Be(new Point(80, 90));
+            Config.Load(baseName).Value.WindowPos.Should().Be(DpiScaler.ToLogical(new Point(80, 90), launcher.DeviceDpi));
             Data.Load(baseName).Value.WindowHandle.Should().Be(0);
             host.PrepareShutdown();
             Data.Load(baseName).Value.WindowHandle.Should().Be(0);

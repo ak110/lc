@@ -4,6 +4,7 @@ namespace Launcher.Updater;
 
 public sealed class UpdateForm : Form
 {
+    private TableLayoutPanel layout = null!;
     private Label labelMessage = null!;
     private Button buttonUpdate = null!;
     private Button buttonLater = null!;
@@ -77,37 +78,96 @@ public sealed class UpdateForm : Form
     private void InitializeComponents()
     {
         Text = "更新通知";
-        Size = new System.Drawing.Size(400, 200);
+        AutoScaleMode = AutoScaleMode.Font;
+        AutoSize = true;
+        AutoSizeMode = AutoSizeMode.GrowAndShrink;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterScreen;
         MaximizeBox = false;
         MinimizeBox = false;
 
+        layout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            RowCount = 2,
+        };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
         labelMessage = new Label
         {
-            Location = new System.Drawing.Point(12, 12),
-            Size = new System.Drawing.Size(360, 80),
-            AutoSize = false,
+            AutoSize = true,
+            TabIndex = 0,
         };
 
         buttonUpdate = new Button
         {
             Text = "更新する",
-            Location = new System.Drawing.Point(12, 120),
-            Size = new System.Drawing.Size(160, 30),
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            UseVisualStyleBackColor = true,
+            TabIndex = 1,
         };
         buttonUpdate.Click += buttonUpdate_Click;
 
         buttonLater = new Button
         {
             Text = "後で",
-            Location = new System.Drawing.Point(268, 120),
-            Size = new System.Drawing.Size(80, 30),
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            UseVisualStyleBackColor = true,
             DialogResult = DialogResult.Cancel,
+            TabIndex = 2,
         };
 
-        Controls.AddRange(new Control[] { labelMessage, buttonUpdate, buttonLater });
+        var buttons = new FlowLayoutPanel
+        {
+            FlowDirection = FlowDirection.RightToLeft,
+            WrapContents = false,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Anchor = AnchorStyles.Right,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty,
+        };
+        buttons.Controls.Add(buttonLater);
+        buttons.Controls.Add(buttonUpdate);
+
+        layout.Controls.Add(labelMessage, 0, 0);
+        layout.Controls.Add(buttons, 0, 1);
+        Controls.Add(layout);
+
         AcceptButton = buttonUpdate;
         CancelButton = buttonLater;
+
+        ApplyLayoutMetrics();
+    }
+
+    protected override void OnFontChanged(EventArgs e)
+    {
+        base.OnFontChanged(e);
+        if (layout is not null) ApplyLayoutMetrics();
+    }
+
+    private void ApplyLayoutMetrics()
+    {
+        int unit = Font.Height;
+        int margin = unit;
+        int gap = Math.Max(4, unit / 2);
+        int contentWidth = unit * 26;
+        int buttonHeight = unit * 2;
+
+        layout.Padding = new Padding(margin);
+        labelMessage.Margin = new Padding(0, 0, 0, margin);
+        labelMessage.MinimumSize = new Size(contentWidth, unit * 4);
+        labelMessage.MaximumSize = new Size(contentWidth, 0);
+        buttonUpdate.MinimumSize = new Size(unit * 8, buttonHeight);
+        buttonUpdate.Margin = new Padding(0, 0, gap, 0);
+        buttonLater.MinimumSize = new Size(unit * 6, buttonHeight);
+        buttonLater.Margin = Padding.Empty;
     }
 }

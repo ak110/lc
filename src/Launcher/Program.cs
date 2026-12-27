@@ -36,6 +36,7 @@ static class Program
         };
 
         // 引数で開く登録の画面もConfirmDialogを使うため、画面を作る前に有効にする。 pyfltr: allow-comment
+        Application.SetHighDpiMode(HighDpiMode.SystemAware);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
 
