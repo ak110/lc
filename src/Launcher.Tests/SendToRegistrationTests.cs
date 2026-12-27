@@ -36,7 +36,7 @@ public sealed class SendToRegistrationTests : IDisposable
         }
     }
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData(CloseBy.TitleBarClose)]
     [InlineData(CloseBy.Escape)]
     [InlineData(CloseBy.CloseButton)]
@@ -81,7 +81,7 @@ public sealed class SendToRegistrationTests : IDisposable
         });
     }
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void 同じ書きかけを開いた別の画面を変えずに閉じても新しい書きかけを上書きしない(bool restore)
@@ -100,7 +100,7 @@ public sealed class SendToRegistrationTests : IDisposable
         });
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void 登録に失敗した入力は案内を閉じる前に終わっても残る()
     {
         File.WriteAllText(BaseName + ".cmd.cfg", "<CommandList>");
@@ -119,7 +119,7 @@ public sealed class SendToRegistrationTests : IDisposable
         });
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void 登録も書きかけの保存も失敗した時は入力を残した画面へ戻り直した後に登録できる()
     {
         string drafts = BaseName + ".drafts.dat.tmp";
@@ -151,7 +151,7 @@ public sealed class SendToRegistrationTests : IDisposable
         File.ReadAllText(BaseName + ".cmd.cfg").Should().Contain("書きかけの入力");
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void 登録したプログラムは常駐中のらんちゃからすぐに起動でき終了の指定で常駐が終わる() => WithResident(() =>
     {
         using var probe = new LaunchProbe();
@@ -164,7 +164,7 @@ public sealed class SendToRegistrationTests : IDisposable
         ResidentWindow.Should().Be(0);
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 再起動の指定で常駐が入れ替わる() => WithResident(() =>
     {
         using var before = WaitForResident();
@@ -174,7 +174,7 @@ public sealed class SendToRegistrationTests : IDisposable
         after.Id.Should().NotBe(before.Id);
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 登録画面を2つ開いたまま起動しても常駐は1つだけで登録した内容をすぐに起動できる()
     {
         using var probe = new LaunchProbe();

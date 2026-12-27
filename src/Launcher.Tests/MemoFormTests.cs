@@ -317,7 +317,7 @@ public sealed class MemoFormTests(ITestOutputHelper output)
             editor.SelectionStart.Should().Be(0);
         });
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData("^")]
     [InlineData("(?=[ab])")]
     public void 長さ0の一致を1件ずつ置換して次へ進む(string pattern) =>

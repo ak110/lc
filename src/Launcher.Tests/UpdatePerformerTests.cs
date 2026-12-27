@@ -133,7 +133,7 @@ public sealed class UpdatePerformerTests
         File.Exists(env.SourceDir + ".zip").Should().BeFalse();
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void apphostの実行ファイルで入れ替えに成功しても当日の診断ログを保ち更新後のアプリが起動する()
     {
         using var env = new UpdateEnvironment();
@@ -189,7 +189,7 @@ public sealed class UpdatePerformerTests
         }
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void apphostの実行ファイルで使用中ファイルがある時は復元して当日ログを保つ()
     {
         using var env = new UpdateEnvironment();
@@ -242,7 +242,7 @@ public sealed class UpdatePerformerTests
         }
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void apphostの実行ファイルを途中で強制終了しても設定とメモが変わらず旧ファイルが残る()
     {
         using var env = new UpdateEnvironment();

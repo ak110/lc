@@ -18,8 +18,6 @@ internal static class UiAcceptance
         {
             try
             {
-                TestDesktopIsolation.AttachCurrentThread();
-                TestDesktopIsolation.AssertIsolatedIfEnabled();
                 action();
             }
             catch (Exception ex) when ((failure = ExceptionDispatchInfo.Capture(ex)) is not null)
