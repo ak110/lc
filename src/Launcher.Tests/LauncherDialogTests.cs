@@ -110,7 +110,7 @@ public sealed class LauncherDialogTests
                     {
                         dialog.TopMost.Should().Be(topMost);
                         dialog.Owner.Should().BeSameAs(launcher);
-                        operate(dialog, dialog.Controls.OfType<ListView>().Single());
+                        operate(dialog, FindListView(dialog));
                         dialog.DialogResult.Should().NotBe(DialogResult.None);
                     }
                     catch (Exception ex) when ((failure = ex) is not null)
@@ -158,6 +158,12 @@ public sealed class LauncherDialogTests
             host.Close();
         }
     });
+
+    static ListView FindListView(Control parent) =>
+        parent.Controls.Cast<Control>().Select(c => c as ListView ?? FindListViewOrNull(c)).OfType<ListView>().Single();
+
+    static ListView? FindListViewOrNull(Control parent) =>
+        parent.Controls.Cast<Control>().Select(c => c as ListView ?? FindListViewOrNull(c)).FirstOrDefault(c => c is not null);
 
     static void CheckUnselected(Form dialog, ListView list)
     {

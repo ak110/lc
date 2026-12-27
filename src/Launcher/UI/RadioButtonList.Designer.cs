@@ -28,8 +28,7 @@ namespace Launcher.UI {
 			//
 			// RadioButtonList
 			//
-			this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
-			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
 			this.Name = "RadioButtonList";
 			this.Size = new System.Drawing.Size(10, 10);
 			this.ResumeLayout(false);

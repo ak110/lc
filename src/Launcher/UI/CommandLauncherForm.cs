@@ -463,7 +463,7 @@ public partial class CommandLauncherForm : AutoHideForm
             ActivateTextBox();
             if (ConfirmDialog.ShowDelete(this, $"「{command.Name}」"))
             {
-                ownerForm.DeleteCommands([command]);
+                ownerForm.DeleteCommands(new[] { command });
                 textBox1.Clear();
             }
         }

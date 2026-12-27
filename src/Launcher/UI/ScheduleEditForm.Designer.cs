@@ -105,7 +105,7 @@ namespace Launcher.UI {
 			// checkBoxEnable
 			//
 			this.checkBoxEnable.AutoSize = true;
-			this.checkBoxEnable.Location = new System.Drawing.Point(16, 16);
+			this.checkBoxEnable.Location = new System.Drawing.Point(16, 8);
 			this.checkBoxEnable.Name = "checkBoxEnable";
 			this.checkBoxEnable.Size = new System.Drawing.Size(68, 16);
 			this.checkBoxEnable.TabIndex = 0;
@@ -118,9 +118,9 @@ namespace Launcher.UI {
 			this.groupBoxTime.Controls.Add(this.radioTimeInterval);
 			this.groupBoxTime.Controls.Add(this.panelTimeSpecific);
 			this.groupBoxTime.Controls.Add(this.panelTimeInterval);
-			this.groupBoxTime.Location = new System.Drawing.Point(8, 40);
+			this.groupBoxTime.Location = new System.Drawing.Point(8, 30);
 			this.groupBoxTime.Name = "groupBoxTime";
-			this.groupBoxTime.Size = new System.Drawing.Size(456, 152);
+			this.groupBoxTime.Size = new System.Drawing.Size(456, 136);
 			this.groupBoxTime.TabIndex = 1;
 			this.groupBoxTime.TabStop = false;
 			this.groupBoxTime.Text = "時刻設定";
@@ -237,7 +237,7 @@ namespace Launcher.UI {
 			this.panelTimeInterval.Controls.Add(this.labelTimeMin);
 			this.panelTimeInterval.Location = new System.Drawing.Point(8, 92);
 			this.panelTimeInterval.Name = "panelTimeInterval";
-			this.panelTimeInterval.Size = new System.Drawing.Size(440, 48);
+			this.panelTimeInterval.Size = new System.Drawing.Size(440, 36);
 			this.panelTimeInterval.TabIndex = 3;
 			//
 			// labelTimeStart
@@ -347,9 +347,9 @@ namespace Launcher.UI {
 			this.groupBoxDate.Controls.Add(this.radioDateInterval);
 			this.groupBoxDate.Controls.Add(this.panelDateWeekday);
 			this.groupBoxDate.Controls.Add(this.panelDateInterval);
-			this.groupBoxDate.Location = new System.Drawing.Point(8, 200);
+			this.groupBoxDate.Location = new System.Drawing.Point(8, 174);
 			this.groupBoxDate.Name = "groupBoxDate";
-			this.groupBoxDate.Size = new System.Drawing.Size(456, 152);
+			this.groupBoxDate.Size = new System.Drawing.Size(456, 136);
 			this.groupBoxDate.TabIndex = 2;
 			this.groupBoxDate.TabStop = false;
 			this.groupBoxDate.Text = "日付設定";
@@ -554,7 +554,7 @@ namespace Launcher.UI {
 			this.panelDateInterval.Controls.Add(this.labelDateDay);
 			this.panelDateInterval.Location = new System.Drawing.Point(8, 92);
 			this.panelDateInterval.Name = "panelDateInterval";
-			this.panelDateInterval.Size = new System.Drawing.Size(440, 48);
+			this.panelDateInterval.Size = new System.Drawing.Size(440, 36);
 			this.panelDateInterval.TabIndex = 3;
 			//
 			// numDateIntervalStartM
@@ -661,7 +661,7 @@ namespace Launcher.UI {
 			//
 			this.buttonOk.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
 			this.buttonOk.DialogResult = System.Windows.Forms.DialogResult.OK;
-			this.buttonOk.Location = new System.Drawing.Point(308, 364);
+			this.buttonOk.Location = new System.Drawing.Point(308, 320);
 			this.buttonOk.Name = "buttonOk";
 			this.buttonOk.Size = new System.Drawing.Size(75, 23);
 			this.buttonOk.TabIndex = 3;
@@ -673,7 +673,7 @@ namespace Launcher.UI {
 			//
 			this.buttonCancel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
 			this.buttonCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-			this.buttonCancel.Location = new System.Drawing.Point(388, 364);
+			this.buttonCancel.Location = new System.Drawing.Point(388, 320);
 			this.buttonCancel.Name = "buttonCancel";
 			this.buttonCancel.Size = new System.Drawing.Size(75, 23);
 			this.buttonCancel.TabIndex = 4;
@@ -686,7 +686,7 @@ namespace Launcher.UI {
 			this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
 			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
 			this.CancelButton = this.buttonCancel;
-			this.ClientSize = new System.Drawing.Size(473, 401);
+			this.ClientSize = new System.Drawing.Size(473, 355);
 			this.Controls.Add(this.buttonCancel);
 			this.Controls.Add(this.buttonOk);
 			this.Controls.Add(this.groupBoxDate);

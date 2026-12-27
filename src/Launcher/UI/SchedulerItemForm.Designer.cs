@@ -48,7 +48,7 @@ namespace Launcher.UI {
 			// checkBoxEnable
 			//
 			this.checkBoxEnable.AutoSize = true;
-			this.checkBoxEnable.Location = new System.Drawing.Point(16, 8);
+			this.checkBoxEnable.Location = new System.Drawing.Point(16, 6);
 			this.checkBoxEnable.Name = "checkBoxEnable";
 			this.checkBoxEnable.Size = new System.Drawing.Size(62, 16);
 			this.checkBoxEnable.TabIndex = 0;
@@ -58,7 +58,7 @@ namespace Launcher.UI {
 			// labelName
 			//
 			this.labelName.AutoSize = true;
-			this.labelName.Location = new System.Drawing.Point(16, 32);
+			this.labelName.Location = new System.Drawing.Point(16, 28);
 			this.labelName.Name = "labelName";
 			this.labelName.Size = new System.Drawing.Size(29, 12);
 			this.labelName.TabIndex = 1;
@@ -66,7 +66,7 @@ namespace Launcher.UI {
 			//
 			// textBoxName
 			//
-			this.textBoxName.Location = new System.Drawing.Point(56, 29);
+			this.textBoxName.Location = new System.Drawing.Point(56, 25);
 			this.textBoxName.Name = "textBoxName";
 			this.textBoxName.Size = new System.Drawing.Size(200, 19);
 			this.textBoxName.TabIndex = 2;
@@ -74,7 +74,7 @@ namespace Launcher.UI {
 			// labelSleepTime
 			//
 			this.labelSleepTime.AutoSize = true;
-			this.labelSleepTime.Location = new System.Drawing.Point(272, 32);
+			this.labelSleepTime.Location = new System.Drawing.Point(272, 28);
 			this.labelSleepTime.Name = "labelSleepTime";
 			this.labelSleepTime.Size = new System.Drawing.Size(59, 12);
 			this.labelSleepTime.TabIndex = 3;
@@ -82,7 +82,7 @@ namespace Launcher.UI {
 			//
 			// numSleepTime
 			//
-			this.numSleepTime.Location = new System.Drawing.Point(336, 29);
+			this.numSleepTime.Location = new System.Drawing.Point(336, 25);
 			this.numSleepTime.Maximum = new decimal(new int[] { 60000, 0, 0, 0 });
 			this.numSleepTime.Minimum = new decimal(new int[] { 0, 0, 0, 0 });
 			this.numSleepTime.Name = "numSleepTime";
@@ -93,7 +93,7 @@ namespace Launcher.UI {
 			// labelSleepTimeUnit
 			//
 			this.labelSleepTimeUnit.AutoSize = true;
-			this.labelSleepTimeUnit.Location = new System.Drawing.Point(412, 32);
+			this.labelSleepTimeUnit.Location = new System.Drawing.Point(412, 28);
 			this.labelSleepTimeUnit.Name = "labelSleepTimeUnit";
 			this.labelSleepTimeUnit.Size = new System.Drawing.Size(20, 12);
 			this.labelSleepTimeUnit.TabIndex = 5;
@@ -106,9 +106,9 @@ namespace Launcher.UI {
 			this.groupBoxSchedules.Controls.Add(this.buttonScheduleClone);
 			this.groupBoxSchedules.Controls.Add(this.buttonScheduleEdit);
 			this.groupBoxSchedules.Controls.Add(this.buttonScheduleDelete);
-			this.groupBoxSchedules.Location = new System.Drawing.Point(8, 56);
+			this.groupBoxSchedules.Location = new System.Drawing.Point(8, 50);
 			this.groupBoxSchedules.Name = "groupBoxSchedules";
-			this.groupBoxSchedules.Size = new System.Drawing.Size(440, 134);
+			this.groupBoxSchedules.Size = new System.Drawing.Size(440, 114);
 			this.groupBoxSchedules.TabIndex = 6;
 			this.groupBoxSchedules.TabStop = false;
 			this.groupBoxSchedules.Text = "スケジュール";
@@ -118,17 +118,17 @@ namespace Launcher.UI {
 			this.listBoxSchedules.AccessibleName = "スケジュール";
 			this.listBoxSchedules.Font = new System.Drawing.Font("MS ゴシック", 11F);
 			this.listBoxSchedules.HorizontalScrollbar = true;
-			this.listBoxSchedules.Location = new System.Drawing.Point(8, 18);
+			this.listBoxSchedules.Location = new System.Drawing.Point(8, 16);
 			this.listBoxSchedules.Name = "listBoxSchedules";
-			this.listBoxSchedules.Size = new System.Drawing.Size(352, 108);
+			this.listBoxSchedules.Size = new System.Drawing.Size(352, 90);
 			this.listBoxSchedules.TabIndex = 0;
 			this.listBoxSchedules.DoubleClick += new System.EventHandler(this.listBoxSchedules_DoubleClick);
 			//
 			// buttonScheduleAdd
 			//
-			this.buttonScheduleAdd.Location = new System.Drawing.Point(368, 18);
+			this.buttonScheduleAdd.Location = new System.Drawing.Point(368, 16);
 			this.buttonScheduleAdd.Name = "buttonScheduleAdd";
-			this.buttonScheduleAdd.Size = new System.Drawing.Size(64, 23);
+			this.buttonScheduleAdd.Size = new System.Drawing.Size(64, 22);
 			this.buttonScheduleAdd.TabIndex = 1;
 			this.buttonScheduleAdd.Text = "追加";
 			this.buttonScheduleAdd.UseVisualStyleBackColor = true;
@@ -136,9 +136,9 @@ namespace Launcher.UI {
 			//
 			// buttonScheduleClone
 			//
-			this.buttonScheduleClone.Location = new System.Drawing.Point(368, 46);
+			this.buttonScheduleClone.Location = new System.Drawing.Point(368, 40);
 			this.buttonScheduleClone.Name = "buttonScheduleClone";
-			this.buttonScheduleClone.Size = new System.Drawing.Size(64, 23);
+			this.buttonScheduleClone.Size = new System.Drawing.Size(64, 22);
 			this.buttonScheduleClone.TabIndex = 2;
 			this.buttonScheduleClone.Text = "複製";
 			this.buttonScheduleClone.UseVisualStyleBackColor = true;
@@ -146,9 +146,9 @@ namespace Launcher.UI {
 			//
 			// buttonScheduleEdit
 			//
-			this.buttonScheduleEdit.Location = new System.Drawing.Point(368, 74);
+			this.buttonScheduleEdit.Location = new System.Drawing.Point(368, 64);
 			this.buttonScheduleEdit.Name = "buttonScheduleEdit";
-			this.buttonScheduleEdit.Size = new System.Drawing.Size(64, 23);
+			this.buttonScheduleEdit.Size = new System.Drawing.Size(64, 22);
 			this.buttonScheduleEdit.TabIndex = 3;
 			this.buttonScheduleEdit.Text = "編集";
 			this.buttonScheduleEdit.UseVisualStyleBackColor = true;
@@ -156,9 +156,9 @@ namespace Launcher.UI {
 			//
 			// buttonScheduleDelete
 			//
-			this.buttonScheduleDelete.Location = new System.Drawing.Point(368, 102);
+			this.buttonScheduleDelete.Location = new System.Drawing.Point(368, 88);
 			this.buttonScheduleDelete.Name = "buttonScheduleDelete";
-			this.buttonScheduleDelete.Size = new System.Drawing.Size(64, 23);
+			this.buttonScheduleDelete.Size = new System.Drawing.Size(64, 22);
 			this.buttonScheduleDelete.TabIndex = 4;
 			this.buttonScheduleDelete.Text = "削除";
 			this.buttonScheduleDelete.UseVisualStyleBackColor = true;
@@ -174,9 +174,9 @@ namespace Launcher.UI {
 			this.groupBoxTasks.Controls.Add(this.buttonTaskDown);
 			this.groupBoxTasks.Controls.Add(this.buttonTaskDelete);
 			this.groupBoxTasks.Controls.Add(this.buttonTaskTest);
-			this.groupBoxTasks.Location = new System.Drawing.Point(8, 198);
+			this.groupBoxTasks.Location = new System.Drawing.Point(8, 168);
 			this.groupBoxTasks.Name = "groupBoxTasks";
-			this.groupBoxTasks.Size = new System.Drawing.Size(440, 184);
+			this.groupBoxTasks.Size = new System.Drawing.Size(440, 166);
 			this.groupBoxTasks.TabIndex = 7;
 			this.groupBoxTasks.TabStop = false;
 			this.groupBoxTasks.Text = "タスク";
@@ -186,17 +186,17 @@ namespace Launcher.UI {
 			this.listBoxTasks.AccessibleName = "タスク";
 			this.listBoxTasks.Font = new System.Drawing.Font("MS ゴシック", 11F);
 			this.listBoxTasks.HorizontalScrollbar = true;
-			this.listBoxTasks.Location = new System.Drawing.Point(8, 18);
+			this.listBoxTasks.Location = new System.Drawing.Point(8, 16);
 			this.listBoxTasks.Name = "listBoxTasks";
-			this.listBoxTasks.Size = new System.Drawing.Size(352, 134);
+			this.listBoxTasks.Size = new System.Drawing.Size(352, 116);
 			this.listBoxTasks.TabIndex = 0;
 			this.listBoxTasks.DoubleClick += new System.EventHandler(this.listBoxTasks_DoubleClick);
 			//
 			// buttonTaskAdd
 			//
-			this.buttonTaskAdd.Location = new System.Drawing.Point(368, 18);
+			this.buttonTaskAdd.Location = new System.Drawing.Point(368, 16);
 			this.buttonTaskAdd.Name = "buttonTaskAdd";
-			this.buttonTaskAdd.Size = new System.Drawing.Size(64, 23);
+			this.buttonTaskAdd.Size = new System.Drawing.Size(64, 22);
 			this.buttonTaskAdd.TabIndex = 1;
 			this.buttonTaskAdd.Text = "追加";
 			this.buttonTaskAdd.UseVisualStyleBackColor = true;
@@ -204,9 +204,9 @@ namespace Launcher.UI {
 			//
 			// buttonTaskClone
 			//
-			this.buttonTaskClone.Location = new System.Drawing.Point(368, 46);
+			this.buttonTaskClone.Location = new System.Drawing.Point(368, 40);
 			this.buttonTaskClone.Name = "buttonTaskClone";
-			this.buttonTaskClone.Size = new System.Drawing.Size(64, 23);
+			this.buttonTaskClone.Size = new System.Drawing.Size(64, 22);
 			this.buttonTaskClone.TabIndex = 2;
 			this.buttonTaskClone.Text = "複製";
 			this.buttonTaskClone.UseVisualStyleBackColor = true;
@@ -214,9 +214,9 @@ namespace Launcher.UI {
 			//
 			// buttonTaskEdit
 			//
-			this.buttonTaskEdit.Location = new System.Drawing.Point(368, 74);
+			this.buttonTaskEdit.Location = new System.Drawing.Point(368, 64);
 			this.buttonTaskEdit.Name = "buttonTaskEdit";
-			this.buttonTaskEdit.Size = new System.Drawing.Size(64, 23);
+			this.buttonTaskEdit.Size = new System.Drawing.Size(64, 22);
 			this.buttonTaskEdit.TabIndex = 3;
 			this.buttonTaskEdit.Text = "編集";
 			this.buttonTaskEdit.UseVisualStyleBackColor = true;
@@ -224,9 +224,9 @@ namespace Launcher.UI {
 			//
 			// buttonTaskUp
 			//
-			this.buttonTaskUp.Location = new System.Drawing.Point(368, 102);
+			this.buttonTaskUp.Location = new System.Drawing.Point(368, 88);
 			this.buttonTaskUp.Name = "buttonTaskUp";
-			this.buttonTaskUp.Size = new System.Drawing.Size(30, 23);
+			this.buttonTaskUp.Size = new System.Drawing.Size(30, 22);
 			this.buttonTaskUp.TabIndex = 4;
 			this.buttonTaskUp.Text = "↑";
 			this.buttonTaskUp.UseVisualStyleBackColor = true;
@@ -234,9 +234,9 @@ namespace Launcher.UI {
 			//
 			// buttonTaskDown
 			//
-			this.buttonTaskDown.Location = new System.Drawing.Point(402, 102);
+			this.buttonTaskDown.Location = new System.Drawing.Point(402, 88);
 			this.buttonTaskDown.Name = "buttonTaskDown";
-			this.buttonTaskDown.Size = new System.Drawing.Size(30, 23);
+			this.buttonTaskDown.Size = new System.Drawing.Size(30, 22);
 			this.buttonTaskDown.TabIndex = 5;
 			this.buttonTaskDown.Text = "↓";
 			this.buttonTaskDown.UseVisualStyleBackColor = true;
@@ -244,9 +244,9 @@ namespace Launcher.UI {
 			//
 			// buttonTaskDelete
 			//
-			this.buttonTaskDelete.Location = new System.Drawing.Point(368, 130);
+			this.buttonTaskDelete.Location = new System.Drawing.Point(368, 112);
 			this.buttonTaskDelete.Name = "buttonTaskDelete";
-			this.buttonTaskDelete.Size = new System.Drawing.Size(64, 23);
+			this.buttonTaskDelete.Size = new System.Drawing.Size(64, 22);
 			this.buttonTaskDelete.TabIndex = 6;
 			this.buttonTaskDelete.Text = "削除";
 			this.buttonTaskDelete.UseVisualStyleBackColor = true;
@@ -254,9 +254,9 @@ namespace Launcher.UI {
 			//
 			// buttonTaskTest
 			//
-			this.buttonTaskTest.Location = new System.Drawing.Point(8, 156);
+			this.buttonTaskTest.Location = new System.Drawing.Point(8, 138);
 			this.buttonTaskTest.Name = "buttonTaskTest";
-			this.buttonTaskTest.Size = new System.Drawing.Size(96, 23);
+			this.buttonTaskTest.Size = new System.Drawing.Size(108, 22);
 			this.buttonTaskTest.TabIndex = 7;
 			this.buttonTaskTest.Text = "テスト実行(&T)";
 			this.buttonTaskTest.UseVisualStyleBackColor = true;
@@ -276,7 +276,7 @@ namespace Launcher.UI {
 			this.panelContents.Dock = System.Windows.Forms.DockStyle.Fill;
 			this.panelContents.Location = new System.Drawing.Point(0, 0);
 			this.panelContents.Name = "panelContents";
-			this.panelContents.Size = new System.Drawing.Size(457, 386);
+			this.panelContents.Size = new System.Drawing.Size(457, 338);
 			this.panelContents.TabIndex = 0;
 			//
 			// panelFooter
@@ -284,9 +284,9 @@ namespace Launcher.UI {
 			this.panelFooter.Controls.Add(this.buttonCancel);
 			this.panelFooter.Controls.Add(this.buttonOk);
 			this.panelFooter.Dock = System.Windows.Forms.DockStyle.Bottom;
-			this.panelFooter.Location = new System.Drawing.Point(0, 386);
+			this.panelFooter.Location = new System.Drawing.Point(0, 338);
 			this.panelFooter.Name = "panelFooter";
-			this.panelFooter.Size = new System.Drawing.Size(457, 35);
+			this.panelFooter.Size = new System.Drawing.Size(457, 34);
 			this.panelFooter.TabIndex = 1;
 			//
 			// buttonOk
@@ -318,7 +318,7 @@ namespace Launcher.UI {
 			this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
 			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
 			this.CancelButton = this.buttonCancel;
-			this.ClientSize = new System.Drawing.Size(457, 421);
+			this.ClientSize = new System.Drawing.Size(457, 372);
 			this.Controls.Add(this.panelContents);
 			this.Controls.Add(this.panelFooter);
 			this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;

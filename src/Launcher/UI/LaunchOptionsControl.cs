@@ -5,6 +5,8 @@ namespace Launcher.UI;
 
 public sealed class LaunchOptionsControl : UserControl
 {
+    readonly GroupBox showGroup;
+    readonly GroupBox priorityGroup;
     readonly RadioButtonList windowStyles;
     readonly RadioButtonList priorities;
 
@@ -15,8 +17,8 @@ public sealed class LaunchOptionsControl : UserControl
         AutoScaleDimensions = new SizeF(6F, 12F);
         AutoScaleMode = AutoScaleMode.Font;
         Size = new Size(280, 152);
-        var showGroup = new GroupBox { Text = "表示(&S)", Location = Point.Empty, Size = new Size(280, 72) };
-        var priorityGroup = new GroupBox { Text = "優先度(&P)", Location = new Point(0, 80), Size = new Size(240, 72), TabIndex = 1 };
+        showGroup = new GroupBox { Text = "表示(&S)", Location = Point.Empty, Size = new Size(280, 72) };
+        priorityGroup = new GroupBox { Text = "優先度(&P)", Location = new Point(0, 80), Size = new Size(240, 72), TabIndex = 1 };
         windowStyles = new RadioButtonList
         {
             Name = "windowStyles",
@@ -37,6 +39,32 @@ public sealed class LaunchOptionsControl : UserControl
         Controls.Add(priorityGroup);
         ResumeLayout(false);
         PerformLayout();
+    }
+
+    protected override void OnFontChanged(EventArgs e)
+    {
+        base.OnFontChanged(e);
+        if (showGroup is not null) FitGroupsToContents();
+    }
+
+    protected override void OnLayout(LayoutEventArgs e)
+    {
+        base.OnLayout(e);
+        if (showGroup is not null) FitGroupsToContents();
+    }
+
+    void FitGroupsToContents()
+    {
+        int pad = Math.Max(4, Font.Height / 3);
+        int neededWidth = Math.Max(windowStyles.Right, priorities.Right) + pad;
+        if (showGroup.Width < neededWidth) showGroup.Width = neededWidth;
+        if (priorityGroup.Width < neededWidth) priorityGroup.Width = neededWidth;
+        if (showGroup.Height < windowStyles.Bottom + pad) showGroup.Height = windowStyles.Bottom + pad;
+        if (priorityGroup.Top < showGroup.Bottom + pad) priorityGroup.Top = showGroup.Bottom + pad;
+        if (priorityGroup.Height < priorities.Bottom + pad) priorityGroup.Height = priorities.Bottom + pad;
+        int totalWidth = Math.Max(Width, Math.Max(showGroup.Right, priorityGroup.Right));
+        int totalHeight = Math.Max(Height, priorityGroup.Bottom);
+        if (Width != totalWidth || Height != totalHeight) Size = new Size(totalWidth, totalHeight);
     }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]

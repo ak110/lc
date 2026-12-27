@@ -24,9 +24,11 @@ public sealed class InputDialog : Form
             Dock = DockStyle.Fill,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            ColumnCount = 1,
+            ColumnCount = 3,
             RowCount = 3,
         };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -49,26 +51,17 @@ public sealed class InputDialog : Form
             DialogResult = DialogResult.Cancel,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Anchor = AnchorStyles.Right,
             UseVisualStyleBackColor = true,
             TabIndex = 3,
         };
 
-        var buttons = new FlowLayoutPanel
-        {
-            FlowDirection = FlowDirection.RightToLeft,
-            WrapContents = false,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Anchor = AnchorStyles.Right,
-            Margin = Padding.Empty,
-            Padding = Padding.Empty,
-        };
-        buttons.Controls.Add(cancel);
-        buttons.Controls.Add(ok);
-
         layout.Controls.Add(label, 0, 0);
+        layout.SetColumnSpan(label, 3);
         layout.Controls.Add(input, 0, 1);
-        layout.Controls.Add(buttons, 0, 2);
+        layout.SetColumnSpan(input, 3);
+        layout.Controls.Add(ok, 1, 2);
+        layout.Controls.Add(cancel, 2, 2);
         Controls.Add(layout);
 
         AcceptButton = ok;

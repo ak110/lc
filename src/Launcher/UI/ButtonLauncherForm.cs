@@ -256,8 +256,9 @@ public partial class ButtonLauncherForm : AutoHideForm
 
     private static string ButtonLabel(string name, Font font, int width)
     {
-        bool Fits(string label) => TextRenderer.MeasureText(label, font, new Size(width, int.MaxValue),
-            TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl | TextFormatFlags.NoPrefix).Height <= font.Height * 2;
+        const TextFormatFlags flags = TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl | TextFormatFlags.NoPrefix;
+        int twoLineHeight = TextRenderer.MeasureText("あ\nあ", font, new Size(int.MaxValue, int.MaxValue), flags).Height;
+        bool Fits(string label) => TextRenderer.MeasureText(label, font, new Size(width, int.MaxValue), flags).Height <= twoLineHeight;
         if (name.Length == 0 || Fits(name)) return name;
         var text = new StringInfo(name);
         string label = "…";
@@ -293,7 +294,7 @@ public partial class ButtonLauncherForm : AutoHideForm
         {
             ClientSize = ButtonLauncherPresenter.CalculateWindowSize(
                 Data.Columns, Data.Rows,
-                LogicalToDeviceUnits(ButtonWidth), LogicalToDeviceUnits(ButtonHeight),
+                ScaledButtonWidth(), ScaledButtonHeight(),
                 toolStrip1.Height, tabControl1.ItemSize.Height);
 
             FormsHelper.CenterOnCursor(this);
@@ -866,10 +867,14 @@ public partial class ButtonLauncherForm : AutoHideForm
     {
         ClientSize = ButtonLauncherPresenter.CalculateWindowSize(
             Data.Columns, Data.Rows,
-            LogicalToDeviceUnits(ButtonWidth), LogicalToDeviceUnits(ButtonHeight),
+            ScaledButtonWidth(), ScaledButtonHeight(),
             toolStrip1.Height, tabControl1.ItemSize.Height);
         BuildTabs();
     }
+
+    int ScaledButtonWidth() => Math.Max(LogicalToDeviceUnits(ButtonWidth), Font.Height * 4);
+
+    int ScaledButtonHeight() => Math.Max(LogicalToDeviceUnits(ButtonHeight), Font.Height * 5);
 
     private ButtonTab? GetCurrentTabData()
     {

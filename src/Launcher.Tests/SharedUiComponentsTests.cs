@@ -65,7 +65,7 @@ public sealed class SharedUiComponentsTests
             observedTopMost = dialog.TopMost;
             observedOwner = dialog.Owner;
             observedAcceptText = ((Button)dialog.AcceptButton!).Text;
-            dialog.Controls.OfType<TextBox>().Single().Text = "変更した名前";
+            FindTextBox(dialog).Text = "変更した名前";
             (cancel ? dialog.CancelButton : dialog.AcceptButton)!.PerformClick();
         };
         timer.Start();
@@ -75,6 +75,13 @@ public sealed class SharedUiComponentsTests
         observedAcceptText.Should().Be("変更");
         result.Should().Be(cancel ? null : "変更した名前");
     });
+
+    static TextBox FindTextBox(Control parent) =>
+        parent.Controls.Cast<Control>().SelectMany(c => c is TextBox box ? [box] : new[] { FindTextBoxOrNull(c) })
+            .OfType<TextBox>().Single();
+
+    static TextBox? FindTextBoxOrNull(Control parent) =>
+        parent.Controls.Cast<Control>().Select(c => c as TextBox ?? FindTextBoxOrNull(c)).FirstOrDefault(c => c is not null);
 
     [Theory]
     [InlineData(-100000, -100000)]

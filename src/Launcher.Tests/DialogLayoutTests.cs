@@ -358,7 +358,7 @@ public sealed class DialogLayoutTests
     });
 
     static int ScreenRight(Control control) =>
-        control.RectangleToScreen(new Rectangle(Point.Empty, control.Size)).Right;
+        control.Parent!.RectangleToScreen(control.Bounds).Right;
 
     static Form OpenForScaleCheck(string name) => name switch
     {

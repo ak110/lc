@@ -83,18 +83,22 @@ internal sealed class CommandSelectDialog : Form
             TabIndex = 2,
         };
 
-        var buttons = new FlowLayoutPanel
+        var buttons = new TableLayoutPanel
         {
-            FlowDirection = FlowDirection.RightToLeft,
-            WrapContents = false,
+            ColumnCount = 3,
+            RowCount = 1,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Anchor = AnchorStyles.Right,
+            Dock = DockStyle.Fill,
             Margin = Padding.Empty,
             Padding = Padding.Empty,
         };
-        buttons.Controls.Add(cancel);
-        buttons.Controls.Add(ok);
+        buttons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        buttons.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        buttons.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        buttons.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        buttons.Controls.Add(ok, 1, 0);
+        buttons.Controls.Add(cancel, 2, 0);
 
         layout.Controls.Add(listView, 0, 0);
         layout.Controls.Add(buttons, 0, 1);

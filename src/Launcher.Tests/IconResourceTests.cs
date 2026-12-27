@@ -94,6 +94,7 @@ public sealed class IconResourceTests : IDisposable
             while (loadedFiles.TryDequeue(out _)) { }
             using (var management = new CommandManagementForm(host))
             {
+                management.Show();
                 var mgmtList = management.Controls.Find("listView1", true).OfType<ListView>().Single();
                 var editButton = management.Controls.Find("buttonEdit", true).OfType<Button>().Single();
                 mgmtList.Items[0].Selected = true;
