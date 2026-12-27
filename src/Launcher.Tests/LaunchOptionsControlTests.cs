@@ -69,6 +69,24 @@ public sealed class LaunchOptionsControlTests
             }
     });
 
+    [Fact]
+    public void 予定のメッセージを読み戻して再編集しても行が分かれる() => UiAcceptance.Run(() =>
+    {
+        using var data = new UiHostData(new Config());
+        var task = new SchedulerTask { Type = SchedulerTaskType.MessageBox, Message = "前\r\n後" };
+        var schedule = new SchedulerData { Items = [new() { Tasks = [task] }] };
+        schedule.Save(_ => Assert.Fail(), data.BaseName).Should().BeTrue();
+        var restored = SchedulerData.Load(data.BaseName).Value.Items.Single().Tasks.Single();
+        using var form = new SchedulerTaskForm(restored, "変更", new DraftNode());
+        UiAcceptance.InspectDialog(form, () =>
+        {
+            var box = form.Controls.OfType<TextBox>().Single(b => b.Multiline);
+            box.Text.Should().Be("前\r\n後");
+            box.GetLineFromCharIndex(box.TextLength - 1).Should().Be(1);
+            UiAcceptance.PreProcessShortcut(form, Keys.Escape);
+        });
+    });
+
     static T SaveAndLoad<T>(T value)
     {
         string path = Path.GetTempFileName();

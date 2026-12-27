@@ -78,7 +78,12 @@ public sealed class SchedulerTask : ICloneable
     public WindowStyle Show { get; set; } = WindowStyle.Normal;
     public ProcessPriorityLevel Priority { get; set; } = ProcessPriorityLevel.Normal;
 
-    public string Message { get; set; } = string.Empty;
+    public string Message
+    {
+        get;
+        // XMLから読み戻したLFをWindowsの複数行入力欄で表示できる改行に戻す。 pyfltr: allow-comment
+        set => field = value.Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", "\r\n", StringComparison.Ordinal);
+    } = string.Empty;
 
     // 書きかけを編集の対象と結び付ける。Cloneは同じ対象を指し、CloneAsNewは別の対象にする。 pyfltr: allow-comment
     [XmlIgnore]

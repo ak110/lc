@@ -1,3 +1,5 @@
+using System.Text;
+using System.Xml;
 using System.Xml.Serialization;
 
 namespace Launcher.Infrastructure;
@@ -15,8 +17,32 @@ public class ConfigStore
     internal byte[] SerializeToBytes()
     {
         using var buffer = new MemoryStream();
-        new XmlSerializer(GetType()).Serialize(buffer, this);
+        using (var writer = new ConfigXmlWriter(buffer) { Formatting = Formatting.Indented })
+            new XmlSerializer(GetType()).Serialize(writer, this);
         return buffer.ToArray();
+    }
+
+    sealed class ConfigXmlWriter(Stream output) : XmlTextWriter(output, new UTF8Encoding(false))
+    {
+        public override void WriteString(string? text)
+        {
+            if (text is null) return;
+            StringBuilder? filtered = null;
+            int start = 0;
+            for (int i = 0; i < text.Length; i++)
+            {
+                if (XmlConvert.IsXmlChar(text[i])) continue;
+                if (char.IsSurrogatePair(text, i))
+                {
+                    i++;
+                    continue;
+                }
+                filtered ??= new StringBuilder(text.Length);
+                filtered.Append(text, start, i - start);
+                start = i + 1;
+            }
+            base.WriteString(filtered?.Append(text, start, text.Length - start).ToString() ?? text);
+        }
     }
 
     internal static void WriteAtomic(string fileName, byte[] content)

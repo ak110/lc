@@ -7,6 +7,34 @@ namespace Launcher.Tests;
 
 public sealed class ConfigStoreTests
 {
+    [Fact]
+    public void 制御文字だけを除いて全件を保存する()
+    {
+        using var data = new UiHostData(new Config());
+        var commands = new CommandList { Commands = [new() { Name = "a\vb", Param = "x\v<&" }, new() { Name = "later" }] };
+        commands.Save(_ => Assert.Fail(), data.BaseName).Should().BeTrue();
+        CommandList.Load(data.BaseName).Value.Commands.Select(c => (c.Name, c.Param))
+            .Should().Equal(("ab", "x<&"), ("later", ""));
+
+        var buttons = new ButtonLauncherData
+        {
+            Tabs = [new() { Name = "タ\vブ", Buttons = [new() { Name = "ボ\vタン" }, new() { Name = "次" }] }],
+        };
+        buttons.Save(_ => Assert.Fail(), data.BaseName).Should().BeTrue();
+        var tab = ButtonLauncherData.Load(data.BaseName).Value.Tabs.Single();
+        tab.Name.Should().Be("タブ");
+        tab.Buttons.Select(b => b.Name).Should().Equal("ボタン", "次");
+
+        var schedule = new SchedulerData
+        {
+            Items = [new() { Name = "予\v定", Tasks = [new() { Message = "前\v後" }] }, new() { Name = "別" }],
+        };
+        schedule.Save(_ => Assert.Fail(), data.BaseName).Should().BeTrue();
+        var items = SchedulerData.Load(data.BaseName).Value.Items;
+        items.Select(i => i.Name).Should().Equal("予定", "別");
+        items[0].Tasks.Single().Message.Should().Be("前後");
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]

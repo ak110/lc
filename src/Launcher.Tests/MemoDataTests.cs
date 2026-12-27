@@ -83,11 +83,9 @@ public sealed class MemoDataTests
         };
         var original = new MemoData { Tabs = new List<MemoTab> { tab } };
 
-        tab.Name.Should().Be("名前");
-        tab.Text.Should().Be("本文\t\r\n\U0001F600後");
-
-        var xml = XmlTestSerializer.SerializeToString(original);
-        var deserialized = XmlTestSerializer.DeserializeFromString<MemoData>(xml);
+        using var data = new UiHostData(new Config());
+        original.Save(_ => Assert.Fail("保存に失敗した"), data.BaseName).Should().BeTrue();
+        var deserialized = MemoData.Load(data.BaseName).Value;
 
         deserialized.Tabs.Should().ContainSingle();
         deserialized.Tabs[0].Name.Should().Be("名前");
