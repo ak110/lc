@@ -123,39 +123,46 @@ public static class UpdatePerformer
         UpdateBatchOptions? options = null)
     {
         options ??= new UpdateBatchOptions();
-        var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
-            "/d /v:off /s /c \"\"%LC_BATCH%\"\"")
+        var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"))
         {
             UseShellExecute = false,
             WindowStyle = ProcessWindowStyle.Hidden,
         };
-        psi.Environment["LC_TITLE"] = "らんちゃの更新";
-        psi.Environment.Remove("COPY_STARTED");
-        string Variable(string name, string path)
+        string prefix = "LC_";
+        while (psi.Environment.Keys.Any(key => key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+            prefix += "_";
+        psi.Environment[prefix + "TITLE"] = "らんちゃの更新";
+        string Variable(string name, string path, bool temporary = false)
         {
             if (path.Length >= 260)
-                throw new PathTooLongException("更新に使うファイルのパスが長すぎます。らんちゃを浅い階層のフォルダーへ移してください。");
-            psi.Environment[name] = path;
-            return $"%{name}%";
+                throw new PathTooLongException(temporary
+                    ? "一時フォルダー内のファイルのパスが長すぎます。"
+                    : "らんちゃのフォルダー内のファイルのパスが長すぎます。");
+            psi.Environment[prefix + name] = path;
+            return $"%{prefix}{name}%";
         }
 
         string backupRoot = GetBackupDir(appDir, batchPath);
-        string backupDir = Variable("LC_BACKUP", backupRoot);
-        string batch = Variable("LC_BATCH", batchPath);
-        string restored = Variable("LC_RESTORED", RestoredMessagePath(batchPath));
-        string failed = Variable("LC_FAILED", RestoreFailedMessagePath(batchPath));
-        string executable = Variable("LC_EXE", appExe);
-        string Target(int i) => Variable($"LC_TARGET_{i}", Path.Combine(appDir, files[i]));
-        string Backup(int i) => Variable($"LC_BACKUP_{i}", Path.Combine(backupRoot, files[i]));
-        string Source(int i) => Variable($"LC_SOURCE_{i}", Path.Combine(tempDir, files[i]));
+        string backupDir = Variable("BACKUP", backupRoot);
+        string batch = Variable("BATCH", batchPath, temporary: true);
+        psi.Arguments = $"/d /v:off /s /c \"\"{batch}\"\"";
+        string zipPath = Variable("ZIP", tempDir + ".zip", temporary: true);
+        string extracted = Variable("EXTRACTED", tempDir, temporary: true);
+        string restored = Variable("RESTORED", RestoredMessagePath(batchPath), temporary: true);
+        string failed = Variable("FAILED", RestoreFailedMessagePath(batchPath), temporary: true);
+        string executable = Variable("EXE", appExe);
+        string Target(int i) => Variable($"TARGET_{i}", Path.Combine(appDir, files[i]));
+        string Backup(int i) => Variable($"BACKUP_{i}", Path.Combine(backupRoot, files[i]));
+        string Source(int i) => Variable($"SOURCE_{i}", Path.Combine(tempDir, files[i]), temporary: true);
         string Checked(string step, int i, string command) =>
             options.FailSteps.Contains($"{step}:{i}") ? "cmd /c exit 1" : command;
 
         if (options.ResultFilePath is not null)
-            Variable("LC_RESULT", options.ResultFilePath);
+            Variable("RESULT", options.ResultFilePath);
         var sb = new StringBuilder();
         sb.AppendLine("@echo off");
         sb.AppendLine("setlocal");
+        sb.AppendLine("set \"COPY_STARTED=\"");
         sb.AppendLine("title Update");
         sb.AppendLine();
 
@@ -174,7 +181,7 @@ public static class UpdatePerformer
             sb.AppendLine($"if not exist \"{Target(i)}\" goto B{i}_DONE");
             if (Path.GetDirectoryName(files[i]) is { Length: > 0 } parent)
             {
-                string backupParent = Variable($"LC_BACKUP_DIR_{i}", Path.Combine(backupRoot, parent));
+                string backupParent = Variable($"BACKUP_DIR_{i}", Path.Combine(backupRoot, parent));
                 sb.AppendLine($"if not exist \"{backupParent}\\\" mkdir \"{backupParent}\"");
             }
             sb.AppendLine("ver >NUL");
@@ -189,7 +196,7 @@ public static class UpdatePerformer
         {
             if (Path.GetDirectoryName(files[i]) is { Length: > 0 } parent)
             {
-                string targetParent = Variable($"LC_TARGET_DIR_{i}", Path.Combine(appDir, parent));
+                string targetParent = Variable($"TARGET_DIR_{i}", Path.Combine(appDir, parent));
                 sb.AppendLine($"if not exist \"{targetParent}\\\" mkdir \"{targetParent}\"");
             }
             sb.AppendLine("ver >NUL");
@@ -198,10 +205,10 @@ public static class UpdatePerformer
         }
         sb.AppendLine();
 
-        AppendResult(sb, options, "success");
+        AppendResult(sb, options, prefix, "success");
         if (options.ResultFilePath is null)
         {
-            sb.AppendLine($"start \"\" \"{executable}\"");
+            AppendRestart();
         }
         sb.AppendLine($"rd /S /Q \"{backupDir}\"");
         sb.AppendLine("goto CLEANUP");
@@ -223,27 +230,25 @@ public static class UpdatePerformer
             sb.AppendLine($":R{i}_DONE");
         }
         sb.AppendLine("if \"%RESTORE_FAILED%\"==\"1\" goto RESTORE_FAILED");
-        AppendResult(sb, options, "restored");
+        AppendResult(sb, options, prefix, "restored");
         if (options.ResultFilePath is null)
         {
-            sb.AppendLine($"start \"\" \"{executable}\"");
-            AppendNotify(sb, "LC_RESTORED", "Warning");
+            AppendRestart();
+            AppendNotify(sb, prefix, "RESTORED", "Warning");
         }
         sb.AppendLine($"rd /S /Q \"{backupDir}\"");
         sb.AppendLine("goto CLEANUP");
         sb.AppendLine();
 
         sb.AppendLine(":RESTORE_FAILED");
-        AppendResult(sb, options, "restore_failed");
+        AppendResult(sb, options, prefix, "restore_failed");
         if (options.ResultFilePath is null)
         {
-            AppendNotify(sb, "LC_FAILED", "Error");
+            AppendNotify(sb, prefix, "FAILED", "Error");
         }
         sb.AppendLine();
 
         sb.AppendLine(":CLEANUP");
-        string zipPath = Variable("LC_ZIP", tempDir + ".zip");
-        string extracted = Variable("LC_EXTRACTED", tempDir);
         sb.AppendLine($"if exist \"{zipPath}\" del /F /Q \"{zipPath}\"");
         sb.AppendLine($"rd /S /Q \"{extracted}\"");
         sb.AppendLine($"if exist \"{restored}\" del /F /Q \"{restored}\"");
@@ -254,21 +259,35 @@ public static class UpdatePerformer
         sb.AppendLine("exit");
 
         return (sb.ToString(), psi);
-    }
 
-    private static void AppendResult(StringBuilder sb, UpdateBatchOptions options, string result)
-    {
-        if (options.ResultFilePath is not null)
+        void AppendRestart()
         {
-            sb.AppendLine($">\"%LC_RESULT%\" echo {result}");
+            sb.AppendLine("endlocal");
+            sb.AppendLine("setlocal");
+            foreach (string key in psi.Environment.Keys)
+            {
+                if (key.StartsWith(prefix, StringComparison.Ordinal) && key != prefix + "EXE")
+                    sb.AppendLine($"set \"{key}=\"");
+            }
+            // cmdは同じ行の変数を実行前に展開するので、起動先に実行パスの変数を渡さずに済む。 pyfltr: allow-comment
+            sb.AppendLine($"set \"{prefix}EXE=\" & start \"\" \"{executable}\"");
+            sb.AppendLine("endlocal");
         }
     }
 
-    private static void AppendNotify(StringBuilder sb, string variable, string icon)
+    private static void AppendResult(StringBuilder sb, UpdateBatchOptions options, string prefix, string result)
+    {
+        if (options.ResultFilePath is not null)
+        {
+            sb.AppendLine($">\"%{prefix}RESULT%\" echo {result}");
+        }
+    }
+
+    private static void AppendNotify(StringBuilder sb, string prefix, string variable, string icon)
     {
         sb.AppendLine(
             "powershell -NoProfile -ExecutionPolicy Bypass -Command \"Add-Type -AssemblyName System.Windows.Forms; " +
-            $"[void][System.Windows.Forms.MessageBox]::Show((Get-Content -Raw -Encoding UTF8 -LiteralPath $env:{variable}), " +
-            $"$env:LC_TITLE, 'OK', '{icon}')\"");
+            $"[void][System.Windows.Forms.MessageBox]::Show((Get-Content -Raw -Encoding UTF8 -LiteralPath $env:{prefix}{variable}), " +
+            $"$env:{prefix}TITLE, 'OK', '{icon}')\"");
     }
 }

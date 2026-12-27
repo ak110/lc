@@ -46,7 +46,8 @@ public sealed class UpdateForm : Form
         catch (Exception ex)
         {
             DiagnosticLog.Error("Update", ex, "画面の案内に従う");
-            MessageBox.Show(this, $"更新に失敗しました: {ex.Message}\r\n\r\nインストール済みのアプリは変更していません。\r\n{RetryGuidance}", "エラー",
+            string guidance = ex is PathTooLongException ? "らんちゃを終了し、" + ManualUpdate : RetryGuidance;
+            MessageBox.Show(this, $"更新に失敗しました: {ex.Message}\r\n\r\nインストール済みのアプリは変更していません。\r\n{guidance}", "エラー",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             DialogResult = DialogResult.Cancel;
             return;
@@ -65,7 +66,8 @@ public sealed class UpdateForm : Form
         exit();
     }
 
-    internal const string RetryGuidance = "時間をおいてタスクトレイの「ネットワーク更新」をやり直すか、https://github.com/ak110/lc/releases から最新バージョンのZIPをダウンロードして、らんちゃのフォルダーへ上書きで展開してください。";
+    internal const string RetryGuidance = "時間をおいてタスクトレイの「ネットワーク更新」をやり直すか、" + ManualUpdate;
+    private const string ManualUpdate = "https://github.com/ak110/lc/releases から最新バージョンのZIPをダウンロードして、らんちゃのフォルダーへ上書きで展開してください。";
 
     private void InitializeComponents()
     {

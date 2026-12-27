@@ -51,6 +51,35 @@ public sealed class UpdatePerformerTests
             .Should().BeTrue("退避したファイルを残さない");
     }
 
+    [Theory]
+    [InlineData(false, "new")]
+    [InlineData(true, "old")]
+    public void 更新と復旧で起動するアプリに更新前の環境を渡す(bool restore, string version)
+    {
+        using var env = new BatchEnvironment();
+        var options = new UpdateBatchOptions { FailSteps = restore ? ["copy:1"] : [] };
+        var (script, psi) = UpdatePerformer.GenerateBatchScript(BatchEnvironment.FinishedProcessId(),
+            env.AppDir, env.TempDir, env.AppPath("app.cmd"), env.BatchPath, ["app.cmd", "lib.dll"], options);
+        string probe = "";
+        foreach (string key in psi.Environment.Keys.Where(k => k.StartsWith("LC_", StringComparison.OrdinalIgnoreCase)))
+        {
+            string? original = Environment.GetEnvironmentVariable(key);
+            if (original is null)
+                probe += $"@if defined {key} (>\"%~dp0started.txt\" echo leaked& exit)\r\n";
+            else
+                psi.Environment[key].Should().Be(original);
+        }
+        env.WriteApp("app.cmd", probe + StartScript("old"));
+        env.WriteNew("app.cmd", probe + StartScript("new"));
+        env.WriteNew("lib.dll", "new-lib");
+        string[] lines = script.Split("\r\n");
+        env.Execute(string.Join("\r\n", lines.Where(line => !line.StartsWith("powershell ", StringComparison.Ordinal))), psi);
+
+        string started = env.AppPath("started.txt");
+        SpinWait.SpinUntil(() => ReadIfPresent(started)?.EndsWith('\n') == true, TimeSpan.FromSeconds(30)).Should().BeTrue();
+        env.ReadApp("started.txt").Trim().Should().Be(version);
+    }
+
     static string StartScript(string version) => $"@>\"%~dp0started.txt\" echo {version}& exit\r\n";
 
     static int CountWaiting()
@@ -321,6 +350,7 @@ public sealed class UpdatePerformerTests
             var options = new UpdateBatchOptions { ResultFilePath = resultPath, FailSteps = failSteps };
             var (script, psi) = UpdatePerformer.GenerateBatchScript(
                 blockedDeletions is null ? FinishedProcessId() : 0, AppDir, TempDir, AppPath("app.exe"), BatchPath, files, options);
+            string resultKey = psi.Environment.Single(pair => pair.Value == resultPath).Key;
             string[] lines = script.Split("\r\n", StringSplitOptions.None);
             if (blockedDeletions is not null)
             {
@@ -336,7 +366,9 @@ public sealed class UpdatePerformerTests
                 || lines[index].StartsWith("rd /S /Q ", StringComparison.Ordinal)).ToArray();
             foreach (string path in blockedDeletions ?? [])
             {
-                string target = $"%LC_TARGET_{files.IndexOf(path)}%";
+                string targetKey = psi.Environment.Single(pair => pair.Value == AppPath(path)
+                    && pair.Key.EndsWith($"_TARGET_{files.IndexOf(path)}", StringComparison.Ordinal)).Key;
+                string target = $"%{targetKey}%";
                 string prefix = $"if exist \"{target}\" del /F /Q \"{target}\"";
                 int index = Array.FindIndex(lines, line => line.StartsWith(prefix, StringComparison.Ordinal));
                 index.Should().BeGreaterThanOrEqualTo(0);
@@ -344,9 +376,15 @@ public sealed class UpdatePerformerTests
             }
             if (checkpoint is int stop)
             {
-                lines[boundaries[stop]] = $">\"%LC_RESULT%\" echo interrupted\r\nexit /b 99\r\n" + lines[boundaries[stop]];
+                lines[boundaries[stop]] = $">\"%{resultKey}%\" echo interrupted\r\nexit /b 99\r\n" + lines[boundaries[stop]];
             }
             script = string.Join("\r\n", lines);
+            Execute(script, psi);
+            return (File.ReadAllText(resultPath).Trim(), boundaries.Length);
+        }
+
+        public void Execute(string script, ProcessStartInfo psi)
+        {
             UpdatePerformer.WriteBatchFile(BatchPath, script);
 
             psi.CreateNoWindow = true;
@@ -357,7 +395,6 @@ public sealed class UpdatePerformerTests
                 process.WaitForExit();
                 throw new TimeoutException("更新バッチが時間内に終わらなかった");
             }
-            return (File.ReadAllText(resultPath).Trim(), boundaries.Length);
         }
 
         public void Dispose()
@@ -371,7 +408,7 @@ public sealed class UpdatePerformerTests
             File.WriteAllText(path, content);
         }
 
-        private static int FinishedProcessId()
+        public static int FinishedProcessId()
         {
             using var process = Process.Start(new ProcessStartInfo("cmd.exe", "/c exit")
             {
