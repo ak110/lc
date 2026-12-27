@@ -52,7 +52,6 @@ public sealed class CoreArchitectureTests
             Show = WindowStyle.Maximized,
             Priority = ProcessPriorityLevel.High,
             RunAsAdmin = true,
-            IconIndex = 37,
         };
         var button = ButtonEntry.FromCommand(command, 2, 3);
         foreach (var property in typeof(Command).GetProperties(BindingFlags.Public | BindingFlags.Instance))

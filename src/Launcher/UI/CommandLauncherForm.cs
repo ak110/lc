@@ -15,13 +15,18 @@ public partial class CommandLauncherForm : AutoHideForm
 
     bool recurseGuard;
 
-    AsyncIconLoader iconLoader = new(threadPriority: ThreadPriority.BelowNormal);
+    readonly AsyncIconLoader iconLoader;
+    readonly Dictionary<string, int> iconIndices = new(StringComparer.OrdinalIgnoreCase);
+    readonly HashSet<string> requestedIcons = new(StringComparer.OrdinalIgnoreCase);
+    bool? loadedLargeIcon;
 
     System.Windows.Forms.Timer saveConfigTimer;
 
-    public CommandLauncherForm(ApplicationHostForm applicationHostForm, ContextMenuStrip mainMenu)
+    public CommandLauncherForm(ApplicationHostForm applicationHostForm, ContextMenuStrip mainMenu,
+        AsyncIconLoader? iconLoader = null)
     {
         InitializeComponent();
+        this.iconLoader = iconLoader ?? new AsyncIconLoader(threadPriority: ThreadPriority.BelowNormal);
         ContextMenuStrip = mainMenu;
         Visible = false;
 
@@ -33,7 +38,7 @@ public partial class CommandLauncherForm : AutoHideForm
             () => ownerForm.CommandList,
             () => ownerForm.Config);
 
-        iconLoader.IconLoaded += iconLoader_IconLoaded;
+        this.iconLoader.IconLoaded += iconLoader_IconLoaded;
 
         listView1.GetType().GetProperty("DoubleBuffered",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
@@ -118,7 +123,14 @@ public partial class CommandLauncherForm : AutoHideForm
             WindowHelper.EnableCloseButton(this);
         }
 
-        ReloadIcons();
+        if (loadedLargeIcon != ownerForm.Config.LargeIcon)
+        {
+            ReloadIcons();
+        }
+        else
+        {
+            SyncIcons();
+        }
 
         ownerForm.RequestEnvironmentReplacement();
     }
@@ -126,22 +138,35 @@ public partial class CommandLauncherForm : AutoHideForm
     public void RefreshCommandList()
     {
         textBox1_TextChanged(this, EventArgs.Empty);
+        SyncIcons();
     }
 
     private void ReloadIcons()
     {
         iconLoader.Clear();
+        iconIndices.Clear();
+        requestedIcons.Clear();
         foreach (ListViewItem item in listView1.Items)
         {
             item.ImageIndex = -1;
         }
         imageList1.Images.Clear();
         bool largeIcon = ownerForm.Config.LargeIcon;
+        loadedLargeIcon = largeIcon;
         imageList1.ImageSize = largeIcon ? new Size(32, 32) : new Size(16, 16);
+        SyncIcons();
+    }
+
+    private void SyncIcons()
+    {
+        if (loadedLargeIcon is null) return;
+        bool largeIcon = loadedLargeIcon.Value;
         foreach (Command command in ownerForm.CommandList.Commands)
         {
-            command.IconIndex = -1;
-            iconLoader.Load(command.FileName, !largeIcon, command);
+            if (!string.IsNullOrEmpty(command.FileName) && requestedIcons.Add(command.FileName))
+            {
+                iconLoader.Load(command.FileName, !largeIcon, command.FileName);
+            }
         }
     }
 
@@ -419,7 +444,6 @@ public partial class CommandLauncherForm : AutoHideForm
             if (form.ShowDialogOver(this) == DialogResult.OK)
             {
                 ownerForm.SaveEditedCommand(command);
-                ApplyConfig();
                 textBox1.Clear();
             }
         }
@@ -434,9 +458,7 @@ public partial class CommandLauncherForm : AutoHideForm
             ActivateTextBox();
             if (ConfirmDialog.ShowDelete(this, $"「{command.Name}」"))
             {
-                ownerForm.CommandList.Commands.Remove(command);
-                ownerForm.CommandList.Save(ownerForm.ReportSaveFailure, ownerForm.ConfigurationBaseName);
-                listView1.Items.Remove(removeItem);
+                ownerForm.DeleteCommands([command]);
                 textBox1.Clear();
             }
         }
@@ -453,11 +475,7 @@ public partial class CommandLauncherForm : AutoHideForm
             form.Text += " (複製の作成)";
             if (form.ShowDialogOver(this) == DialogResult.OK)
             {
-                new ReplaceEnvList(ownerForm.Config.ReplaceEnv).Replace(command);
-                ownerForm.CommandList.Add(command);
-                ownerForm.CommandList.Save(ownerForm.ReportSaveFailure, ownerForm.ConfigurationBaseName);
-                ApplyConfig();
-                textBox1_TextChanged(this, EventArgs.Empty);
+                ownerForm.AddCommand(command);
             }
         }
     }
@@ -470,17 +488,20 @@ public partial class CommandLauncherForm : AutoHideForm
     {
         IconReceiver.Receive(this, iconLoader, e, icon =>
         {
-            Command command = (Command)e.Arg!;
-            imageList1.Images.Add(icon);
-            imageList1.Images.SetKeyName(imageList1.Images.Count - 1, command.FileName);
-            command.IconIndex = imageList1.Images.IndexOfKey(command.FileName);
+            string fileName = (string)e.Arg!;
+            if (!iconIndices.TryGetValue(fileName, out int index))
+            {
+                imageList1.Images.Add(icon);
+                index = imageList1.Images.Count - 1;
+                iconIndices[fileName] = index;
+            }
             foreach (ListViewItem item in listView1.Items)
             {
-                if (command.Equals(item.Tag))
+                if (item.Tag is Command command
+                    && string.Equals(command.FileName, fileName, StringComparison.OrdinalIgnoreCase))
                 {
-                    item.ImageIndex = command.IconIndex;
+                    item.ImageIndex = index;
                     listView1.RedrawItems(item.Index, item.Index, true);
-                    break;
                 }
             }
         });
@@ -506,9 +527,10 @@ public partial class CommandLauncherForm : AutoHideForm
         {
             ListViewItem item = new ListViewItem(command.Name);
             item.SubItems.Add(command.FileName + " " + command.Param);
-            if (0 <= command.IconIndex)
+            if (!string.IsNullOrEmpty(command.FileName)
+                && iconIndices.TryGetValue(command.FileName, out int iconIndex))
             {
-                item.ImageIndex = command.IconIndex;
+                item.ImageIndex = iconIndex;
             }
             item.Tag = command;
             items[idx++] = item;
@@ -549,10 +571,7 @@ public partial class CommandLauncherForm : AutoHideForm
                         ownerForm.Drafts.Child(("追加", command.Name)));
                     if (form.ShowDialogOver(this) == DialogResult.OK)
                     {
-                        new ReplaceEnvList(ownerForm.Config.ReplaceEnv).Replace(command);
-                        ownerForm.CommandList.Add(command);
-                        ownerForm.CommandList.Save(ownerForm.ReportSaveFailure, ownerForm.ConfigurationBaseName);
-                        ApplyConfig();
+                        ownerForm.AddCommand(command);
                         textBox1.Clear();
                     }
                 }
@@ -565,7 +584,6 @@ public partial class CommandLauncherForm : AutoHideForm
                     if (form.ShowDialogOver(this) == DialogResult.OK)
                     {
                         ownerForm.SaveEditedCommand(result.TargetCommand!);
-                        ApplyConfig();
                         textBox1.Clear();
                     }
                 }

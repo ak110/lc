@@ -60,14 +60,81 @@ public sealed class IconResourceTests : IDisposable
     }
 
     [Fact]
-    public void コマンド型のアイコンを読み直す間は以前の番号を使わない() => WithHost(host =>
+    public void コマンド型はサイズ変更時にアイコンをリセットし管理画面の編集と追加では必要な分だけ読み込む() => UiAcceptance.Run(() =>
     {
-        var command = new Command { Name = "登録済み", FileName = "a.exe", IconIndex = 0 };
-        host.CommandList.Add(command);
+        var loadedFiles = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        using var loader = new AsyncIconLoader(workerCount: 1, extractIcon: (file, _) =>
+        {
+            loadedFiles.Enqueue(file);
+            return (Icon)SystemIcons.Application.Clone();
+        });
+        using var data = new UiHostData(new Config
+        {
+            TrayIcon = false,
+            HotKey = "",
+            HideFirst = true,
+            LargeIcon = false,
+            ReplaceEnv = [],
+        });
+        data.Write(".cmd.cfg", new CommandList { Commands = [new Command { Name = "登録済み", FileName = "a.exe" }] });
+        using var host = new ApplicationHostForm(data.BaseName, commandIconLoader: loader);
+        try
+        {
+            var launcher = host.OwnedForms.OfType<CommandLauncherForm>().Single();
+            var list = launcher.Controls.Find("listView1", true).OfType<ListView>().Single();
 
-        host.OwnedForms.OfType<CommandLauncherForm>().Single().ApplyConfig();
+            SpinWait.SpinUntil(() =>
+            {
+                Application.DoEvents();
+                return list.Items.Count == 1 && list.Items[0].ImageIndex >= 0;
+            }, TimeSpan.FromSeconds(20)).Should().BeTrue();
+            int oldIndex = list.Items[0].ImageIndex;
+            loadedFiles.ToArray().Should().Equal("a.exe");
 
-        command.IconIndex.Should().Be(-1);
+            while (loadedFiles.TryDequeue(out _)) { }
+            using (var management = new CommandManagementForm(host))
+            {
+                var mgmtList = management.Controls.Find("listView1", true).OfType<ListView>().Single();
+                var editButton = management.Controls.Find("buttonEdit", true).OfType<Button>().Single();
+                mgmtList.Items[0].Selected = true;
+                UiAcceptance.OperateChild<EditCommandForm>(editButton.PerformClick, dialog =>
+                {
+                    dialog.Controls["textBox2"]!.Text = "b.exe";
+                    dialog.AcceptButton!.PerformClick();
+                });
+            }
+
+            SpinWait.SpinUntil(() =>
+            {
+                Application.DoEvents();
+                return list.Items.Count == 1 && list.Items[0].ImageIndex >= 0 && list.Items[0].ImageIndex != oldIndex;
+            }, TimeSpan.FromSeconds(20)).Should().BeTrue("管理画面で実行ファイルを変えた後に新しいアイコンへ更新される");
+            loadedFiles.ToArray().Should().Equal("b.exe");
+
+            while (loadedFiles.TryDequeue(out _)) { }
+            host.AddCommand(new Command { Name = "追加", FileName = "c.exe" }).Should().BeTrue();
+            SpinWait.SpinUntil(() =>
+            {
+                Application.DoEvents();
+                return list.Items.Count == 2 && list.Items.Cast<ListViewItem>().All(item => item.ImageIndex >= 0);
+            }, TimeSpan.FromSeconds(20)).Should().BeTrue();
+            loadedFiles.ToArray().Should().Equal("c.exe");
+
+            while (loadedFiles.TryDequeue(out _)) { }
+            host.Config.LargeIcon = true;
+            launcher.ApplyConfig();
+            list.Items.Cast<ListViewItem>().Should().OnlyContain(item => item.ImageIndex == -1);
+            SpinWait.SpinUntil(() =>
+            {
+                Application.DoEvents();
+                return list.Items.Cast<ListViewItem>().All(item => item.ImageIndex >= 0);
+            }, TimeSpan.FromSeconds(20)).Should().BeTrue();
+            loadedFiles.ToArray().Should().BeEquivalentTo(["b.exe", "c.exe"]);
+        }
+        finally
+        {
+            host.Close();
+        }
     });
 
     [Fact]

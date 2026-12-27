@@ -175,6 +175,5 @@ public sealed class CommandTests
         cmd.Show.Should().Be(WindowStyle.Normal);
         cmd.Priority.Should().Be(ProcessPriorityLevel.Normal);
         cmd.RunAsAdmin.Should().BeFalse();
-        cmd.IconIndex.Should().Be(-1);
     }
 }

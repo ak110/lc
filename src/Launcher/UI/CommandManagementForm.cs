@@ -6,13 +6,16 @@ namespace Launcher.UI;
 public partial class CommandManagementForm : Form
 {
     readonly ApplicationHostForm owner;
-    readonly AsyncIconLoader iconLoader = new();
+    readonly AsyncIconLoader iconLoader;
+    readonly Dictionary<string, int> iconIndices = new(StringComparer.OrdinalIgnoreCase);
+    readonly HashSet<string> requestedIcons = new(StringComparer.OrdinalIgnoreCase);
     ImageList? imageList;
 
-    public CommandManagementForm(ApplicationHostForm owner)
+    public CommandManagementForm(ApplicationHostForm owner, AsyncIconLoader? iconLoader = null)
     {
         InitializeComponent();
         this.owner = owner;
+        this.iconLoader = iconLoader ?? new AsyncIconLoader();
         owner.CommandsChanged += Owner_CommandsChanged;
 
         imageList = new ImageList
@@ -21,7 +24,7 @@ public partial class CommandManagementForm : Form
             ColorDepth = ColorDepth.Depth32Bit,
         };
         listView1.SmallImageList = imageList;
-        iconLoader.IconLoaded += IconLoader_IconLoaded;
+        this.iconLoader.IconLoaded += IconLoader_IconLoaded;
 
         _ = Handle;
         LoadCommands();
@@ -31,8 +34,6 @@ public partial class CommandManagementForm : Form
     {
         listView1.BeginUpdate();
         listView1.Items.Clear();
-        iconLoader.Clear();
-        imageList?.Images.Clear();
 
         foreach (var cmd in owner.CommandList.Commands)
         {
@@ -43,12 +44,18 @@ public partial class CommandManagementForm : Form
             item.SubItems.Add(cmd.FileName ?? "");
             item.SubItems.Add(cmd.Param ?? "");
             item.SubItems.Add(cmd.WorkDir ?? "");
-            listView1.Items.Add(item);
-
             if (!string.IsNullOrEmpty(cmd.FileName))
             {
-                iconLoader.Load(cmd.FileName, true, item);
+                if (iconIndices.TryGetValue(cmd.FileName, out int iconIndex))
+                {
+                    item.ImageIndex = iconIndex;
+                }
+                else if (requestedIcons.Add(cmd.FileName))
+                {
+                    iconLoader.Load(cmd.FileName, true, cmd.FileName);
+                }
             }
+            listView1.Items.Add(item);
         }
         listView1.EndUpdate();
         UpdateButtonState();
@@ -60,12 +67,21 @@ public partial class CommandManagementForm : Form
     {
         IconReceiver.Receive(this, iconLoader, e, icon =>
         {
-            var item = (ListViewItem)e.Arg!;
-            if (item.ListView is null) return;
-
-            int index = imageList!.Images.Count;
-            imageList.Images.Add(icon);
-            item.ImageIndex = index;
+            string fileName = (string)e.Arg!;
+            if (!iconIndices.TryGetValue(fileName, out int index))
+            {
+                index = imageList!.Images.Count;
+                imageList.Images.Add(icon);
+                iconIndices[fileName] = index;
+            }
+            foreach (ListViewItem item in listView1.Items)
+            {
+                if (item.Tag is Command cmd
+                    && string.Equals(cmd.FileName, fileName, StringComparison.OrdinalIgnoreCase))
+                {
+                    item.ImageIndex = index;
+                }
+            }
         });
     }
 
@@ -122,26 +138,12 @@ public partial class CommandManagementForm : Form
             return;
         }
 
-        List<ListViewItem> toRemove = [];
+        List<Command> toRemove = [];
         foreach (ListViewItem item in listView1.SelectedItems)
         {
-            toRemove.Add(item);
+            toRemove.Add((Command)item.Tag!);
         }
-        listView1.BeginUpdate();
-        foreach (var item in toRemove)
-        {
-            owner.CommandList.Commands.Remove((Command)item.Tag!);
-            listView1.Items.Remove(item);
-        }
-        listView1.EndUpdate();
-
-        SaveAndApply();
-    }
-
-    private void SaveAndApply()
-    {
-        owner.CommandList.Save(owner.ReportSaveFailure, owner.ConfigurationBaseName);
-        owner.RefreshCommandLauncherFormCommandList();
+        owner.DeleteCommands(toRemove);
     }
 
     protected override void Dispose(bool disposing)

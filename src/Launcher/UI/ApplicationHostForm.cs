@@ -81,7 +81,7 @@ public partial class ApplicationHostForm : Form
     public DraftNode Drafts { get; } = new();
 
     public ApplicationHostForm(string? baseName = null, int schedulerCheckIntervalMilliseconds = 30000,
-        TimeProvider? schedulerTimeProvider = null)
+        TimeProvider? schedulerTimeProvider = null, AsyncIconLoader? commandIconLoader = null)
     {
         ConfigurationBaseName = baseName;
         this.schedulerTimeProvider = schedulerTimeProvider;
@@ -133,7 +133,7 @@ public partial class ApplicationHostForm : Form
                 if (!shuttingDown) a();
             }));
 
-        commandLauncherForm = new CommandLauncherForm(this, contextMenuStrip1);
+        commandLauncherForm = new CommandLauncherForm(this, contextMenuStrip1, commandIconLoader);
         ErrorReporter.Instance.SetOwner(this, GetVisibleOwner);
         commandLauncherForm.PreInitialize();
         if (!config.HideFirst)
@@ -331,6 +331,15 @@ public partial class ApplicationHostForm : Form
     public void ReportSaveFailure(ConfigSaveFailure failure) => MessageBox.Show(
         GetVisibleOwner(), failure.Message, AppVersion.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
 
+    public bool AddCommand(Command command)
+    {
+        CommandList.Add(command);
+        bool saved = CommandList.Save(ReportSaveFailure, ConfigurationBaseName);
+        RefreshCommandLauncherFormCommandList();
+        RequestEnvironmentReplacement();
+        return saved;
+    }
+
     public bool SaveEditedCommand(Command command)
     {
         if (!CommandList.Commands.Contains(command))
@@ -340,6 +349,20 @@ public partial class ApplicationHostForm : Form
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
+        bool saved = CommandList.Save(ReportSaveFailure, ConfigurationBaseName);
+        RefreshCommandLauncherFormCommandList();
+        RequestEnvironmentReplacement();
+        return saved;
+    }
+
+    public bool DeleteCommands(IEnumerable<Command> commands)
+    {
+        bool removed = false;
+        foreach (var command in commands)
+        {
+            removed |= CommandList.Commands.Remove(command);
+        }
+        if (!removed) return false;
         bool saved = CommandList.Save(ReportSaveFailure, ConfigurationBaseName);
         RefreshCommandLauncherFormCommandList();
         RequestEnvironmentReplacement();

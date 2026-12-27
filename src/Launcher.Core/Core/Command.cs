@@ -1,4 +1,3 @@
-using System.Xml.Serialization;
 using Launcher.Infrastructure;
 
 namespace Launcher.Core;
@@ -25,9 +24,6 @@ public class Command : ICloneable, IComparable<Command>, IComparable
     public WindowStyle Show { get; set; } = WindowStyle.Normal;
     public ProcessPriorityLevel Priority { get; set; } = ProcessPriorityLevel.Normal;
     public bool RunAsAdmin { get; set; }
-
-    [XmlIgnore]
-    public int IconIndex { get; set; } = -1;
 
     public Command Clone()
     {
