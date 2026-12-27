@@ -45,7 +45,7 @@ public static class UpdatePerformer
             var extractedFiles = GetRelativeFiles(tempDir);
 
             progress?.Report("更新を適用しています...");
-            string batchContent = GenerateBatchScript(
+            var (batchContent, psi) = GenerateBatchScript(
                 processId ?? Environment.ProcessId,
                 appDir,
                 tempDir,
@@ -56,12 +56,6 @@ public static class UpdatePerformer
             WriteMessageFiles(batchPath, appDir, GetBackupDir(appDir, batchPath));
             WriteBatchFile(batchPath, batchContent);
 
-            var psi = new ProcessStartInfo
-            {
-                FileName = batchPath,
-                UseShellExecute = true,
-                WindowStyle = ProcessWindowStyle.Hidden,
-            };
             using var process = Process.Start(psi);
         }
         catch
@@ -91,8 +85,7 @@ public static class UpdatePerformer
     /// <include file="UpdatePerformerDocumentation.xml" path="/documentation/member[@name='WriteBatchFile']/*" /> <!-- pyfltr: allow-comment -->
     public static void WriteBatchFile(string batchPath, string batchContent)
     {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        File.WriteAllText(batchPath, batchContent, Encoding.GetEncoding(932));
+        File.WriteAllText(batchPath, batchContent, Encoding.ASCII);
     }
 
     public static string GetBackupDir(string appDir, string batchPath)
@@ -125,18 +118,41 @@ public static class UpdatePerformer
     }
 
     /// <include file="UpdatePerformerDocumentation.xml" path="/documentation/member[@name='GenerateBatchScript']/*" /> <!-- pyfltr: allow-comment -->
-    public static string GenerateBatchScript(
+    public static (string Script, ProcessStartInfo StartInfo) GenerateBatchScript(
         int pid, string appDir, string tempDir, string appExe, string batchPath, List<string> files,
         UpdateBatchOptions? options = null)
     {
         options ??= new UpdateBatchOptions();
-        string backupDir = GetBackupDir(appDir, batchPath);
-        string Target(int i) => Path.Combine(appDir, files[i]);
-        string Backup(int i) => Path.Combine(backupDir, files[i]);
-        string Source(int i) => Path.Combine(tempDir, files[i]);
+        var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+            "/d /v:off /s /c \"\"%LC_BATCH%\"\"")
+        {
+            UseShellExecute = false,
+            WindowStyle = ProcessWindowStyle.Hidden,
+        };
+        psi.Environment["LC_TITLE"] = "らんちゃの更新";
+        psi.Environment.Remove("COPY_STARTED");
+        string Variable(string name, string path)
+        {
+            if (path.Length >= 260)
+                throw new PathTooLongException("更新に使うファイルのパスが長すぎます。らんちゃを浅い階層のフォルダーへ移してください。");
+            psi.Environment[name] = path;
+            return $"%{name}%";
+        }
+
+        string backupRoot = GetBackupDir(appDir, batchPath);
+        string backupDir = Variable("LC_BACKUP", backupRoot);
+        string batch = Variable("LC_BATCH", batchPath);
+        string restored = Variable("LC_RESTORED", RestoredMessagePath(batchPath));
+        string failed = Variable("LC_FAILED", RestoreFailedMessagePath(batchPath));
+        string executable = Variable("LC_EXE", appExe);
+        string Target(int i) => Variable($"LC_TARGET_{i}", Path.Combine(appDir, files[i]));
+        string Backup(int i) => Variable($"LC_BACKUP_{i}", Path.Combine(backupRoot, files[i]));
+        string Source(int i) => Variable($"LC_SOURCE_{i}", Path.Combine(tempDir, files[i]));
         string Checked(string step, int i, string command) =>
             options.FailSteps.Contains($"{step}:{i}") ? "cmd /c exit 1" : command;
 
+        if (options.ResultFilePath is not null)
+            Variable("LC_RESULT", options.ResultFilePath);
         var sb = new StringBuilder();
         sb.AppendLine("@echo off");
         sb.AppendLine("setlocal");
@@ -156,9 +172,9 @@ public static class UpdatePerformer
         for (int i = 0; i < files.Count; i++)
         {
             sb.AppendLine($"if not exist \"{Target(i)}\" goto B{i}_DONE");
-            string backupParent = Path.GetDirectoryName(Backup(i))!;
-            if (!string.Equals(backupParent, backupDir, StringComparison.OrdinalIgnoreCase))
+            if (Path.GetDirectoryName(files[i]) is { Length: > 0 } parent)
             {
+                string backupParent = Variable($"LC_BACKUP_DIR_{i}", Path.Combine(backupRoot, parent));
                 sb.AppendLine($"if not exist \"{backupParent}\\\" mkdir \"{backupParent}\"");
             }
             sb.AppendLine("ver >NUL");
@@ -171,9 +187,9 @@ public static class UpdatePerformer
         sb.AppendLine("set \"COPY_STARTED=1\"");
         for (int i = 0; i < files.Count; i++)
         {
-            string targetParent = Path.GetDirectoryName(Target(i))!;
-            if (!string.Equals(targetParent, appDir.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+            if (Path.GetDirectoryName(files[i]) is { Length: > 0 } parent)
             {
+                string targetParent = Variable($"LC_TARGET_DIR_{i}", Path.Combine(appDir, parent));
                 sb.AppendLine($"if not exist \"{targetParent}\\\" mkdir \"{targetParent}\"");
             }
             sb.AppendLine("ver >NUL");
@@ -185,7 +201,7 @@ public static class UpdatePerformer
         AppendResult(sb, options, "success");
         if (options.ResultFilePath is null)
         {
-            sb.AppendLine($"start \"\" \"{appExe}\"");
+            sb.AppendLine($"start \"\" \"{executable}\"");
         }
         sb.AppendLine($"rd /S /Q \"{backupDir}\"");
         sb.AppendLine("goto CLEANUP");
@@ -210,8 +226,8 @@ public static class UpdatePerformer
         AppendResult(sb, options, "restored");
         if (options.ResultFilePath is null)
         {
-            sb.AppendLine($"start \"\" \"{appExe}\"");
-            AppendNotify(sb, RestoredMessagePath(batchPath), "Warning");
+            sb.AppendLine($"start \"\" \"{executable}\"");
+            AppendNotify(sb, "LC_RESTORED", "Warning");
         }
         sb.AppendLine($"rd /S /Q \"{backupDir}\"");
         sb.AppendLine("goto CLEANUP");
@@ -221,38 +237,38 @@ public static class UpdatePerformer
         AppendResult(sb, options, "restore_failed");
         if (options.ResultFilePath is null)
         {
-            AppendNotify(sb, RestoreFailedMessagePath(batchPath), "Error");
+            AppendNotify(sb, "LC_FAILED", "Error");
         }
         sb.AppendLine();
 
         sb.AppendLine(":CLEANUP");
-        string zipPath = tempDir + ".zip";
+        string zipPath = Variable("LC_ZIP", tempDir + ".zip");
+        string extracted = Variable("LC_EXTRACTED", tempDir);
         sb.AppendLine($"if exist \"{zipPath}\" del /F /Q \"{zipPath}\"");
-        sb.AppendLine($"rd /S /Q \"{tempDir}\"");
-        sb.AppendLine($"if exist \"{RestoredMessagePath(batchPath)}\" del /F /Q \"{RestoredMessagePath(batchPath)}\"");
-        sb.AppendLine($"if exist \"{RestoreFailedMessagePath(batchPath)}\" del /F /Q \"{RestoreFailedMessagePath(batchPath)}\"");
+        sb.AppendLine($"rd /S /Q \"{extracted}\"");
+        sb.AppendLine($"if exist \"{restored}\" del /F /Q \"{restored}\"");
+        sb.AppendLine($"if exist \"{failed}\" del /F /Q \"{failed}\"");
         sb.AppendLine();
 
-        sb.AppendLine($"del /F /Q \"{batchPath}\"");
+        sb.AppendLine($"del /F /Q \"{batch}\"");
         sb.AppendLine("exit");
 
-        return sb.ToString();
+        return (sb.ToString(), psi);
     }
 
     private static void AppendResult(StringBuilder sb, UpdateBatchOptions options, string result)
     {
         if (options.ResultFilePath is not null)
         {
-            sb.AppendLine($">\"{options.ResultFilePath}\" echo {result}");
+            sb.AppendLine($">\"%LC_RESULT%\" echo {result}");
         }
     }
 
-    private static void AppendNotify(StringBuilder sb, string messagePath, string icon)
+    private static void AppendNotify(StringBuilder sb, string variable, string icon)
     {
-        string literal = messagePath.Replace("'", "''");
         sb.AppendLine(
             "powershell -NoProfile -ExecutionPolicy Bypass -Command \"Add-Type -AssemblyName System.Windows.Forms; " +
-            $"[void][System.Windows.Forms.MessageBox]::Show((Get-Content -Raw -Encoding UTF8 -LiteralPath '{literal}'), " +
-            $"'らんちゃの更新', 'OK', '{icon}')\"");
+            $"[void][System.Windows.Forms.MessageBox]::Show((Get-Content -Raw -Encoding UTF8 -LiteralPath $env:{variable}), " +
+            $"$env:LC_TITLE, 'OK', '{icon}')\"");
     }
 }

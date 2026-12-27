@@ -279,23 +279,15 @@ public sealed class UpdatePerformerTests
         catch (IOException) { return null; }
     }
 
-    /// <summary>
-    /// 生成した更新バッチを隔離フォルダで実行する環境。
-    /// 更新バッチはCP932で書くため、コードページが932の環境 (日本語版Windows) ではフォルダ名に日本語を含め、
-    /// CP932での書き込みも検証する。それ以外の環境 (CIのランナーなど) ではcmdが日本語のパスを解釈できないため、ASCIIのフォルダ名で動作を検証する。
-    /// </summary>
     private sealed class BatchEnvironment : IDisposable
     {
-        private static readonly bool JapaneseCodePage =
-            System.Globalization.CultureInfo.InstalledUICulture.TextInfo.OEMCodePage == 932;
-
         private readonly string _root;
 
         public BatchEnvironment()
         {
             _root = Path.Combine(Path.GetTempPath(),
-                (JapaneseCodePage ? "らんちゃ更新テスト_" : "lc_update_test_") + Guid.NewGuid().ToString("N")[..8]);
-            AppDir = Path.Combine(_root, JapaneseCodePage ? "アプリ" : "app");
+                "らんちゃ 100%〜😀_한글_é_" + Guid.NewGuid().ToString("N")[..8]);
+            AppDir = Path.Combine(_root, "アプリ");
             TempDir = Path.Combine(_root, "update");
             BatchPath = Path.Combine(_root, "_launcher_update_test.bat");
             Directory.CreateDirectory(AppDir);
@@ -327,7 +319,7 @@ public sealed class UpdatePerformerTests
         {
             string resultPath = Path.Combine(_root, "result.txt");
             var options = new UpdateBatchOptions { ResultFilePath = resultPath, FailSteps = failSteps };
-            string script = UpdatePerformer.GenerateBatchScript(
+            var (script, psi) = UpdatePerformer.GenerateBatchScript(
                 blockedDeletions is null ? FinishedProcessId() : 0, AppDir, TempDir, AppPath("app.exe"), BatchPath, files, options);
             string[] lines = script.Split("\r\n", StringSplitOptions.None);
             if (blockedDeletions is not null)
@@ -344,7 +336,7 @@ public sealed class UpdatePerformerTests
                 || lines[index].StartsWith("rd /S /Q ", StringComparison.Ordinal)).ToArray();
             foreach (string path in blockedDeletions ?? [])
             {
-                string target = AppPath(path);
+                string target = $"%LC_TARGET_{files.IndexOf(path)}%";
                 string prefix = $"if exist \"{target}\" del /F /Q \"{target}\"";
                 int index = Array.FindIndex(lines, line => line.StartsWith(prefix, StringComparison.Ordinal));
                 index.Should().BeGreaterThanOrEqualTo(0);
@@ -352,17 +344,12 @@ public sealed class UpdatePerformerTests
             }
             if (checkpoint is int stop)
             {
-                lines[boundaries[stop]] = $">\"{resultPath}\" echo interrupted\r\nexit /b 99\r\n" + lines[boundaries[stop]];
+                lines[boundaries[stop]] = $">\"%LC_RESULT%\" echo interrupted\r\nexit /b 99\r\n" + lines[boundaries[stop]];
             }
             script = string.Join("\r\n", lines);
             UpdatePerformer.WriteBatchFile(BatchPath, script);
 
-            var psi = new ProcessStartInfo("cmd.exe", $"/d /c \"\"{BatchPath}\"\"")
-            {
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            };
-            psi.Environment.Remove("COPY_STARTED");
+            psi.CreateNoWindow = true;
             using var process = Process.Start(psi)!;
             if (!process.WaitForExit(60_000))
             {
