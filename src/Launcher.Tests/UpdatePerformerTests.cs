@@ -58,7 +58,7 @@ public sealed class UpdatePerformerTests
     {
         using var env = new BatchEnvironment();
         var options = new UpdateBatchOptions { FailSteps = restore ? ["copy:1"] : [] };
-        var (script, psi) = UpdatePerformer.GenerateBatchScript(BatchEnvironment.FinishedProcessId(),
+        var (script, psi) = UpdatePerformer.GenerateBatchScript(Environment.ProcessId,
             env.AppDir, env.TempDir, env.AppPath("app.cmd"), env.BatchPath, ["app.cmd", "lib.dll"], options);
         string probe = "";
         foreach (string key in psi.Environment.Keys.Where(k => k.StartsWith("LC_", StringComparison.OrdinalIgnoreCase)))
@@ -349,15 +349,9 @@ public sealed class UpdatePerformerTests
             string resultPath = Path.Combine(_root, "result.txt");
             var options = new UpdateBatchOptions { ResultFilePath = resultPath, FailSteps = failSteps };
             var (script, psi) = UpdatePerformer.GenerateBatchScript(
-                blockedDeletions is null ? FinishedProcessId() : 0, AppDir, TempDir, AppPath("app.exe"), BatchPath, files, options);
+                Environment.ProcessId, AppDir, TempDir, AppPath("app.exe"), BatchPath, files, options);
             string resultKey = psi.Environment.Single(pair => pair.Value == resultPath).Key;
             string[] lines = script.Split("\r\n", StringSplitOptions.None);
-            if (blockedDeletions is not null)
-            {
-                int wait = Array.IndexOf(lines, ":WAIT_LOOP");
-                wait.Should().BeGreaterThanOrEqualTo(0);
-                lines[wait] = "goto WAIT_DONE\r\n" + lines[wait];
-            }
             int[] boundaries = Enumerable.Range(0, lines.Length).Where(index =>
                 lines[index].StartsWith("ver >NUL", StringComparison.Ordinal)
                 || lines[index].Contains(" mkdir ", StringComparison.Ordinal)
@@ -385,7 +379,9 @@ public sealed class UpdatePerformerTests
 
         public void Execute(string script, ProcessStartInfo psi)
         {
-            UpdatePerformer.WriteBatchFile(BatchPath, script);
+            // 終了待ちは配信からの試験で検証する。ここではPIDの再利用に左右されずファイル操作から始める。 pyfltr: allow-comment
+            script.Should().Contain(":WAIT_LOOP\r\n");
+            UpdatePerformer.WriteBatchFile(BatchPath, script.Replace(":WAIT_LOOP\r\n", "goto WAIT_DONE\r\n", StringComparison.Ordinal));
 
             psi.CreateNoWindow = true;
             using var process = Process.Start(psi)!;
@@ -406,17 +402,6 @@ public sealed class UpdatePerformerTests
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.WriteAllText(path, content);
-        }
-
-        public static int FinishedProcessId()
-        {
-            using var process = Process.Start(new ProcessStartInfo("cmd.exe", "/c exit")
-            {
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            })!;
-            process.WaitForExit();
-            return process.Id;
         }
     }
 }

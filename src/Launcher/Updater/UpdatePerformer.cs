@@ -12,6 +12,8 @@ public sealed record UpdateBatchOptions
     public IReadOnlyCollection<string> FailSteps { get; init; } = [];
 }
 
+internal sealed class AppPathTooLongException() : PathTooLongException("らんちゃのフォルダー内のファイルのパスが長すぎます。");
+
 public static class UpdatePerformer
 {
     static readonly TimeSpan DownloadIdleTimeout = TimeSpan.FromSeconds(60);
@@ -135,9 +137,9 @@ public static class UpdatePerformer
         string Variable(string name, string path, bool temporary = false)
         {
             if (path.Length >= 260)
-                throw new PathTooLongException(temporary
-                    ? "一時フォルダー内のファイルのパスが長すぎます。"
-                    : "らんちゃのフォルダー内のファイルのパスが長すぎます。");
+                throw temporary
+                    ? new PathTooLongException("一時フォルダー内のファイルのパスが長すぎます。")
+                    : new AppPathTooLongException();
             psi.Environment[prefix + name] = path;
             return $"%{prefix}{name}%";
         }

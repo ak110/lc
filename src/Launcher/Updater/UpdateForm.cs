@@ -46,7 +46,12 @@ public sealed class UpdateForm : Form
         catch (Exception ex)
         {
             DiagnosticLog.Error("Update", ex, "画面の案内に従う");
-            string guidance = ex is PathTooLongException ? "らんちゃを終了し、" + ManualUpdate : RetryGuidance;
+            string guidance = ex switch
+            {
+                AppPathTooLongException => "らんちゃを終了し、らんちゃのフォルダーごと浅い階層に移してください。移動先から起動し、タスクトレイの「ネットワーク更新」をやり直してください。",
+                PathTooLongException => "らんちゃを終了し、" + ManualUpdate,
+                _ => RetryGuidance,
+            };
             MessageBox.Show(this, $"更新に失敗しました: {ex.Message}\r\n\r\nインストール済みのアプリは変更していません。\r\n{guidance}", "エラー",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             DialogResult = DialogResult.Cancel;
