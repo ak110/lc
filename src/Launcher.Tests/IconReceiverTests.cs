@@ -8,7 +8,7 @@ namespace Launcher.Tests;
 [Collection("UI受入")]
 public sealed class IconReceiverTests
 {
-    [Theory]
+    [WindowsUiTheory]
     [InlineData("採用")]
     [InlineData("旧世代")]
     [InlineData("配送後世代更新")]
@@ -60,7 +60,7 @@ public sealed class IconReceiverTests
         }
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 配送後のハンドル破棄は処理を実行せず解放を一度だけ呼ぶ() => UiAcceptance.Run(() =>
     {
         using var host = new Form();

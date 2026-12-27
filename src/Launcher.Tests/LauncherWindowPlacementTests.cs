@@ -8,7 +8,7 @@ namespace Launcher.Tests;
 [Collection("UI受入")]
 public sealed class LauncherWindowPlacementTests
 {
-    [Theory]
+    [WindowsUiTheory]
     [InlineData(-100000, -100000)]
     [InlineData(100000, 100000)]
     public void 画面外の保存位置から起動して再表示してもBoundsが作業領域内に収まる(int x, int y) => UiAcceptance.Run(() =>

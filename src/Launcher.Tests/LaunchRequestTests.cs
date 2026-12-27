@@ -94,7 +94,7 @@ public sealed class LaunchRequestTests
         LaunchFailureHandler.Execute(() => { }, logged.Add, notified.Add).Should().BeTrue();
     }
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void 両ランチャーの親フォルダー起動がShellで成功してプロセスが存続する(bool button) => UiAcceptance.Run(() =>

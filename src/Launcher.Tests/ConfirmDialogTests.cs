@@ -30,7 +30,7 @@ public sealed class ConfirmDialogTests
         TitleBarClose,
     }
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData(CloseBy.Accept, true)]
     [InlineData(CloseBy.Cancel, false)]
     [InlineData(CloseBy.TitleBarClose, false)]

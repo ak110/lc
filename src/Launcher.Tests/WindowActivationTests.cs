@@ -10,7 +10,7 @@ namespace Launcher.Tests;
 [Collection("UI受入")]
 public sealed class WindowActivationTests
 {
-    [Fact]
+    [WindowsUiFact]
     public void ボタン型ランチャーは元ウィンドウのキャプチャを解放してから表示する() => UiAcceptance.Run(() =>
     {
         using var data = new UiHostData(new Config
@@ -49,7 +49,7 @@ public sealed class WindowActivationTests
         }
     });
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void 表示イベントから再入しても別フォームを表示せずTopMostを復元する(bool topMost) => UiAcceptance.Run(() =>
@@ -72,7 +72,7 @@ public sealed class WindowActivationTests
         nested.Visible.Should().BeTrue();
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 前面化の後もフォアグラウンドのロック時間は元の値のまま() => UiAcceptance.Run(() =>
     {
         using var form = new Form();

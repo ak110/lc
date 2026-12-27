@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Reflection;
 using FluentAssertions;
 using Launcher.UI;
-using Xunit;
 
 namespace Launcher.Tests;
 
@@ -37,7 +36,7 @@ public sealed class FolderPopupMenuBuilderTests
         method.Invoke(menu, [e]);
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void Build_空フォルダは空項目のみ表示する()
     {
         using var form = new Form();
@@ -58,7 +57,7 @@ public sealed class FolderPopupMenuBuilderTests
         }
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void Build_50件超過フォルダは先頭50件と省略件数を表示する()
     {
         using var form = new Form();
@@ -84,7 +83,7 @@ public sealed class FolderPopupMenuBuilderTests
         }
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void Build_ContextMenuStripのClosedイベントでメニューを遅延破棄する()
     {
         using var form = new Form();
@@ -149,7 +148,7 @@ public sealed class FolderPopupMenuBuilderTests
         return events[eventKey] is not null;
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void Dispose_二重呼び出しでも例外を送出しない()
     {
         using var form = new Form();
@@ -172,7 +171,7 @@ public sealed class FolderPopupMenuBuilderTests
         }
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void Build_サブフォルダ展開時に_このフォルダを開く_項目は生成されない()
     {
         using var form = new Form();
@@ -201,7 +200,7 @@ public sealed class FolderPopupMenuBuilderTests
         }
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void Build_ファイル項目とサブフォルダ項目にMouseUpハンドラが登録される()
     {
         using var form = new Form();
@@ -228,7 +227,7 @@ public sealed class FolderPopupMenuBuilderTests
         }
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void Build_50件ちょうどのフォルダは省略項目を表示しない()
     {
         using var form = new Form();
@@ -254,7 +253,7 @@ public sealed class FolderPopupMenuBuilderTests
         }
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void Build_DropDownOpening二回発火でも項目は再展開されない()
     {
         using var form = new Form();
@@ -280,7 +279,7 @@ public sealed class FolderPopupMenuBuilderTests
         }
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void Build_トップメニューにKeyDownハンドラが登録される()
     {
         using var form = new Form();
@@ -301,7 +300,7 @@ public sealed class FolderPopupMenuBuilderTests
         }
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void Build_サブメニュー展開時にサブメニューへKeyDownハンドラが登録される()
     {
         using var form = new Form();
@@ -330,7 +329,7 @@ public sealed class FolderPopupMenuBuilderTests
         }
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void KeyDown_Enter以外のキーは早期returnで無反応となる()
     {
         using var form = new Form();
@@ -353,7 +352,7 @@ public sealed class FolderPopupMenuBuilderTests
         }
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void KeyDown_選択項目なしのEnter押下では処理せず無反応となる()
     {
         using var form = new Form();

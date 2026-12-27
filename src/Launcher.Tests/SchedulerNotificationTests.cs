@@ -9,7 +9,7 @@ namespace Launcher.Tests;
 [Collection("UI受入")]
 public sealed class SchedulerNotificationTests
 {
-    [Fact]
+    [WindowsUiFact]
     public void 予定の通知は閉じるまで次へ進まず表示中のホットキーでランチャーを隠さない() => UiAcceptance.Run(() =>
     {
         using var data = new UiHostData(new Config
@@ -93,7 +93,7 @@ public sealed class SchedulerNotificationTests
         }
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 実行状態ファイルがなければ起動した時刻から予定を確認する() => UiAcceptance.Run(() =>
     {
         using var data = new UiHostData(new Config { TrayIcon = false, HotKey = "", HideFirst = true });
@@ -109,7 +109,7 @@ public sealed class SchedulerNotificationTests
         }
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 曜日が7個に足りない予定も編集画面で開き足りない曜日は選ばない() => UiAcceptance.Run(() =>
     {
         using var form = new ScheduleEditForm(new Schedule { Weekdays = [false, true] }, "変更", new DraftNode());

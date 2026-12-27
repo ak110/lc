@@ -13,7 +13,7 @@ namespace Launcher.Tests;
 [Collection("UI受入")]
 public sealed class MemoFormTests(ITestOutputHelper output)
 {
-    [Fact]
+    [WindowsUiFact]
     public void ファイルメニューでタブを追加または復元した直後に本文のCtrlF4で閉じられる() => UiAcceptance.Run(() =>
     {
         using var data = CreateData();
@@ -54,7 +54,7 @@ public sealed class MemoFormTests(ITestOutputHelper output)
         close.Enabled.Should().BeFalse();
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 連続入力の直後にタブを切り替えて保存しても両方の本文を保持する() => UiAcceptance.Run(() =>
     {
         using var data = CreateData();
@@ -78,7 +78,7 @@ public sealed class MemoFormTests(ITestOutputHelper output)
             .Tabs.Select(tab => tab.Text).Should().Equal(inputs);
     });
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void 保存失敗_入力と未保存状態を保持して再保存できる(bool readOnly) => UiAcceptance.Run(() =>
@@ -135,7 +135,7 @@ public sealed class MemoFormTests(ITestOutputHelper output)
         }
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 読込失敗で保存停止中_再保存しても原本を上書きせず本文を保持する() => UiAcceptance.Run(() =>
     {
         using var data = CreateData();
@@ -173,7 +173,7 @@ public sealed class MemoFormTests(ITestOutputHelper output)
         }
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 編集操作_ショートカットで行のソートと大文字小文字変換を行い1回の取り消しで戻る() => UiAcceptance.Run(() =>
     {
         using var data = CreateData();
@@ -229,7 +229,7 @@ public sealed class MemoFormTests(ITestOutputHelper output)
         }
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 表示メニュー_拡大縮小とCtrl0で現在タブの倍率を変更し既定に戻す() => UiAcceptance.Run(() =>
     {
         using var data = CreateData();
@@ -282,7 +282,7 @@ public sealed class MemoFormTests(ITestOutputHelper output)
         }
     });
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData("置換(&R)", "x\ty\n1\\z\nx2z")]
     [InlineData("すべて置換(&A)", "x\ty\n1\\z\nx\ty\n2\\z")]
     public void 置換_正規表現の置換後文字列のエスケープと後方参照を本文へ反映する(string button, string expected) =>
@@ -293,7 +293,7 @@ public sealed class MemoFormTests(ITestOutputHelper output)
             editor.Text.Should().Be(expected);
         });
 
-    [Fact]
+    [WindowsUiFact]
     public void 行頭の再検索は前後に折り返し条件変更後は現在位置を含む() =>
         WithSearch("a\nb", "^", ">", (editor, dialog) =>
         {
@@ -331,7 +331,7 @@ public sealed class MemoFormTests(ITestOutputHelper output)
             editor.Text.Should().Be(">a\n>b");
         });
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData("Abc", "abc", false, false, "X")]
     [InlineData("Abc", "abc", true, false, "Abc")]
     [InlineData("123", @"\d+", true, true, "X")]
@@ -347,7 +347,7 @@ public sealed class MemoFormTests(ITestOutputHelper output)
             editor.Text.Should().Be(expected);
         });
 
-    [Fact]
+    [WindowsUiFact]
     public void 単一置換は本文を参照し手動選択や編集後の不一致を置換しない() =>
         WithSearch("ab ab", "(?<=a)b", "X", (editor, dialog) =>
         {
@@ -365,7 +365,7 @@ public sealed class MemoFormTests(ITestOutputHelper output)
             editor.Text.Should().Be("aX cb");
         });
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData(Keys.F3)]
     [InlineData(Keys.Shift | Keys.F3)]
     public void 再検索失敗時は選択文字で検索条件を上書きせず理由を表示する(Keys shortcut) =>
@@ -427,7 +427,7 @@ public sealed class MemoFormTests(ITestOutputHelper output)
             check(editor, dialog);
         });
 
-    [Fact]
+    [WindowsUiFact]
     public void 余白_上下はタブページの余白で設けスクロールする書式矩形は左右だけを縮める() => UiAcceptance.Run(() =>
     {
         // RichEditはスクロール時に書式矩形の外を再描画しないため、

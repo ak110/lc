@@ -6,13 +6,18 @@ namespace Launcher.Tests;
 
 public sealed class TestDesktopIsolationTests
 {
-    static readonly string[] InteractiveInputTokens =
+    static readonly string[] UiOrInteractiveTokens =
     [
+        "UiAcceptance.Run",
+        "new Form",
+        ".Show(",
+        ".ShowDialog(",
+        "Application.Run(",
         "keybd_event(",
         "mouse_event(",
         "SendInput(",
         "SetCursorPos(",
-        "Cursor.Position =",
+        "Cursor.Position",
         "Clipboard.",
         "OpenClipboard(",
     ];
@@ -52,32 +57,32 @@ public sealed class TestDesktopIsolationTests
     }
 
     [Fact]
-    public void 実入力を使う試験メソッドは全てInteractiveInputFactで保護する()
+    public void UIや実入力やクリップボードを使う試験メソッドは全てWindowsUi属性で保護する()
     {
         string testsDir = FindTestsDirectory();
         var violations = new List<string>();
 
-        foreach (string file in Directory.GetFiles(testsDir, "*.cs"))
+        foreach (string file in Directory.GetFiles(testsDir, "*Tests.cs"))
         {
             string fileName = Path.GetFileName(file);
-            if (fileName is "TestDesktopIsolation.cs" or "TestDesktopIsolationTests.cs") continue;
+            if (fileName is "TestDesktopIsolationTests.cs") continue;
             string source = File.ReadAllText(file);
-            if (!InteractiveInputTokens.Any(token => source.Contains(token, StringComparison.Ordinal))) continue;
+            if (!UiOrInteractiveTokens.Any(token => source.Contains(token, StringComparison.Ordinal))) continue;
 
-            var helperNames = FindHelpersUsingInteractiveInput(source);
+            var helperNames = FindHelpersUsingUiOrInteractive(source);
             var testMethods = ParseTestMethods(source);
             foreach (var method in testMethods)
             {
-                bool usesDirectly = InteractiveInputTokens.Any(token => method.Body.Contains(token, StringComparison.Ordinal));
+                bool usesDirectly = UiOrInteractiveTokens.Any(token => method.Body.Contains(token, StringComparison.Ordinal));
                 bool usesViaHelper = helperNames.Any(helper => Regex.IsMatch(method.Body, $@"\b{Regex.Escape(helper)}\s*\("));
-                if ((usesDirectly || usesViaHelper) && !method.HasInteractiveInputFact)
+                if ((usesDirectly || usesViaHelper) && !method.HasWindowsUiAttribute)
                 {
                     violations.Add($"{fileName}:{method.Name}");
                 }
             }
         }
 
-        violations.Should().BeEmpty("実マウス・実キー入力を使う試験はローカル実行でスキップできるよう[InteractiveInputFact]を付ける");
+        violations.Should().BeEmpty("UI・実入力・クリップボードを使う試験はローカル実行でスキップできるよう[WindowsUiFact]または[WindowsUiTheory]を付ける");
     }
 
     [Fact]
@@ -102,22 +107,31 @@ public sealed class TestDesktopIsolationTests
         violations.Should().BeEmpty("UI試験で独自スレッドを作る場合はUiAcceptance.Runを使うかTestDesktopIsolation.AttachCurrentThreadを呼ぶ");
     }
 
-    static HashSet<string> FindHelpersUsingInteractiveInput(string source)
+    static HashSet<string> FindHelpersUsingUiOrInteractive(string source)
     {
         var result = new HashSet<string>(StringComparer.Ordinal);
-        var matches = Regex.Matches(source, @"(?m)^\s*(?:private\s+|internal\s+)?static\s+(?!extern\b)[\w<>?\[\],\s]+\s+(\w+)\s*\([^)]*\)");
-        foreach (Match match in matches)
+        var matches = Regex.Matches(source, @"(?m)^\s*(?:private\s+|internal\s+)?(?:static\s+)?(?!extern\b)[\w<>?\[\],\s]+\s+(\w+)\s*\([^)]*\)");
+        bool changed = true;
+        while (changed)
         {
-            string segment = ExtractMemberBody(source, match.Index + match.Length);
-            if (InteractiveInputTokens.Any(token => segment.Contains(token, StringComparison.Ordinal)))
+            changed = false;
+            foreach (Match match in matches)
             {
-                result.Add(match.Groups[1].Value);
+                string name = match.Groups[1].Value;
+                if (result.Contains(name) || name is "if" or "for" or "foreach" or "while" or "switch" or "using" or "catch") continue;
+                string segment = ExtractMemberBody(source, match.Index + match.Length);
+                if (UiOrInteractiveTokens.Any(token => segment.Contains(token, StringComparison.Ordinal))
+                    || result.Any(helper => Regex.IsMatch(segment, $@"\b{Regex.Escape(helper)}\s*\(")))
+                {
+                    result.Add(name);
+                    changed = true;
+                }
             }
         }
         return result;
     }
 
-    static List<(string Name, bool HasInteractiveInputFact, string Body)> ParseTestMethods(string source)
+    static List<(string Name, bool HasWindowsUiAttribute, string Body)> ParseTestMethods(string source)
     {
         var list = new List<(string, bool, string)>();
         var matches = Regex.Matches(
@@ -129,11 +143,11 @@ public sealed class TestDesktopIsolationTests
             string name = match.Groups[2].Value;
             bool isTest = attrs.Contains("[Fact", StringComparison.Ordinal)
                 || attrs.Contains("[Theory", StringComparison.Ordinal)
-                || attrs.Contains("[InteractiveInputFact", StringComparison.Ordinal)
-                || attrs.Contains("[InteractiveInputTheory", StringComparison.Ordinal);
+                || attrs.Contains("[WindowsUiFact", StringComparison.Ordinal)
+                || attrs.Contains("[WindowsUiTheory", StringComparison.Ordinal);
             if (!isTest) continue;
-            bool isProtected = attrs.Contains("[InteractiveInputFact", StringComparison.Ordinal)
-                || attrs.Contains("[InteractiveInputTheory", StringComparison.Ordinal);
+            bool isProtected = attrs.Contains("[WindowsUiFact", StringComparison.Ordinal)
+                || attrs.Contains("[WindowsUiTheory", StringComparison.Ordinal);
             string body = ExtractMemberBody(source, match.Index + match.Length);
             list.Add((name, isProtected, body));
         }

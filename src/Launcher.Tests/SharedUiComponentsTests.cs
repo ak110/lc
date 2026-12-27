@@ -7,7 +7,7 @@ namespace Launcher.Tests;
 [Collection("UI受入")]
 public sealed class SharedUiComponentsTests
 {
-    [Fact]
+    [WindowsUiFact]
     public void タブの当たり判定とホイール移動は両端を循環する() => UiAcceptance.Run(() =>
     {
         using var form = new Form();
@@ -44,7 +44,7 @@ public sealed class SharedUiComponentsTests
         });
     });
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, false)]
@@ -83,7 +83,7 @@ public sealed class SharedUiComponentsTests
     static TextBox? FindTextBoxOrNull(Control parent) =>
         parent.Controls.Cast<Control>().Select(c => c as TextBox ?? FindTextBoxOrNull(c)).FirstOrDefault(c => c is not null);
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData(-100000, -100000)]
     [InlineData(100000, 100000)]
     public void 画面外位置を復元するとフォーム全体が作業領域内へ収まる(int x, int y) => UiAcceptance.Run(() =>
@@ -94,7 +94,7 @@ public sealed class SharedUiComponentsTests
             Screen.AllScreens.Any(screen => screen.WorkingArea.Contains(form.Bounds)).Should().BeTrue());
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void カーソル中心配置は大きなフォームも現在画面の作業領域へ収める() => UiAcceptance.Run(() =>
     {
         var area = Screen.FromPoint(Cursor.Position).WorkingArea;

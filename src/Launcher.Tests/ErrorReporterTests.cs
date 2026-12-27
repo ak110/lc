@@ -53,7 +53,7 @@ public sealed class ErrorReporterTests
         result.Should().NotContain("BaseException");
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void 報告画面_Escは続行と同じ結果で閉じる() => UiAcceptance.Run(() =>
     {
         using var form = new ErrorReporterForm(new InvalidOperationException("想定外の失敗"));
@@ -64,7 +64,7 @@ public sealed class ErrorReporterTests
         });
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 報告画面_下端の近くで詳細を開いてもボタンが表示域に収まる() => UiAcceptance.Run(() =>
     {
         using var form = new ErrorReporterForm(new InvalidOperationException("想定外の失敗"));
@@ -80,7 +80,7 @@ public sealed class ErrorReporterTests
         });
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 報告画面_続行してよいかと報告先を表示し詳細欄やボタンと重ならない() => UiAcceptance.Run(() =>
     {
         using var form = new ErrorReporterForm(new InvalidOperationException("想定外の失敗")) { Opacity = 0 };

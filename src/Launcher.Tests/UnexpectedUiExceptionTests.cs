@@ -12,7 +12,7 @@ namespace Launcher.Tests;
 [Collection("UI受入")]
 public sealed class UnexpectedUiExceptionTests
 {
-    [Fact]
+    [WindowsUiFact]
     public void WndProcの表示処理例外はログと可視owner付き報告画面へ渡る() => Run(() =>
     {
         using var data = CreateData();
@@ -39,7 +39,7 @@ public sealed class UnexpectedUiExceptionTests
         }
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void ボタン表示の例外はログと可視owner付き報告画面へ渡る() => Run(() =>
     {
         using var data = CreateData();
@@ -65,7 +65,7 @@ public sealed class UnexpectedUiExceptionTests
         }
     });
 
-    [InteractiveInputFact]
+    [WindowsUiFact]
     public void 実キーフックのハンドル取得例外は同期通知せずUIへ配送する() => Run(() =>
     {
         using var data = CreateData("F12");
@@ -98,7 +98,7 @@ public sealed class UnexpectedUiExceptionTests
         ButtonLauncherActivation = ButtonLauncherActivation.LeftThenRight,
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void コマンド実行の要求生成例外は通常の起動失敗通知と分けて報告する() => Run(() =>
     {
         using var data = CreateData();
@@ -129,7 +129,7 @@ public sealed class UnexpectedUiExceptionTests
         }
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void コマンド実行ログに実行したコマンドの表示名を残す() => Run(() =>
     {
         using var data = CreateData();

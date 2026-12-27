@@ -6,7 +6,7 @@ namespace Launcher.Tests;
 
 public sealed class FindReplaceDialogTests
 {
-    [Theory]
+    [WindowsUiTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void ShowOrActivate_表示中のコントロールが重ならず画面内に収まる(bool replaceMode) =>
@@ -33,7 +33,7 @@ public sealed class FindReplaceDialogTests
             }
         });
 
-    [Fact]
+    [WindowsUiFact]
     public void ShowOrActivate_置換モードでは検索文字列の次に置換後へタブ移動する() =>
         UiAcceptance.Run(() =>
         {
@@ -50,7 +50,7 @@ public sealed class FindReplaceDialogTests
             order.Take(4).Should().Equal(typeof(TextBox), typeof(TextBox), typeof(CheckBox), typeof(CheckBox));
         });
 
-    [Fact]
+    [WindowsUiFact]
     public void ShowOrActivate_検索モードでは置換関連コントロールを表示しない() =>
         UiAcceptance.Run(() =>
         {
@@ -64,7 +64,7 @@ public sealed class FindReplaceDialogTests
             dialog.Controls.Cast<Control>().Count(c => c.Visible && c is Button).Should().Be(3);
         });
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData(false, 1.0f)]
     [InlineData(false, 1.5f)]
     [InlineData(true, 1.0f)]

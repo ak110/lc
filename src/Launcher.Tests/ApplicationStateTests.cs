@@ -11,7 +11,7 @@ public sealed class ApplicationStateCollection { }
 [Collection("ApplicationState")]
 public sealed class ApplicationStateTests
 {
-    [Fact]
+    [WindowsUiFact]
     public void 再読込後のボタン画面が持つタブへの編集と移動を保存できる()
     {
         RunWithHost((host, baseName) =>
@@ -41,7 +41,7 @@ public sealed class ApplicationStateTests
         });
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void 起動の途中で送るから登録したコマンドも一覧に入る() => UiAcceptance.Run(() =>
     {
         using var data = new UiHostData(new Config { TrayIcon = false, HideFirst = true, HotKey = "" });
@@ -59,7 +59,7 @@ public sealed class ApplicationStateTests
         }
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 起動の途中で一覧を読めなくなったら案内し読めていた一覧を保つ() => UiAcceptance.Run(() =>
     {
         using var data = new UiHostData(new Config { TrayIcon = false, HideFirst = true, HotKey = "" });
@@ -82,7 +82,7 @@ public sealed class ApplicationStateTests
         }
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 再読込で両コマンド画面を更新し保持した編集参照を保存できる()
     {
         RunWithHost((host, baseName) =>
@@ -116,7 +116,7 @@ public sealed class ApplicationStateTests
         });
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void 終了準備でメモと設定の遅延保存を確定しウィンドウハンドルを削除する()
     {
         RunWithHost((host, baseName) =>

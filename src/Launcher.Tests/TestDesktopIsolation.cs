@@ -128,25 +128,25 @@ internal static class TestDesktopIsolation
 }
 
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
-internal sealed class InteractiveInputFactAttribute : FactAttribute
+internal sealed class WindowsUiFactAttribute : FactAttribute
 {
-    public InteractiveInputFactAttribute(string? reason = null)
+    public WindowsUiFactAttribute(string? reason = null)
     {
         if (TestDesktopIsolation.IsIsolated)
         {
-            Skip = reason ?? "ログオン中のユーザーの画面・入力を妨げないため、実マウス・実キー入力を使う試験はWindows CIで実行する";
+            Skip = reason ?? "ログオン中のWindowsの画面・入力・クリップボードを妨げないため、UI・実入力・クリップボードを使う試験はWindows CIで実行する";
         }
     }
 }
 
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
-internal sealed class InteractiveInputTheoryAttribute : TheoryAttribute
+internal sealed class WindowsUiTheoryAttribute : TheoryAttribute
 {
-    public InteractiveInputTheoryAttribute(string? reason = null)
+    public WindowsUiTheoryAttribute(string? reason = null)
     {
         if (TestDesktopIsolation.IsIsolated)
         {
-            Skip = reason ?? "ログオン中のユーザーの画面・入力を妨げないため、実マウス・実キー入力を使う試験はWindows CIで実行する";
+            Skip = reason ?? "ログオン中のWindowsの画面・入力・クリップボードを妨げないため、UI・実入力・クリップボードを使う試験はWindows CIで実行する";
         }
     }
 }

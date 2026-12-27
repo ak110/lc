@@ -16,9 +16,7 @@ public sealed class ClipboardTestsCollection { }
 [Collection("Clipboard")]
 public sealed class PlainRichTextBoxTests(ITestOutputHelper output)
 {
-    const string ClipboardSkipReason = "ログオン中のユーザーのクリップボードを書き換えないため、クリップボードを使う試験はWindows CIで実行する";
-
-    [InteractiveInputTheory(ClipboardSkipReason)]
+    [WindowsUiTheory]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
@@ -42,7 +40,7 @@ public sealed class PlainRichTextBoxTests(ITestOutputHelper output)
         font!.Bold.Should().BeFalse();
     });
 
-    [InteractiveInputTheory(ClipboardSkipReason)]
+    [WindowsUiTheory]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
@@ -62,7 +60,7 @@ public sealed class PlainRichTextBoxTests(ITestOutputHelper output)
         control.SelectionLength.Should().Be(5);
     });
 
-    [InteractiveInputFact(ClipboardSkipReason)]
+    [WindowsUiFact]
     public void 空選択のコピーはクリップボードを変更しない() => RunWithClipboard(() =>
     {
         Clipboard.SetText("before");
@@ -72,7 +70,7 @@ public sealed class PlainRichTextBoxTests(ITestOutputHelper output)
         Clipboard.GetText().Should().Be("before");
     });
 
-    [InteractiveInputTheory(ClipboardSkipReason)]
+    [WindowsUiTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void クリップボード競合時は文書と選択範囲を変更しない(bool copy) => RunWithClipboard(() =>
@@ -92,7 +90,7 @@ public sealed class PlainRichTextBoxTests(ITestOutputHelper output)
         });
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 書式キーで段落と文字の書式を変えない() => UiAcceptance.Run(() =>
     {
         using var editor = new PlainRichTextBox { Text = "abc\ndef" };
@@ -265,7 +263,7 @@ public sealed class PlainRichTextBoxTests(ITestOutputHelper output)
         replaced.Should().Be("  aaa\n");
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void OnHandleCreated_ASCIIと日本語を同じフォントで表示する() =>
         UiAcceptance.Run(() =>
         {

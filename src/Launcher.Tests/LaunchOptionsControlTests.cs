@@ -9,7 +9,7 @@ namespace Launcher.Tests;
 [Collection("UI受入")]
 public sealed class LaunchOptionsControlTests
 {
-    [Fact]
+    [WindowsUiFact]
     public void コマンド編集で全表示形式と優先度を保存して再編集できる() => UiAcceptance.Run(() =>
     {
         foreach (var style in Enum.GetValues<WindowStyle>())
@@ -39,7 +39,7 @@ public sealed class LaunchOptionsControlTests
             }
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 予定タスク編集で全表示形式と優先度を保存して再編集できる() => UiAcceptance.Run(() =>
     {
         foreach (var style in Enum.GetValues<WindowStyle>())
@@ -69,7 +69,7 @@ public sealed class LaunchOptionsControlTests
             }
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 予定のメッセージを読み戻して再編集しても行が分かれる() => UiAcceptance.Run(() =>
     {
         using var data = new UiHostData(new Config());

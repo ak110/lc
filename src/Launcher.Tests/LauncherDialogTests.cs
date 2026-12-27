@@ -9,7 +9,7 @@ namespace Launcher.Tests;
 [Collection("UI受入")]
 public sealed class LauncherDialogTests
 {
-    [Fact]
+    [WindowsUiFact]
     public void フォルダーのボタンからキーで一覧とサブメニューを開く() => UiAcceptance.Run(() =>
     {
         using var data = new UiHostData(new Config { TrayIcon = false, HotKey = "", HideFirst = true });
@@ -42,7 +42,7 @@ public sealed class LauncherDialogTests
         host.Close();
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void ボタンに2行で収まる名前は全部表示し長い名前は末尾を残して省く() => UiAcceptance.Run(() =>
     {
         using var data = new UiHostData(new Config { TrayIcon = false, HotKey = "", HideFirst = true });
@@ -70,7 +70,7 @@ public sealed class LauncherDialogTests
         host.Close();
     });
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void 親のTopMostに従うダイアログで同名のコマンドをファイル名で選んで割り当てる(bool topMost) => UiAcceptance.Run(() =>
@@ -175,7 +175,7 @@ public sealed class LauncherDialogTests
         assign.Enabled.Should().BeFalse();
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void 設定画面の両ホットキーは全修飾キーの組合せを保存する() => UiAcceptance.Run(() =>
     {
         KeyTable.Modifiers[] modifiers = [KeyTable.Modifiers.Ctrl, KeyTable.Modifiers.Alt, KeyTable.Modifiers.Shift, KeyTable.Modifiers.Win];

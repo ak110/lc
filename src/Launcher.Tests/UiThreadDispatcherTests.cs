@@ -49,7 +49,7 @@ public sealed class UiThreadDispatcherTests
         actionCalled.Should().BeFalse();
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void SafeBeginInvoke_ハンドル作成済みならactionをポストしonSkippedは呼ばない()
     {
         using var form = new Form();

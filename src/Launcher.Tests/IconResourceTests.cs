@@ -110,7 +110,7 @@ public sealed class IconResourceTests : IDisposable
         }
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void 読み込みに失敗したアイコンは同じファイル名のまま編集して保存すると読み直され成功済みは読み直さない() => UiAcceptance.Run(() =>
     {
         bool failRetryTarget = true;
@@ -207,7 +207,7 @@ public sealed class IconResourceTests : IDisposable
         shell.Should().Throw<FileLoadException>().Which.ToString().Should().NotContain(marker);
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void コマンド型はサイズ変更時にアイコンをリセットし管理画面の編集と追加では必要な分だけ読み込む() => UiAcceptance.Run(() =>
     {
         var loadedFiles = new System.Collections.Concurrent.ConcurrentQueue<string>();
@@ -286,7 +286,7 @@ public sealed class IconResourceTests : IDisposable
         }
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void ボタン型は作り直しと削除で古いタブとボタンと画像を解放する() => WithHost(host =>
     {
         host.ButtonLauncherData.Tabs.Add(new ButtonTab { Name = "追加" });
@@ -316,7 +316,7 @@ public sealed class IconResourceTests : IDisposable
         }
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void ボタン型は読込中に削除したボタンへ以前のアイコンを出さない() => WithHost(host =>
     {
         var tab = host.ButtonLauncherData.Tabs[0];

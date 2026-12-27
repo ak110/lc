@@ -17,7 +17,7 @@ public sealed class DialogDraftTests
         CloseButton,
     }
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData(CloseBy.TitleBarClose)]
     [InlineData(CloseBy.Escape)]
     [InlineData(CloseBy.CloseButton)]
@@ -77,7 +77,7 @@ public sealed class DialogDraftTests
         }
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void コマンドの書きかけは開き直してボタンで戻せ登録すると消える() => UiAcceptance.Run(() =>
     {
         var draft = new DraftNode();
@@ -107,7 +107,7 @@ public sealed class DialogDraftTests
         Find<Button>(saved, RestoreButton).Should().BeNull("保存した内容は書きかけとして残さない");
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 戻さずに新しく書くと前の書きかけは新しい入力に置き換わる() => UiAcceptance.Run(() =>
     {
         var draft = new DraftNode { Value = new Command { Name = "前の書きかけ", WorkDir = "" } };
@@ -122,7 +122,7 @@ public sealed class DialogDraftTests
         ((Command)draft.Value!).Name.Should().Be("新しい入力");
     });
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void 書いた内容を自分で元へ直して閉じると戻していない書きかけだけが残る(bool restore) => UiAcceptance.Run(() =>
@@ -141,7 +141,7 @@ public sealed class DialogDraftTests
         (draft.Value is null).Should().Be(restore);
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 子の画面の書きかけは親の画面で戻さなくても子の画面で戻せる() => UiAcceptance.Run(() =>
     {
         var original = new SchedulerData { Items = [new SchedulerItem { Id = "a", Name = "元の名前" }] };
@@ -166,7 +166,7 @@ public sealed class DialogDraftTests
         });
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void スケジュールの追加は最上位を閉じても残り開き直して保存できる() => UiAcceptance.Run(() =>
     {
         var draft = new DraftNode();
@@ -202,7 +202,7 @@ public sealed class DialogDraftTests
         saved.Schedules.Should().ContainSingle().Which.Times.Should().ContainSingle();
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 子の画面の書きかけは親を登録した後も同じ対象にだけ戻る() => UiAcceptance.Run(() =>
     {
         var draft = new DraftNode();
@@ -253,7 +253,7 @@ public sealed class DialogDraftTests
         });
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 設定と置換環境変数の書きかけも残る() => UiAcceptance.Run(() =>
     {
         var draft = new DraftNode();
@@ -292,7 +292,7 @@ public sealed class DialogDraftTests
         config.ReplaceEnv.Should().Equal("LC_TEST_ENV");
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void ボタンの削除は確認してから実行する() => UiAcceptance.Run(() =>
     {
         using var data = new UiHostData(new Config

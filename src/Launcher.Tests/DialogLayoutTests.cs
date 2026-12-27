@@ -15,7 +15,7 @@ public sealed class DialogLayoutTests
     static readonly Size SmallScreen = new(1024, 768 - TaskbarHeight);
     static readonly string[] AcceptAndClose = ["buttonOk", "buttonCancel"];
 
-    [Fact]
+    [WindowsUiFact]
     public void 設定画面は小さい画面に収まり全項目と登録ボタンの文字が欠けない() => UiAcceptance.Run(() =>
     {
         using var form = new ConfigForm(new Config(), new ButtonLauncherData(), new DraftNode());
@@ -38,7 +38,7 @@ public sealed class DialogLayoutTests
         });
     });
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData("設定")]
     [InlineData("置換環境変数の設定")]
     [InlineData("コマンドの編集")]
@@ -68,7 +68,7 @@ public sealed class DialogLayoutTests
         });
     });
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData("設定")]
     [InlineData("スケジュール項目の編集")]
     public void 縮めた画面は縦にだけスクロールしホイールで設定値を変えない(string name) => UiAcceptance.Run(() =>
@@ -95,7 +95,7 @@ public sealed class DialogLayoutTests
         });
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 縮めた設定画面の選択肢はマウスで押しても動かずキーで移ると全体が表示される() => UiAcceptance.Run(() =>
     {
         using var form = Open("設定", new DraftNode(), SmallScreenArea(125));
@@ -145,7 +145,7 @@ public sealed class DialogLayoutTests
         }
     }
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData("設定", false)]
     [InlineData("設定", true)]
     [InlineData("置換環境変数の設定", false)]
@@ -208,7 +208,7 @@ public sealed class DialogLayoutTests
         }
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void 起動方法の群は置いた画面によらず同じ内容の名前で読み上げられる() => UiAcceptance.Run(() =>
     {
         using var command = new EditCommandForm(new Command(), "保存", new DraftNode());
@@ -223,7 +223,7 @@ public sealed class DialogLayoutTests
         }
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 設定画面のボタンは表示の文字を含む互いに異なる名前で読み上げられる() => UiAcceptance.Run(() =>
     {
         using var form = new ConfigForm(new Config(), new ButtonLauncherData(), new DraftNode());
@@ -265,7 +265,7 @@ public sealed class DialogLayoutTests
     public static TheoryData<string> FormNames => [.. typeof(ConfigForm).Assembly.GetTypes()
         .Where(type => type.IsSubclassOf(typeof(Form))).Select(type => type.Name).Except(FormsWithoutInput)];
 
-    [Theory]
+    [WindowsUiTheory]
     [MemberData(nameof(FormNames))]
     public void 一覧と入力欄はその欄の内容を表す名前で読み上げられる(string formName) => UiAcceptance.Run(() =>
     {
@@ -297,7 +297,7 @@ public sealed class DialogLayoutTests
             .Select(SpokenName).Should().BeEquivalentTo(InputNames[formName]);
     });
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData("入力ダイアログ", 1.0f)]
     [InlineData("入力ダイアログ", 1.5f)]
     [InlineData("更新通知", 1.0f)]
@@ -417,7 +417,7 @@ public sealed class DialogLayoutTests
         _ => Open(name, new DraftNode()),
     };
 
-    [Fact]
+    [WindowsUiFact]
     public void 読み上げ名を取得した後の画面も本体と同じDPIモードで開く()
     {
         UiAcceptance.Run(() =>
@@ -428,7 +428,7 @@ public sealed class DialogLayoutTests
         UiAcceptance.Run(() => Application.HighDpiMode.Should().Be(HighDpiMode.SystemAware));
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void ボタン型ランチャーは大きいフォントを設定してもボタンの高さが64の倍率換算から増えない() => UiAcceptance.Run(() =>
     {
         using var data = new UiHostData(new Config

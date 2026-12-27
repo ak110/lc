@@ -13,7 +13,7 @@ public sealed class CommandFactoryTests : IDisposable
 
     public void Dispose() => root.Delete(recursive: true);
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData(ShellLink.ShellLinkDisplayMode.Normal, WindowStyle.Normal)]
     [InlineData(ShellLink.ShellLinkDisplayMode.Maximized, WindowStyle.Maximized)]
     [InlineData(ShellLink.ShellLinkDisplayMode.Minimized, WindowStyle.Minimized)]
@@ -30,7 +30,7 @@ public sealed class CommandFactoryTests : IDisposable
             command.Show.Should().Be(expected);
         });
 
-    [Fact]
+    [WindowsUiFact]
     public void 作業フォルダーがリンク先の親と一致するドライブパスなら作業フォルダーを省く() => UiAcceptance.Run(() =>
     {
         var command = FromShortcut("", root.FullName, ShellLink.ShellLinkDisplayMode.Normal);
@@ -52,7 +52,7 @@ public sealed class CommandFactoryTests : IDisposable
         request.FileName.Should().Be(path);
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void 長い引数をショートカットの末尾まで登録する() => UiAcceptance.Run(() =>
     {
         string arguments = new string('a', 350) + " --末尾";
@@ -60,7 +60,7 @@ public sealed class CommandFactoryTests : IDisposable
         command.Param.Should().Be(arguments);
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 長いリンク先と作業フォルダーを末尾まで登録する() => UiAcceptance.Run(() =>
     {
         string parent = root.CreateSubdirectory(Path.Combine(new string('a', 150), new string('b', 130))).FullName;

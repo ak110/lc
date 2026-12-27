@@ -7,7 +7,7 @@ namespace Launcher.Tests;
 [Collection("UI受入")]
 public sealed class UpdateFormTests
 {
-    [Fact]
+    [WindowsUiFact]
     public void 更新プロセスを起動した後は終了準備に失敗しても終了する() => UiAcceptance.Run(() =>
     {
         bool exited = false;
@@ -23,7 +23,7 @@ public sealed class UpdateFormTests
         });
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 更新プロセスの起動前に失敗したら案内して終了準備をせずに続行する() => UiAcceptance.Run(() =>
     {
         bool shutdown = false;

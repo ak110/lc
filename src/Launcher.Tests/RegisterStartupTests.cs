@@ -18,7 +18,7 @@ public sealed class RegisterStartupTests : IDisposable
     public void Dispose() => root.Delete(recursive: true);
 
     // ボタンは、共有の登録・削除がbutton1・2、現在のユーザーがbutton3・4、「送る」がbutton5・6である。 pyfltr: allow-comment
-    [Theory]
+    [WindowsUiTheory]
     [InlineData("button1", true, "", "button2", Keys.Space)]
     [InlineData("button2", true, "Common", "button1", Keys.Enter)]
     [InlineData("button2", true, "Common,User", NextItem, Keys.Space)]

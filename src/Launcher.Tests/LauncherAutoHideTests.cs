@@ -20,7 +20,7 @@ public sealed class LauncherAutoHideTests
         ConfigOwnedByTopMostButton,
     }
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData(Opened.DeleteConfirm, true)]
     [InlineData(Opened.DeleteConfirm, false)]
     [InlineData(Opened.Edit, true)]
@@ -31,7 +31,7 @@ public sealed class LauncherAutoHideTests
     public void ボタン型は開いた画面を閉じた後も表示しほかのウィンドウへ移ると隠れる(Opened opened, bool accept) =>
         Verify(button: true, opened, accept);
 
-    [Theory]
+    [WindowsUiTheory]
     [InlineData(Opened.DeleteConfirm, true)]
     [InlineData(Opened.DeleteConfirm, false)]
     [InlineData(Opened.Edit, true)]
@@ -151,7 +151,7 @@ public sealed class LauncherAutoHideTests
         menu.Items.Cast<ToolStripItem>().Single(item => item.Text!.StartsWith(text, StringComparison.Ordinal)).PerformClick();
     }
 
-    [Fact]
+    [WindowsUiFact]
     public void 参照ボタンの読み上げ名から参照先の欄が分かる() => UiAcceptance.Run(() =>
     {
         using var edit = new EditCommandForm(new Command(), "登録", new DraftNode());

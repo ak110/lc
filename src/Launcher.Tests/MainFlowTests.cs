@@ -11,7 +11,7 @@ namespace Launcher.Tests;
 [Collection("UI受入")]
 public sealed class MainFlowTests
 {
-    [Fact]
+    [WindowsUiFact]
     public void コマンド型で入力した引数は登録済みの引数に続けてプログラムへ届く() => Run(new Config(), async (host, _) =>
     {
         using var probe = new LaunchProbe();
@@ -26,7 +26,7 @@ public sealed class MainFlowTests
         probe.ReadRuns().Should().Equal("registered typed");
     });
 
-    [InteractiveInputFact]
+    [WindowsUiFact]
     public void 修飾キーを押したままホットキーを続けて押すとコマンド型の表示と非表示が切り替わる() =>
         Run(new Config { HotKey = "Ctrl+Shift+F11" }, async (host, _) =>
         {
@@ -40,7 +40,7 @@ public sealed class MainFlowTests
             });
         });
 
-    [InteractiveInputFact]
+    [WindowsUiFact]
     public void メモのホットキーで開いて書いた本文は閉じなくてもファイルへ残る() =>
         Run(new Config { MemoHotKey = "Ctrl+Shift+F12" }, async (host, baseName) =>
         {
@@ -56,7 +56,7 @@ public sealed class MainFlowTests
             await WaitUntil(() => File.Exists(file) && File.ReadAllText(file).Contains("残したい本文", StringComparison.Ordinal), "自動で保存する");
         });
 
-    [InteractiveInputFact]
+    [WindowsUiFact]
     public void 左を押したまま右を押すとボタン型が開き押したボタンのプログラムが起動する() =>
         Run(new Config { ButtonLauncherActivation = ButtonLauncherActivation.LeftThenRight }, async (host, _) =>
         {
@@ -88,7 +88,7 @@ public sealed class MainFlowTests
             probe.ReadRuns().Should().Equal("button");
         });
 
-    [InteractiveInputFact]
+    [WindowsUiFact]
     public void 設定画面で変えたホットキーはファイルへ残り再起動しなくても使える() => Run(new Config(), async (host, baseName) =>
     {
         UiAcceptance.OperateChild<ConfigForm>(host.ShowConfigDialog, form =>
@@ -107,7 +107,7 @@ public sealed class MainFlowTests
         });
     });
 
-    [Fact]
+    [WindowsUiFact]
     public void 予定の時刻にプログラムを起動し確認した時刻を残す()
     {
         using var probe = new LaunchProbe();

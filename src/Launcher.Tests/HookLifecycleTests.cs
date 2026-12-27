@@ -14,7 +14,7 @@ namespace Launcher.Tests;
 [Collection("UI受入")]
 public sealed class HookLifecycleTests(ITestOutputHelper output)
 {
-    [Theory]
+    [WindowsUiTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void 登録スレッド終了でOSが解除したフックを繰り返し回収できる(bool mouse)
@@ -45,7 +45,7 @@ public sealed class HookLifecycleTests(ITestOutputHelper output)
         }
     }
 
-    [InteractiveInputFact]
+    [WindowsUiFact]
     public void 登録したスレッドがメッセージを処理しなくてもフックの専用スレッドで入力を受ける()
     {
         var managerType = typeof(Launcher.UI.ConfigForm).Assembly.GetType("Launcher.UI.HookManager", throwOnError: true)!;
