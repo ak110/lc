@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Launcher.UI;
 
 public static class TabControlHelper
@@ -11,11 +13,22 @@ public static class TabControlHelper
         return -1;
     }
 
+    static readonly ConditionalWeakTable<TabControl, StrongBox<int>> WheelRemainders = new();
+
     public static void SelectByWheel(TabControl tabs, int delta)
     {
         int count = tabs.TabCount;
-        if (count <= 1 || delta == 0) return;
-        int direction = delta > 0 ? -1 : 1;
-        tabs.SelectedIndex = (tabs.SelectedIndex + direction + count) % count;
+        if (count <= 1)
+        {
+            WheelRemainders.Remove(tabs);
+            return;
+        }
+
+        var remainder = WheelRemainders.GetOrCreateValue(tabs);
+        long total = (long)remainder.Value + delta;
+        long steps = Math.DivRem(total, SystemInformation.MouseWheelScrollDelta, out long rest);
+        remainder.Value = (int)rest;
+        if (steps != 0)
+            tabs.SelectedIndex = (int)((tabs.SelectedIndex - steps % count + count) % count);
     }
 }

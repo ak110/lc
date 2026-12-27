@@ -105,7 +105,7 @@ public sealed class IconResourceTests : IDisposable
     {
         var tab = host.ButtonLauncherData.Tabs[0];
         tab.SetButton(0, 0, new ButtonEntry { FileName = "deleted.exe" });
-        tab.SetButton(0, 1, new ButtonEntry { FileName = "kept.exe" });
+        tab.SetButton(0, 1, new ButtonEntry { Name = "R&D", FileName = "kept.exe" });
         // ワーカーが1本なら依頼した順に届くため、残したボタンの表示を、削除したボタンの分が届いた合図にする。 pyfltr: allow-comment
         var loader = new AsyncIconLoader(workerCount: 1, extractIcon: (_, _) => (Icon)SystemIcons.Application.Clone());
         using var menu = new ContextMenuStrip();
@@ -113,6 +113,8 @@ public sealed class IconResourceTests : IDisposable
         var grid = launcher.Controls.OfType<TabControl>().Single().SelectedTab!.Controls.OfType<TableLayoutPanel>().Single();
         var deleted = (Button)grid.GetControlFromPosition(column: 0, row: 0)!;
         var kept = (Button)grid.GetControlFromPosition(column: 1, row: 0)!;
+        kept.Text.Should().Be("R&D");
+        kept.UseMnemonic.Should().BeFalse();
 
         tab.SetButton(0, 0, null);
         SpinWait.SpinUntil(() =>

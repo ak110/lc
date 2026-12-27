@@ -136,7 +136,16 @@ public sealed class PlainRichTextBox : RichTextBox
                 if (TryHandleMultiLineIndent(dedent: true)) return true;
                 return base.ProcessCmdKey(ref msg, keyData);
             default:
-                return base.ProcessCmdKey(ref msg, keyData);
+                // メモのメニュー（Ctrl+Lなど）を優先し、残った書式キーだけをRichEditの手前で止める。 pyfltr: allow-comment
+                if (base.ProcessCmdKey(ref msg, keyData)) return true;
+                return (keyData & Keys.Modifiers) switch
+                {
+                    Keys.Control => (keyData & Keys.KeyCode) is Keys.E or Keys.R or Keys.J or Keys.L
+                        or Keys.D1 or Keys.D2 or Keys.D5 or Keys.B or Keys.I or Keys.U or Keys.Oemplus,
+                    Keys.Control | Keys.Shift => (keyData & Keys.KeyCode) is Keys.A or Keys.L or Keys.Oemplus
+                        or Keys.Oemcomma or Keys.OemPeriod or Keys.ShiftKey or Keys.LShiftKey or Keys.RShiftKey,
+                    _ => false,
+                };
         }
     }
 

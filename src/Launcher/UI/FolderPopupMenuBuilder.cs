@@ -77,7 +77,7 @@ public sealed class FolderPopupMenuBuilder : IDisposable
             for (int i = 0; i < visibleCount; i++)
             {
                 var entry = entries[i];
-                var item = new ToolStripMenuItem(entry.DisplayName) { Tag = entry };
+                var item = new ToolStripMenuItem(entry.DisplayName.Replace("&", "&&")) { Tag = entry };
                 if (entry.IsDirectory)
                 {
                     item.DropDownItems.Add(new ToolStripMenuItem(LoadingLabel) { Enabled = false });

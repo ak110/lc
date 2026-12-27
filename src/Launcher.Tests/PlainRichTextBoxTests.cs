@@ -90,6 +90,22 @@ public sealed class PlainRichTextBoxTests(ITestOutputHelper output)
         });
     });
 
+    [Fact]
+    public void 書式キーで段落と文字の書式を変えない() => UiAcceptance.Run(() =>
+    {
+        using var editor = new PlainRichTextBox { Text = "abc\ndef" };
+        editor.SelectAll();
+        var before = editor.Rtf;
+        Keys[] keys = [Keys.E, Keys.R, Keys.J, Keys.D1, Keys.D2, Keys.D5, Keys.B, Keys.I,
+            Keys.L, Keys.U, Keys.Oemplus, Keys.Shift | Keys.Oemplus, Keys.Shift | Keys.A, Keys.Shift | Keys.L,
+            Keys.Shift | Keys.ShiftKey, Keys.Shift | Keys.Oemcomma, Keys.Shift | Keys.OemPeriod];
+        foreach (var key in keys)
+        {
+            UiAcceptance.PreProcessShortcut(editor, Keys.Control | key);
+            editor.Rtf.Should().Be(before, "{0}で書式を変えない", key);
+        }
+    });
+
     static void Paste(PlainRichTextBox control, int route)
     {
         control.Focus();

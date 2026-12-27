@@ -190,6 +190,7 @@ public partial class ButtonLauncherForm : AutoHideForm
             Dock = DockStyle.Fill,
             Margin = new Padding(0),
             FlatStyle = FlatStyle.Flat,
+            UseMnemonic = false,
             TextAlign = ContentAlignment.BottomCenter,
             ImageAlign = ContentAlignment.TopCenter,
             AllowDrop = true,

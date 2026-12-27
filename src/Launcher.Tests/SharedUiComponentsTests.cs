@@ -26,6 +26,18 @@ public sealed class SharedUiComponentsTests
             tabs.SelectedIndex.Should().Be(0);
             TabControlHelper.SelectByWheel(tabs, 0);
             tabs.SelectedIndex.Should().Be(0);
+            for (int i = 0; i < 3; i++)
+            {
+                TabControlHelper.SelectByWheel(tabs, 30);
+                tabs.SelectedIndex.Should().Be(0);
+            }
+            TabControlHelper.SelectByWheel(tabs, 30);
+            tabs.SelectedIndex.Should().Be(2);
+            TabControlHelper.SelectByWheel(tabs, 60);
+            TabControlHelper.SelectByWheel(tabs, -120);
+            tabs.SelectedIndex.Should().Be(2);
+            TabControlHelper.SelectByWheel(tabs, -180);
+            tabs.SelectedIndex.Should().Be(1);
             tabs.TabPages.Clear();
             TabControlHelper.SelectByWheel(tabs, 120);
             tabs.SelectedIndex.Should().Be(-1);

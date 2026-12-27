@@ -182,7 +182,7 @@ public sealed class FolderPopupMenuBuilderTests
         try
         {
             var subDir = Directory.CreateDirectory(Path.Combine(tempDir.FullName, "sub"));
-            File.WriteAllText(Path.Combine(subDir.FullName, "a.txt"), "");
+            File.WriteAllText(Path.Combine(subDir.FullName, "R&D.txt"), "");
 
             using var menu = builder.Build(tempDir.FullName);
             var subItem = (ToolStripMenuItem)menu.Items[0];
@@ -193,7 +193,7 @@ public sealed class FolderPopupMenuBuilderTests
                 .Should().NotContain("(このフォルダを開く)");
             subItem.DropDownItems.Cast<ToolStripItem>()
                 .Select(i => i.Text)
-                .Should().Contain("a.txt");
+                .Should().Contain("R&&D.txt");
         }
         finally
         {
