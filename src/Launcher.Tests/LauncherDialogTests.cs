@@ -25,6 +25,7 @@ public sealed class LauncherDialogTests
         var grid = launcher.Controls.OfType<TabControl>().Single().SelectedTab!.Controls.OfType<TableLayoutPanel>().Single();
         var button = (Button)grid.GetControlFromPosition(0, 0)!;
         button.Focus().Should().BeTrue();
+        UiAcceptance.PressMouse(button, loseCapture: true);
         UiAcceptance.PreProcessShortcut(button, Keys.Alt | Keys.Down);
         ContextMenuStrip? popup = null;
         SpinWait.SpinUntil(() =>

@@ -91,7 +91,7 @@ internal static class UiAcceptance
         return menu;
     }
 
-    public static void PressMouse(Control control)
+    public static void PressMouse(Control control, bool loseCapture = false)
     {
         var original = new byte[256];
         GetKeyboardState(original).Should().BeTrue();
@@ -102,7 +102,8 @@ internal static class UiAcceptance
             SetKeyboardState(state).Should().BeTrue();
             nint position = (control.Height / 2 << 16) | 8;
             SendMessage(control.Handle, WM_LBUTTONDOWN, 1, position);
-            SendMessage(control.Handle, WM_LBUTTONUP, 0, position);
+            if (loseCapture) control.Capture = false;
+            else SendMessage(control.Handle, WM_LBUTTONUP, 0, position);
         }
         finally
         {

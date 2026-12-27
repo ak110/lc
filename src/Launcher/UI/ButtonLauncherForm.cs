@@ -315,7 +315,7 @@ public partial class ButtonLauncherForm : AutoHideForm
             ActiveControl is Button { Tag: ButtonPosition pos } button &&
             GetCurrentTabData()?.GetButton(pos.Row, pos.Col) is { IsEmpty: false } entry)
         {
-            if (longPressCandidate is not null || (MouseButtons & MouseButtons.Left) != 0) return true;
+            if ((MouseButtons & MouseButtons.Left) != 0) return true;
             ResetLongPress();
             keyboardMenuTarget = button;
             RequestFolderMenu(button, entry, fromKeyboard: true);
