@@ -31,34 +31,41 @@ public static class SchedulerScheduleEvaluator
 
         var startDate = DateOnly.FromDateTime(last);
         var endDate = DateOnly.FromDateTime(now);
-        for (var date = startDate; date <= endDate; date = date.AddDays(1))
+        int startMinute = schedule.TimeIntervalStart.ToMinutes();
+        int endMinute = schedule.TimeIntervalEnd.ToMinutes();
+        if (schedule.TimeType == ScheduleTimeType.Interval && endMinute < startMinute)
         {
-            if (CheckDateAndTime(schedule, date, now, last))
-                return true;
+            endMinute += 24 * 60;
+            if (startDate > DateOnly.MinValue) startDate = startDate.AddDays(-1);
+        }
+
+        for (int day = startDate.DayNumber; day <= endDate.DayNumber; day++)
+        {
+            var date = DateOnly.FromDayNumber(day);
+            if (!MatchesDateCondition(schedule, date)) continue;
+
+            var midnight = date.ToDateTime(TimeOnly.MinValue);
+            var from = last - midnight;
+            var to = now - midnight;
+            if (schedule.TimeType == ScheduleTimeType.SpecificTimes)
+            {
+                foreach (var time in schedule.Times)
+                {
+                    var offset = TimeSpan.FromMinutes(time.ToMinutes());
+                    if (from < offset && offset <= to) return true;
+                }
+            }
+            else
+            {
+                int interval = Math.Max(1, schedule.TimeIntervalMinutes);
+                for (long minute = startMinute; minute <= endMinute; minute += interval)
+                {
+                    var offset = TimeSpan.FromMinutes(minute);
+                    if (from < offset && offset <= to) return true;
+                }
+            }
         }
         return false;
-    }
-
-
-    public static bool CheckDateAndTime(Schedule schedule, DateOnly date, DateTime now, DateTime last)
-    {
-        if (!MatchesDateCondition(schedule, date))
-            return false;
-
-        var dayStart = date.ToDateTime(TimeOnly.MinValue);
-        var dayEnd = date.ToDateTime(new TimeOnly(23, 59, 59));
-        var effectiveStart = last > dayStart ? last : dayStart;
-        var effectiveEnd = now < dayEnd ? now : dayEnd;
-
-        if (effectiveStart > effectiveEnd)
-            return false;
-
-        var rangeStart = TimeOnly.FromDateTime(effectiveStart);
-        var rangeEnd = TimeOnly.FromDateTime(effectiveEnd);
-
-        bool startExclusive = DateOnly.FromDateTime(last) == date;
-
-        return CheckTimeInRange(schedule, rangeStart, rangeEnd, startExclusive);
     }
 
     public static bool MatchesDateCondition(Schedule schedule, DateOnly date)
@@ -115,47 +122,4 @@ public static class SchedulerScheduleEvaluator
 
     static bool IsInMonthDayRange(MonthDay value, MonthDay start, MonthDay end) =>
         start <= end ? value >= start && value <= end : value >= start || value <= end;
-
-    private static bool CheckTimeInRange(Schedule schedule, TimeOnly rangeStart, TimeOnly rangeEnd, bool startExclusive)
-    {
-        if (schedule.TimeType == ScheduleTimeType.SpecificTimes)
-        {
-            return CheckSpecificTimes(schedule.Times, rangeStart, rangeEnd, startExclusive);
-        }
-        else
-        {
-            return CheckIntervalTimes(
-                schedule.TimeIntervalStart, schedule.TimeIntervalEnd,
-                schedule.TimeIntervalMinutes, rangeStart, rangeEnd, startExclusive);
-        }
-    }
-
-    private static bool CheckSpecificTimes(List<HourMinute> times, TimeOnly rangeStart, TimeOnly rangeEnd, bool startExclusive)
-    {
-        foreach (var hm in times)
-        {
-            var t = new TimeOnly(hm.Hour, hm.Minute);
-            bool afterStart = startExclusive ? t > rangeStart : t >= rangeStart;
-            if (afterStart && t <= rangeEnd)
-                return true;
-        }
-        return false;
-    }
-
-    private static bool CheckIntervalTimes(
-        HourMinute intervalStart, HourMinute intervalEnd, int intervalMinutes,
-        TimeOnly rangeStart, TimeOnly rangeEnd, bool startExclusive)
-    {
-        if (intervalMinutes <= 0) intervalMinutes = 1;
-        int startMin = intervalStart.ToMinutes();
-        int endMin = intervalEnd.ToMinutes();
-        for (int m = startMin; m <= endMin; m += intervalMinutes)
-        {
-            var t = new TimeOnly(m / 60, m % 60);
-            bool afterStart = startExclusive ? t > rangeStart : t >= rangeStart;
-            if (afterStart && t <= rangeEnd)
-                return true;
-        }
-        return false;
-    }
 }

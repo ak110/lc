@@ -109,6 +109,39 @@ public sealed class SchedulerScheduleEvaluatorTests
         SchedulerScheduleEvaluator.IsScheduleActive(schedule, now, now.Date.AddMinutes(-1)).Should().BeTrue();
     }
 
+    [Fact]
+    public void 月曜の夜だけを指定すると火曜の朝まで実行する()
+    {
+        var schedule = new Schedule
+        {
+            TimeType = ScheduleTimeType.Interval,
+            TimeIntervalStart = new(22, 0),
+            TimeIntervalEnd = new(2, 0),
+            TimeIntervalMinutes = 30,
+            Weekdays = [true, false, false, false, false, false, false],
+        };
+        var monday = new DateTime(2025, 6, 16);
+        var runs = Enumerable.Range(0, 48 * 60).Select(minute => monday.AddMinutes(minute))
+            .Where(now => SchedulerScheduleEvaluator.IsScheduleActive(schedule, now, now.AddMinutes(-1)));
+
+        runs.Should().Equal(Enumerable.Range(0, 9).Select(i => monday.AddHours(22).AddMinutes(30 * i)));
+    }
+
+    [Fact]
+    public void 期間の最終日から翌年へも開始時刻からの間隔を保つ()
+    {
+        var schedule = MakeDateIntervalSchedule(new(12, 29), new(12, 31), 2);
+        schedule.TimeType = ScheduleTimeType.Interval;
+        schedule.TimeIntervalStart = new(23, 45);
+        schedule.TimeIntervalEnd = new(1, 0);
+        schedule.TimeIntervalMinutes = 40;
+        var midnight = new DateTime(2026, 1, 1);
+
+        SchedulerScheduleEvaluator.IsScheduleActive(schedule, midnight, midnight.AddMinutes(-1)).Should().BeFalse();
+        SchedulerScheduleEvaluator.IsScheduleActive(schedule, midnight.AddMinutes(25), midnight.AddMinutes(24)).Should().BeTrue();
+        SchedulerScheduleEvaluator.IsScheduleActive(schedule, midnight.AddHours(1), midnight.AddMinutes(25)).Should().BeFalse();
+    }
+
     private static Schedule MakeWeekdaySchedule(bool[] weekdays)
     {
         return new Schedule
