@@ -1,8 +1,8 @@
-using System.Text.RegularExpressions;
+using System.Text;
 
 namespace Launcher.Win32;
 
-public static partial class EnvironmentVarsMerger
+public static class EnvironmentVarsMerger
 {
     // Explorer 互換: システム + ユーザーを連結する変数名
     private static readonly string[] PathLikeVars = ["Path", "PATHEXT", "LIBPATH", "OS2LIBPATH"];
@@ -39,7 +39,7 @@ public static partial class EnvironmentVarsMerger
 
         var expanded = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var pending = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (string name in merged.Keys)
+        foreach (string name in merged.Keys.Order(StringComparer.OrdinalIgnoreCase))
             Expand(name);
         return expanded;
 
@@ -47,29 +47,40 @@ public static partial class EnvironmentVarsMerger
         {
             if (expanded.TryGetValue(name, out var result)) return result;
             pending.Add(name);
-            int length = merged[name].Length;
-            result = VariableReference().Replace(merged[name], match =>
+            string raw = merged[name];
+            var output = new StringBuilder();
+            int copied = 0;
+            int start = raw.IndexOf('%');
+            while (start >= 0)
             {
-                string key = match.Groups[1].Value;
-                if (pending.Contains(key)) return match.Value;
-                // 今回削除された変数は、反映前のプロセスにはまだ残っている。 pyfltr: allow-comment
-                string? replacement = merged.ContainsKey(key) ? Expand(key)
-                    : previous?.ContainsKey(key) == true ? null : Environment.GetEnvironmentVariable(key);
-                if (replacement is null) return match.Value;
+                int end = raw.IndexOf('%', start + 1);
+                if (end < 0) break;
+                string key = raw[(start + 1)..end];
+                // 未定義の候補の末尾は、次の参照の先頭かもしれない（100%;%JAVA_HOME%）。 pyfltr: allow-comment
                 const int MaxVariableLength = 32767;
-                int next = length - match.Length + replacement.Length;
-                if (next > MaxVariableLength) return match.Value;
-                length = next;
-                return replacement;
-            });
+                string? value = ExpandReference(key);
+                if (value is null || output.Length + (start - copied) + value.Length + (raw.Length - end - 1) > MaxVariableLength)
+                {
+                    start = end;
+                    continue;
+                }
+                output.Append(raw, copied, start - copied).Append(value);
+                copied = end + 1;
+                start = raw.IndexOf('%', copied);
+            }
+            output.Append(raw.AsSpan(copied));
             pending.Remove(name);
-            expanded[name] = result;
-            return result;
+            return expanded[name] = output.ToString();
+        }
+
+        string? ExpandReference(string key)
+        {
+            if (key.Length == 0 || pending.Contains(key)) return null;
+            if (merged.ContainsKey(key)) return Expand(key);
+            // 今回削除された変数は、反映前のプロセスにはまだ残っている。 pyfltr: allow-comment
+            return previous?.ContainsKey(key) == true ? null : Environment.GetEnvironmentVariable(key);
         }
     }
-
-    [GeneratedRegex("%([^%]+)%")]
-    private static partial Regex VariableReference();
 
     private static bool IsPathLike(string name)
     {

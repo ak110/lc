@@ -98,11 +98,25 @@ public sealed class EnvironmentVarsMergerTests
     }
 
     [Fact]
+    public void パス名に含まれるパーセントの後ろでも有効な参照を展開する()
+    {
+        var result = EnvironmentVarsMerger.Merge(
+            [Kv("Path", @"C:\100%")],
+            [Kv("Path", @"%JAVA_HOME%\bin"), Kv("JAVA_HOME", @"C:\new"), Kv("SUB", "lib"),
+             Kv("LC_PATH", @"C:\100%;%JAVA_HOME%\%SUB%%SUB%;%LC_UNDEFINED%")]);
+
+        result["Path"].Should().Be(@"C:\100%;C:\new\bin");
+        result["LC_PATH"].Should().Be(@"C:\100%;C:\new\liblib;%LC_UNDEFINED%");
+    }
+
+    [Fact]
     public void 循環参照は展開を打ち切る()
     {
         var result = EnvironmentVarsMerger.Merge([], [Kv("A", "%B%"), Kv("B", "%A%")]);
         result["A"].Should().Contain("%");
         result["B"].Should().Contain("%");
+        var reversed = EnvironmentVarsMerger.Merge([], [Kv("B", "%A%"), Kv("A", "%B%")]);
+        reversed.Should().BeEquivalentTo(result);
     }
 
     [Fact]
