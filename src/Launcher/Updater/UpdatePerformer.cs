@@ -34,6 +34,7 @@ public static class UpdatePerformer
     // 公開済みの旧版がこの引数名と順序（--apply-update <PID> <配置先>）で新しい実行ファイルを起動するため変更不可。 pyfltr: allow-comment
     public const string ApplyUpdateArg = "--apply-update";
     public const string CleanupUpdateArg = "--cleanup-update=";
+    const int TempUpdateIdLength = 8;
     const string TempUpdatePrefix = "launcher_update_";
 
     static readonly TimeSpan DownloadIdleTimeout = TimeSpan.FromSeconds(60);
@@ -49,7 +50,7 @@ public static class UpdatePerformer
         appExecutable ??= Application.ExecutablePath;
         string appDir = Path.GetDirectoryName(appExecutable)!;
         string exeName = Path.GetFileName(appExecutable);
-        string updateId = Guid.NewGuid().ToString("N")[..8];
+        string updateId = Guid.NewGuid().ToString("N")[..TempUpdateIdLength];
         string tempDir = Path.Combine(Path.GetTempPath(), TempUpdatePrefix + updateId);
         string zipPath = tempDir + ".zip";
 
@@ -116,18 +117,22 @@ public static class UpdatePerformer
 
     public static void StartCleanupTemp(string tempDir)
     {
-        if (string.IsNullOrWhiteSpace(tempDir)) return;
-        _ = Task.Run(() =>
+        _ = Task.Run(() => CleanupTemp(tempDir));
+    }
+
+    public static void CleanupTemp(string tempDir, string? tempRoot = null, string? currentProcessDir = null)
+    {
+        if (!IsTempUpdateDirectory(tempDir, tempRoot ?? Path.GetTempPath())
+            || ContainsCurrentProcess(tempDir, currentProcessDir)) return;
+
+        TryDeleteFile(tempDir + ".zip");
+        for (int i = 0; i < 10; i++)
         {
-            TryDeleteFile(tempDir + ".zip");
-            for (int i = 0; i < 10; i++)
-            {
-                if (!Directory.Exists(tempDir)) return;
-                TryDeleteDirectory(tempDir);
-                if (!Directory.Exists(tempDir)) return;
-                Thread.Sleep(200);
-            }
-        });
+            if (!Directory.Exists(tempDir)) return;
+            TryDeleteDirectory(tempDir);
+            if (!Directory.Exists(tempDir)) return;
+            Thread.Sleep(200);
+        }
     }
 
     public static void StartCleanupStaleTempUpdates(string? tempRoot = null, string? currentProcessDir = null)
@@ -140,27 +145,42 @@ public static class UpdatePerformer
         string root = tempRoot ?? Path.GetTempPath();
         if (!Directory.Exists(root)) return;
 
-        string? normalizedCurrent = NormalizeDirectoryPath(currentProcessDir ?? AppContext.BaseDirectory);
-
         try
         {
             foreach (string dir in Directory.GetDirectories(root, TempUpdatePrefix + "*"))
             {
-                if (normalizedCurrent is not null
-                    && string.Equals(NormalizeDirectoryPath(dir), normalizedCurrent, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
+                if (!IsTempUpdateDirectory(dir, root) || ContainsCurrentProcess(dir, currentProcessDir)) continue;
                 TryDeleteDirectory(dir);
             }
 
             foreach (string zip in Directory.GetFiles(root, TempUpdatePrefix + "*.zip"))
             {
-                TryDeleteFile(zip);
+                if (zip.EndsWith(".zip", StringComparison.Ordinal) && IsTempUpdateDirectory(zip[..^4], root))
+                {
+                    TryDeleteFile(zip);
+                }
             }
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
+    }
+
+    static bool IsTempUpdateDirectory(string path, string root)
+    {
+        string name = Path.GetFileName(path);
+        return name.Length == TempUpdatePrefix.Length + TempUpdateIdLength
+            && name.StartsWith(TempUpdatePrefix, StringComparison.Ordinal)
+            && name[TempUpdatePrefix.Length..].All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f')
+            && string.Equals(path, Path.Combine(root, name), StringComparison.OrdinalIgnoreCase);
+    }
+
+    static bool ContainsCurrentProcess(string dir, string? currentProcessDir)
+    {
+        string? current = NormalizeDirectoryPath(currentProcessDir ?? AppContext.BaseDirectory);
+        string? candidate = NormalizeDirectoryPath(dir);
+        return current is null || candidate is null
+            || current.Equals(candidate, StringComparison.OrdinalIgnoreCase)
+            || current.StartsWith(candidate + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
     }
 
     public static UpdateApplyResult ApplyUpdateProcess(
@@ -170,7 +190,8 @@ public static class UpdatePerformer
         string? appExecutableName = null,
         Func<string, string[], bool>? launchApp = null,
         Action<string, string, MessageBoxIcon>? notify = null,
-        UpdateFileOperations? operations = null)
+        UpdateFileOperations? operations = null,
+        string? tempRoot = null)
     {
         WaitForProcessExit(parentPid);
 
@@ -190,7 +211,7 @@ public static class UpdatePerformer
         {
             case UpdateApplyResult.Succeeded:
                 TryDeleteDirectory(backupDir);
-                TryDeleteFile(sourceDir + ".zip");
+                DeleteUpdateZip();
                 if (!launchApp(appExecutable, [CleanupUpdateArg + sourceDir]))
                 {
                     notify(BuildUpdatedLaunchFailedMessage(), "らんちゃの更新", MessageBoxIcon.Warning);
@@ -199,7 +220,7 @@ public static class UpdatePerformer
 
             case UpdateApplyResult.Restored:
                 TryDeleteDirectory(backupDir);
-                TryDeleteFile(sourceDir + ".zip");
+                DeleteUpdateZip();
                 bool relaunched = launchApp(appExecutable, []);
                 notify(
                     relaunched ? BuildRestoredMessage() : BuildRestoredLaunchFailedMessage(),
@@ -208,12 +229,20 @@ public static class UpdatePerformer
                 break;
 
             case UpdateApplyResult.RestoreFailed:
-                TryDeleteFile(sourceDir + ".zip");
+                DeleteUpdateZip();
                 notify(BuildRestoreFailedMessage(appDir, backupDir), "らんちゃの更新", MessageBoxIcon.Error);
                 break;
         }
 
         return result;
+
+        void DeleteUpdateZip()
+        {
+            if (IsTempUpdateDirectory(sourceDir, tempRoot ?? Path.GetTempPath()))
+            {
+                TryDeleteFile(sourceDir + ".zip");
+            }
+        }
     }
 
     public static UpdateApplyResult ApplyFiles(

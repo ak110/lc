@@ -107,7 +107,8 @@ public sealed class UpdatePerformerTests
                     return true;
                 },
                 notify: (message, _, icon) => notified.Add((message, icon)),
-                operations: new UpdateFileOperations { RetryCount = 0, RetryDelay = TimeSpan.Zero }));
+                operations: new UpdateFileOperations { RetryCount = 0, RetryDelay = TimeSpan.Zero },
+                tempRoot: env.Root));
 
             await Task.Delay(200);
             applyTask.IsCompleted.Should().BeFalse("親プロセスが終了するまで待機する");
@@ -317,17 +318,24 @@ public sealed class UpdatePerformerTests
     {
         using var env = new UpdateEnvironment();
         string tempRoot = Path.Combine(env.Root, "temp");
-        string staleDir = Path.Combine(tempRoot, "launcher_update_old1");
+        string staleDir = Path.Combine(tempRoot, "launcher_update_0123abcd");
         string staleZip = staleDir + ".zip";
-        string selfDir = Path.Combine(tempRoot, "launcher_update_self");
-        string unrelatedDir = Path.Combine(tempRoot, "other_dir");
+        string selfDir = Path.Combine(tempRoot, "launcher_update_89abcdef");
         string backupDir = Path.Combine(env.AppDir, "_update_backup_keep");
         Directory.CreateDirectory(staleDir);
         File.WriteAllText(Path.Combine(staleDir, "app.exe"), "stale");
         File.WriteAllText(staleZip, "zip");
         Directory.CreateDirectory(selfDir);
         File.WriteAllText(Path.Combine(selfDir, "app.exe"), "self");
-        Directory.CreateDirectory(unrelatedDir);
+        string[] unrelated = ["other_dir", "launcher_update_notes", "launcher_update_1234567g",
+            "launcher_update_0123456", "launcher_update_123456789"];
+        foreach (string name in unrelated)
+        {
+            string path = Path.Combine(tempRoot, name);
+            Directory.CreateDirectory(path);
+            File.WriteAllText(Path.Combine(path, "memo.txt"), "memo");
+            File.WriteAllText(path + ".zip", "archive");
+        }
         Directory.CreateDirectory(backupDir);
         File.WriteAllText(Path.Combine(backupDir, "app.exe"), "backup");
 
@@ -336,8 +344,39 @@ public sealed class UpdatePerformerTests
         Directory.Exists(staleDir).Should().BeFalse();
         File.Exists(staleZip).Should().BeFalse();
         Directory.Exists(selfDir).Should().BeTrue("自分自身の実行フォルダーは消さない");
-        Directory.Exists(unrelatedDir).Should().BeTrue("無関係なフォルダーは消さない");
+        foreach (string name in unrelated)
+        {
+            string path = Path.Combine(tempRoot, name);
+            File.ReadAllText(Path.Combine(path, "memo.txt")).Should().Be("memo");
+            File.ReadAllText(path + ".zip").Should().Be("archive");
+        }
         Directory.Exists(backupDir).Should().BeTrue("配置先の退避物は消さない");
+    }
+
+    [Fact]
+    public void 更新後の削除は一時領域直下の更新用フォルダーとZIPに限る()
+    {
+        using var env = new UpdateEnvironment();
+        string current = Path.Combine(env.Root, "launcher_update_12345678");
+        string[] keep = [Path.Combine(env.Root, "launcher_update_notes"),
+            Path.Combine(env.AppDir, "launcher_update_0123abcd"), current];
+        foreach (string path in keep)
+        {
+            Directory.CreateDirectory(path);
+            File.WriteAllText(Path.Combine(path, "memo.txt"), "memo");
+            File.WriteAllText(path + ".zip", "archive");
+
+            UpdatePerformer.CleanupTemp(path, env.Root, current);
+
+            File.ReadAllText(Path.Combine(path, "memo.txt")).Should().Be("memo");
+            File.ReadAllText(path + ".zip").Should().Be("archive");
+        }
+
+        env.WriteNew("app.exe", "updated");
+        File.WriteAllText(env.SourceDir + ".zip", "downloaded");
+        UpdatePerformer.CleanupTemp(env.SourceDir, env.Root, current);
+        Directory.Exists(env.SourceDir).Should().BeFalse();
+        File.Exists(env.SourceDir + ".zip").Should().BeFalse();
     }
 
     [Fact]
@@ -409,6 +448,7 @@ public sealed class UpdatePerformerTests
             env.WriteApp("app.exe", "old-app");
             env.WriteNew("app.exe", "new-app");
             var notified = new List<(string Message, MessageBoxIcon Icon)>();
+            File.WriteAllText(env.SourceDir + ".zip", "unrelated");
 
             var result = UpdatePerformer.ApplyUpdateProcess(
                 0,
@@ -420,6 +460,7 @@ public sealed class UpdatePerformerTests
                 operations: new UpdateFileOperations { RetryCount = 0, RetryDelay = TimeSpan.Zero });
 
             result.Should().Be(UpdateApplyResult.Succeeded);
+            File.ReadAllText(env.SourceDir + ".zip").Should().Be("unrelated");
             notified.Should().ContainSingle();
             notified[0].Icon.Should().Be(MessageBoxIcon.Warning);
             notified[0].Message.Should().Be(UpdatePerformer.BuildUpdatedLaunchFailedMessage());
@@ -713,7 +754,7 @@ public sealed class UpdatePerformerTests
             Root = Path.Combine(Path.GetTempPath(),
                 "らんちゃ 100% & (test)〜😀_한글_é_" + Guid.NewGuid().ToString("N")[..8]);
             AppDir = Path.Combine(Root, "アプリ");
-            SourceDir = Path.Combine(Root, "update");
+            SourceDir = Path.Combine(Root, "launcher_update_23abcd45");
             BackupDir = Path.Combine(AppDir, "_update_backup_test");
             Directory.CreateDirectory(AppDir);
             Directory.CreateDirectory(SourceDir);
