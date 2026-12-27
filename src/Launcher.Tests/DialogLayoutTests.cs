@@ -383,6 +383,14 @@ public sealed class DialogLayoutTests
                     }
                 }
             }
+            else if (form.GetType().Name == "CommandSelectDialog")
+            {
+                var list = Descendants(form).OfType<ListView>().Single();
+                int totalColumnWidth = list.Columns.Cast<ColumnHeader>().Sum(c => c.Width);
+                totalColumnWidth.Should().BeLessThanOrEqualTo(
+                    list.ClientSize.Width,
+                    $"{name}({fontScale}x): 縦スクロールバー表示時に横スクロールバーを出さない");
+            }
         });
     });
 
@@ -395,7 +403,12 @@ public sealed class DialogLayoutTests
         "更新通知" => new UpdateForm(new GitHubRelease { TagName = "v9.9.9" }, () => { }),
         "コマンドの選択" => (Form)Activator.CreateInstance(
             typeof(ConfigForm).Assembly.GetType("Launcher.UI.CommandSelectDialog", throwOnError: true)!,
-            new CommandList { Commands = [new Command { Name = "cmd", FileName = @"C:\app\cmd.exe" }] })!,
+            new CommandList
+            {
+                Commands = Enumerable.Range(1, 50)
+                    .Select(i => new Command { Name = $"cmd{i}", FileName = $@"C:\app\cmd{i}.exe" })
+                    .ToList(),
+            })!,
         "通知" => new NotificationForm("通知", "テストの通知本文です。"),
         "検索と置換" => new FindReplaceDialog(),
         _ => Open(name, new DraftNode()),

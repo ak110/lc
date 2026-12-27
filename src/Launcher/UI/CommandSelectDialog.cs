@@ -6,6 +6,8 @@ internal sealed class CommandSelectDialog : Form
 {
     readonly TableLayoutPanel layout;
     readonly ListView listView;
+    readonly ColumnHeader nameColumn;
+    readonly ColumnHeader fileColumn;
     readonly Button ok;
     readonly Button cancel;
 
@@ -43,8 +45,9 @@ internal sealed class CommandSelectDialog : Form
             MultiSelect = false,
             TabIndex = 0,
         };
-        listView.Columns.Add("名前", LogicalToDeviceUnits(150));
-        listView.Columns.Add("ファイル名", LogicalToDeviceUnits(420));
+        nameColumn = listView.Columns.Add("名前", LogicalToDeviceUnits(150));
+        fileColumn = listView.Columns.Add("ファイル名", LogicalToDeviceUnits(420));
+        listView.ClientSizeChanged += (_, _) => FitColumns();
 
         foreach (var cmd in commandList.Commands)
         {
@@ -115,6 +118,18 @@ internal sealed class CommandSelectDialog : Form
     {
         base.OnFontChanged(e);
         if (layout is not null) ApplyLayoutMetrics();
+    }
+
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        FitColumns();
+    }
+
+    void FitColumns()
+    {
+        int remaining = listView.ClientSize.Width - nameColumn.Width;
+        if (remaining > 0) fileColumn.Width = remaining;
     }
 
     void ApplyLayoutMetrics()
