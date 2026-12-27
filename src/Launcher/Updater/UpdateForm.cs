@@ -48,7 +48,7 @@ public sealed class UpdateForm : Form
             DiagnosticLog.Error("Update", ex, "画面の案内に従う");
             string guidance = ex switch
             {
-                AppPathTooLongException => "らんちゃを終了し、らんちゃのフォルダーごと浅い階層に移してください。移動先から起動し、タスクトレイの「ネットワーク更新」をやり直してください。",
+                AppPathTooLongException => "らんちゃを終了し、フォルダーを移動するか名前を変えて、パスを短くしてください（例：C:\\lc）。そのフォルダーから起動し、タスクトレイの「ネットワーク更新」をやり直してください。",
                 PathTooLongException => "らんちゃを終了し、" + ManualUpdate,
                 _ => RetryGuidance,
             };
