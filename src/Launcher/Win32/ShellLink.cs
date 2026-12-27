@@ -101,11 +101,10 @@ public sealed class ShellLink : IDisposable
 
     private bool disposed;
 
-    internal const int MAX_PATH = 260;
+    const int LinkBufferSize = 32768;
 
-    internal const uint SLGP_SHORTPATH = 0x0001;
-    internal const uint SLGP_UNCPRIORITY = 0x0002;
-    internal const uint SLGP_RAWPATH = 0x0004;
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    static extern bool SHGetPathFromIDListEx(IntPtr pidl, [Out] StringBuilder path, int size, uint flags);
 
     #region "[型] ShellLinkDisplayMode列挙型"
 
@@ -200,9 +199,23 @@ public sealed class ShellLink : IDisposable
     {
         get
         {
-            StringBuilder targetPath = new StringBuilder(MAX_PATH, MAX_PATH);
+            StringBuilder targetPath = new StringBuilder(LinkBufferSize);
+            // GetPathの戻り値はMAX_PATHまでなので、ファイルシステム上のリンク先はPIDLから取得する。 pyfltr: allow-comment
+            shellLinkW!.GetIDList(out var pidl);
+            if (pidl != IntPtr.Zero)
+            {
+                try
+                {
+                    if (SHGetPathFromIDListEx(pidl, targetPath, targetPath.Capacity, 0))
+                        return targetPath.ToString();
+                }
+                finally
+                {
+                    Marshal.FreeCoTaskMem(pidl);
+                }
+            }
             var data = new WIN32_FIND_DATAW();
-            shellLinkW!.GetPath(targetPath, targetPath.Capacity, ref data, SLGP_UNCPRIORITY);
+            shellLinkW!.GetPath(targetPath, targetPath.Capacity, ref data, 0);
             return targetPath.ToString();
         }
         set
@@ -215,7 +228,7 @@ public sealed class ShellLink : IDisposable
     {
         get
         {
-            StringBuilder workingDirectory = new StringBuilder(MAX_PATH, MAX_PATH);
+            StringBuilder workingDirectory = new StringBuilder(LinkBufferSize);
             shellLinkW!.GetWorkingDirectory(workingDirectory, workingDirectory.Capacity);
             return workingDirectory.ToString();
         }
@@ -229,7 +242,7 @@ public sealed class ShellLink : IDisposable
     {
         get
         {
-            StringBuilder arguments = new StringBuilder(MAX_PATH, MAX_PATH);
+            StringBuilder arguments = new StringBuilder(LinkBufferSize);
             shellLinkW!.GetArguments(arguments, arguments.Capacity);
             return arguments.ToString();
         }
@@ -243,7 +256,7 @@ public sealed class ShellLink : IDisposable
     {
         get
         {
-            StringBuilder description = new StringBuilder(MAX_PATH, MAX_PATH);
+            StringBuilder description = new StringBuilder(LinkBufferSize);
             shellLinkW!.GetDescription(description, description.Capacity);
             return description.ToString();
         }

@@ -14,8 +14,15 @@ public static class PathHelper
 
     public static string PathNormalize(string path)
     {
-        path = Environment.ExpandEnvironmentVariables(path)
-            .Normalize()
+        path = Environment.ExpandEnvironmentVariables(path);
+        for (int i = 0; i < path.Length; i++)
+        {
+            if (!char.IsSurrogate(path[i])) continue;
+            if (!char.IsSurrogatePair(path, i))
+                throw new ArgumentException("パスに不完全なサロゲートペアがあります。", nameof(path));
+            i++;
+        }
+        path = path
             .Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar)
             .TrimEnd(Path.DirectorySeparatorChar);
         if (path.Length == 2 && path[1] == Path.VolumeSeparatorChar)

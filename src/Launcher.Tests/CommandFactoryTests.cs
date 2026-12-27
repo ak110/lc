@@ -39,6 +39,27 @@ public sealed class CommandFactoryTests : IDisposable
         command.Param.Should().BeEmpty();
     });
 
+    [Fact]
+    public void 濁点と半濁点が分かれた名前で登録して起動する()
+    {
+        string path = Path.Combine(root.FullName, "か\u3099は\u309A.txt");
+        File.WriteAllText(path, "");
+        var command = CommandFactory.FromFile(path);
+        command.FileName.Should().Be(path);
+        FileHelper.ResolveCommandPath(command.FileName).Should().Be(path);
+        var request = command.Execute("", new Config(), IntPtr.Zero, false);
+        File.Exists(request.FileName).Should().BeTrue();
+        request.FileName.Should().Be(path);
+    }
+
+    [Fact]
+    public void 長い引数をショートカットの末尾まで登録する() => UiAcceptance.Run(() =>
+    {
+        string arguments = new string('a', 350) + " --末尾";
+        var command = FromShortcut(arguments, root.FullName, ShellLink.ShellLinkDisplayMode.Normal);
+        command.Param.Should().Be(arguments);
+    });
+
     string Target => Path.Combine(root.FullName, "app.exe");
 
     Command FromShortcut(string arguments, string workingDirectory, ShellLink.ShellLinkDisplayMode displayMode)

@@ -106,7 +106,6 @@ public sealed class UnexpectedUiExceptionTests
         try
         {
             var launcher = host.OwnedForms.OfType<CommandLauncherForm>().Single();
-            // 孤立サロゲートはパス正規化のString.NormalizeでArgumentExceptionになる。
             var command = new Command { Name = "受入コマンド", FileName = "invalid\uD800command.exe" };
             host.CommandList.Add(command);
             host.RefreshCommandLauncherFormCommandList();
