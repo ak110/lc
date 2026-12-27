@@ -47,7 +47,7 @@ public sealed class DialogLayoutTests
     [InlineData("スケジュールの編集")]
     [InlineData("タスクの編集")]
     [InlineData("エラー")]
-    public void 固定サイズの画面は125パーセント表示の小さい画面でも下端のボタンまで見えて全項目へ移れる(string name) => UiAcceptance.Run(() =>
+    public void 固定サイズの画面は125パーセント表示の小さい画面でも下端のボタンまで表示され全項目へ移れる(string name) => UiAcceptance.Run(() =>
     {
         var area = SmallScreenArea(125);
         using var form = Open(name, new DraftNode(), area);
@@ -96,7 +96,7 @@ public sealed class DialogLayoutTests
     });
 
     [Fact]
-    public void 縮めた設定画面の選択肢はマウスで押しても動かずキーで移ると全体が見える() => UiAcceptance.Run(() =>
+    public void 縮めた設定画面の選択肢はマウスで押しても動かずキーで移ると全体が表示される() => UiAcceptance.Run(() =>
     {
         using var form = Open("設定", new DraftNode(), SmallScreenArea(125));
         UiAcceptance.InspectDialog(form, () =>
