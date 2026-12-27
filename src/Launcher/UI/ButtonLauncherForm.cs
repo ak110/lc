@@ -870,9 +870,9 @@ public partial class ButtonLauncherForm : AutoHideForm
         BuildTabs();
     }
 
-    int ScaledButtonWidth() => Math.Max(LogicalToDeviceUnits(ButtonWidth), Font.Height * 4);
+    int ScaledButtonWidth() => LogicalToDeviceUnits(ButtonWidth);
 
-    int ScaledButtonHeight() => Math.Max(LogicalToDeviceUnits(ButtonHeight), Font.Height * 4);
+    int ScaledButtonHeight() => LogicalToDeviceUnits(ButtonHeight);
 
     private ButtonTab? GetCurrentTabData()
     {

@@ -32,7 +32,7 @@ public sealed class UpdateFileOperations
 public static class UpdatePerformer
 {
     public const string ApplyUpdateArg = "--apply-update";
-    public const string CleanupUpdateArg = "--cleanup-update";
+    public const string CleanupUpdateArg = "--cleanup-update=";
 
     static readonly TimeSpan DownloadIdleTimeout = TimeSpan.FromSeconds(60);
 
@@ -93,19 +93,22 @@ public static class UpdatePerformer
         return psi;
     }
 
-    public static bool TryHandleCommandLine(string[] args)
+    public static bool TryHandleCommandLine(string[] args, out int exitCode)
     {
-        if (args.Length < 3 || !string.Equals(args[0], ApplyUpdateArg, StringComparison.Ordinal))
+        exitCode = 0;
+        if (args.Length < 1 || !string.Equals(args[0], ApplyUpdateArg, StringComparison.Ordinal))
         {
             return false;
         }
-        if (!int.TryParse(args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int parentPid))
+        if (args.Length < 3 || !int.TryParse(args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int parentPid))
         {
-            return false;
+            exitCode = 1;
+            return true;
         }
 
         string appDir = args[2];
-        ApplyUpdateProcess(parentPid, appDir);
+        var result = ApplyUpdateProcess(parentPid, appDir);
+        exitCode = result == UpdateApplyResult.RestoreFailed ? 1 : 0;
         return true;
     }
 
@@ -137,7 +140,7 @@ public static class UpdatePerformer
         WaitForProcessExit(parentPid);
 
         sourceDir ??= AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        appExecutableName ??= Path.GetFileName(Environment.ProcessPath) ?? "らんちゃ.exe";
+        appExecutableName ??= ResolveDefaultExecutableName();
         string updateId = Guid.NewGuid().ToString("N")[..8];
         string backupDir = Path.Combine(appDir, "_update_backup_" + updateId);
         var files = GetRelativeFiles(sourceDir);
@@ -153,13 +156,13 @@ public static class UpdatePerformer
             case UpdateApplyResult.Succeeded:
                 TryDeleteDirectory(backupDir);
                 TryDeleteFile(sourceDir + ".zip");
-                launchApp(appExecutable, [CleanupUpdateArg, sourceDir]);
+                launchApp(appExecutable, [CleanupUpdateArg + sourceDir]);
                 break;
 
             case UpdateApplyResult.Restored:
                 TryDeleteDirectory(backupDir);
                 TryDeleteFile(sourceDir + ".zip");
-                launchApp(appExecutable, [CleanupUpdateArg, sourceDir]);
+                launchApp(appExecutable, []);
                 notify(BuildRestoredMessage(), "らんちゃの更新", MessageBoxIcon.Warning);
                 break;
 
@@ -293,6 +296,18 @@ public static class UpdatePerformer
         "上のフォルダーの中身をすべて次のフォルダーへ上書きコピーしてください。\r\n" +
         appDir + "\r\n\r\n" +
         "設定・コマンド・メモなどのファイルは更新の対象外のため、変更していません。";
+
+    static string ResolveDefaultExecutableName()
+    {
+        string? processFile = Path.GetFileName(Environment.ProcessPath);
+        if (!string.IsNullOrEmpty(processFile)
+            && !string.Equals(processFile, "dotnet.exe", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(processFile, "dotnet", StringComparison.OrdinalIgnoreCase))
+        {
+            return processFile;
+        }
+        return (typeof(UpdatePerformer).Assembly.GetName().Name ?? "らんちゃ") + ".exe";
+    }
 
     static void WaitForProcessExit(int pid)
     {

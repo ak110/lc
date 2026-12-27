@@ -13,7 +13,7 @@ static class Program
         "らんちゃが起動しているか（タスクマネージャーのらんちゃ.exe）を確認し、起動していなければ起動してから同じコマンドを再実行してください。";
 
     [STAThread]
-    static void Main(string[] args)
+    static int Main(string[] args)
     {
         DiagnosticLog.Info("App.Start",
             $"pid={Environment.ProcessId} version={Application.ProductVersion}");
@@ -41,7 +41,7 @@ static class Program
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
 
-        if (UpdatePerformer.TryHandleCommandLine(args)) return;
+        if (UpdatePerformer.TryHandleCommandLine(args, out int updateExitCode)) return updateExitCode;
 
         using var app = new AppBase.Initializer();
 
@@ -60,7 +60,7 @@ static class Program
                     "終了メッセージを送信しました。",
                     "メッセージの送信に失敗しました。",
                     ResidentNotReachedNextAction);
-                return;
+                return 0;
             }
             else if (args[i] == "/restart")
             {
@@ -70,11 +70,11 @@ static class Program
                     "再起動メッセージを送信しました。",
                     "メッセージの送信に失敗しました。",
                     ResidentNotReachedNextAction);
-                return;
+                return 0;
             }
-            else if (args[i] == UpdatePerformer.CleanupUpdateArg && i + 1 < args.Length)
+            else if (args[i].StartsWith(UpdatePerformer.CleanupUpdateArg, StringComparison.Ordinal))
             {
-                UpdatePerformer.StartCleanupTemp(args[++i]);
+                UpdatePerformer.StartCleanupTemp(args[i][UpdatePerformer.CleanupUpdateArg.Length..]);
             }
             else if (File.Exists(args[i]) || Directory.Exists(args[i]))
             {
@@ -86,18 +86,19 @@ static class Program
             }
         }
 
-        if (exit) return;
+        if (exit) return 0;
 
         // 登録の画面だけを開くプロセスが常駐の印を持つと、その間に起動したらんちゃが常駐せずに終わる。 pyfltr: allow-comment
         using var singleInstance = new SingleInstance();
         if (!singleInstance.FirstRun)
         {
             SingleInstance.SetActive(Environment.ProcessPath!);
-            return;
+            return 0;
         }
 
         using var applicationHostForm = new ApplicationHostForm();
         Application.Run(applicationHostForm);
+        return 0;
     }
 
     static void Register(string argument)

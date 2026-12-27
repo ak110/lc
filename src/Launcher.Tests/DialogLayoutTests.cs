@@ -317,7 +317,8 @@ public sealed class DialogLayoutTests
     public void ダイアログは100パーセントと150パーセント相当で欠けず重ならず右端がそろう(string name, float fontScale) => UiAcceptance.Run(() =>
     {
         using var form = OpenForScaleCheck(name);
-        using var scaledFont = fontScale > 1f ? new Font(form.Font.FontFamily, form.Font.Size * fontScale) : null;
+        float ratio = fontScale > 1f ? (96f * fontScale) / form.DeviceDpi : 1f;
+        using var scaledFont = ratio > 1.01f ? new Font(form.Font.FontFamily, form.Font.Size * ratio) : null;
         if (scaledFont is not null) form.Font = scaledFont;
 
         UiAcceptance.InspectDialog(form, () =>

@@ -117,7 +117,7 @@ public sealed class UpdatePerformerTests
         env.ReadApp("added.txt").Should().Be("new-added");
         env.ReadApp("user.cfg").Should().Be("user-data");
         launchedExe.Should().Be(env.AppPath("app.exe"));
-        launchedArgs.Should().Equal(UpdatePerformer.CleanupUpdateArg, env.SourceDir);
+        launchedArgs.Should().Equal(UpdatePerformer.CleanupUpdateArg + env.SourceDir);
         notified.Should().BeEmpty();
         Directory.GetDirectories(env.AppDir, "_update_backup_*").Should().BeEmpty();
         File.Exists(env.SourceDir + ".zip").Should().BeFalse();
@@ -169,6 +169,7 @@ public sealed class UpdatePerformerTests
         env.WriteNew(@"sub\lib.dll", "new-lib");
 
         string? launchedExe = null;
+        string[]? launchedArgs = null;
         var notified = new List<(string Message, MessageBoxIcon Icon)>();
 
         using (var locked = new FileStream(env.AppPath(@"sub\lib.dll"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
@@ -178,7 +179,11 @@ public sealed class UpdatePerformerTests
                 env.AppDir,
                 sourceDir: env.SourceDir,
                 appExecutableName: "app.exe",
-                launchApp: (exe, _) => launchedExe = exe,
+                launchApp: (exe, args) =>
+                {
+                    launchedExe = exe;
+                    launchedArgs = args;
+                },
                 notify: (message, _, icon) => notified.Add((message, icon)),
                 operations: new UpdateFileOperations { RetryCount = 0, RetryDelay = TimeSpan.Zero });
 
@@ -191,6 +196,7 @@ public sealed class UpdatePerformerTests
         File.Exists(env.AppPath("added.txt")).Should().BeFalse("更新前に無かったファイルは削除する");
         Directory.GetDirectories(env.AppDir, "_update_backup_*").Should().BeEmpty();
         launchedExe.Should().Be(env.AppPath("app.exe"));
+        launchedArgs.Should().BeEmpty("旧版へ未知の掃除引数を渡して登録画面を開かせない");
         notified.Should().ContainSingle();
         notified[0].Icon.Should().Be(MessageBoxIcon.Warning);
         notified[0].Message.Should().Be(UpdatePerformer.BuildRestoredMessage());
