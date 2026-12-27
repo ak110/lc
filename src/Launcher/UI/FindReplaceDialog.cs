@@ -48,7 +48,7 @@ public sealed class FindReplaceDialog : Form
         replaceButton = new Button { Text = "置換(&R)", TabIndex = 8 };
         replaceAllButton = new Button { Text = "すべて置換(&A)", TabIndex = 9 };
         closeButton = new Button { Text = "閉じる", TabIndex = 10 };
-        statusLabel = new Label { ForeColor = Color.DarkRed, AutoEllipsis = true };
+        statusLabel = new Label { ForeColor = Color.DarkRed };
 
         findNextButton.Click += (s, e) => RaiseFindNext();
         findPrevButton.Click += (s, e) => RaiseFindPrev();
@@ -77,7 +77,7 @@ public sealed class FindReplaceDialog : Form
         {
             findTextBox.Text = initialText;
         }
-        if (!preserveStatus) statusLabel.Text = string.Empty;
+        if (!preserveStatus) SetStatus(string.Empty);
 
         if (Visible)
         {
@@ -97,14 +97,20 @@ public sealed class FindReplaceDialog : Form
         findTextBox.SelectAll();
     }
 
-    public void SetStatus(string message) => statusLabel.Text = message;
+    public void SetStatus(string message)
+    {
+        if (statusLabel.Text == message) return;
+        statusLabel.Text = message;
+        ApplyLayout();
+        if (Visible) FormsHelper.SetLocationWithClip(this, Location);
+    }
 
     public bool TryGetFindCondition(out FindEventArgs args)
     {
         args = new FindEventArgs(FindText, MatchCase, UseRegex);
         if (string.IsNullOrEmpty(FindText))
         {
-            statusLabel.Text = "検索文字列を入力してください。";
+            SetStatus("検索文字列を入力してください。");
             return false;
         }
         if (UseRegex)
@@ -115,11 +121,11 @@ public sealed class FindReplaceDialog : Form
             }
             catch (ArgumentException ex)
             {
-                statusLabel.Text = $"正規表現エラー: {ex.Message} 検索文字列を.NETの正規表現の形式に直すか、「正規表現」のチェックを外してください。";
+                SetStatus($"正規表現エラー: {ex.Message} 検索文字列を.NETの正規表現の形式に直すか、「正規表現」のチェックを外してください。");
                 return false;
             }
         }
-        statusLabel.Text = string.Empty;
+        SetStatus(string.Empty);
         return true;
     }
 
@@ -195,7 +201,20 @@ public sealed class FindReplaceDialog : Form
 
         int statusTop = Math.Max(leftBottom, rightBottom);
         int width = buttonLeft + buttonWidth + margin;
-        statusLabel.SetBounds(margin, statusTop, width - margin * 2, unit + gap / 2);
+        int statusWidth = width - margin * 2;
+        int minStatusHeight = unit + gap / 2;
+        int statusHeight = minStatusHeight;
+        if (!string.IsNullOrEmpty(statusLabel.Text))
+        {
+            int measured = TextRenderer.MeasureText(
+                statusLabel.Text,
+                statusLabel.Font,
+                new Size(statusWidth, int.MaxValue),
+                TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl).Height;
+            int preferred = statusLabel.GetPreferredSize(new Size(statusWidth, 0)).Height;
+            statusHeight = Math.Max(minStatusHeight, Math.Max(measured, preferred));
+        }
+        statusLabel.SetBounds(margin, statusTop, statusWidth, statusHeight);
 
         ClientSize = new Size(width, statusTop + statusLabel.Height + margin);
     }

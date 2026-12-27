@@ -63,4 +63,58 @@ public sealed class FindReplaceDialogTests
             dialog.Controls.Cast<Control>().Count(c => c.Visible && c is TextBox).Should().Be(1);
             dialog.Controls.Cast<Control>().Count(c => c.Visible && c is Button).Should().Be(3);
         });
+
+    [Theory]
+    [InlineData(false, 1.0f)]
+    [InlineData(false, 1.5f)]
+    [InlineData(true, 1.0f)]
+    [InlineData(true, 1.5f)]
+    public void 正規表現エラー時は省略せず全文を表示し他要素や下端と重ならない(bool replaceMode, float fontScale) =>
+        UiAcceptance.Run(() =>
+        {
+            using var owner = new Form();
+            using var dialog = new FindReplaceDialog { Opacity = 0 };
+            float ratio = fontScale > 1f ? (96f * fontScale) / dialog.DeviceDpi : 1f;
+            using var scaledFont = ratio > 1.01f ? new Font(dialog.Font.FontFamily, dialog.Font.Size * ratio) : null;
+            if (scaledFont is not null) dialog.Font = scaledFont;
+
+            dialog.ShowOrActivate(owner, replaceMode, "[");
+            int initialHeight = dialog.Height;
+
+            var regexCheckBox = dialog.Controls.OfType<CheckBox>().Single(c => c.Text.Contains("正規表現", StringComparison.Ordinal));
+            regexCheckBox.Checked = true;
+            ((Button)dialog.AcceptButton!).PerformClick();
+
+            var statusLabel = dialog.Controls.OfType<Label>().Single(c => c.ForeColor == Color.DarkRed);
+            statusLabel.AutoEllipsis.Should().BeFalse("エラー案内を途中で省略しない");
+            statusLabel.Text.Should().StartWith("正規表現エラー:");
+            statusLabel.Text.Should().Contain("「正規表現」のチェックを外してください。");
+            int requiredHeight = TextRenderer.MeasureText(
+                statusLabel.Text,
+                statusLabel.Font,
+                new Size(statusLabel.Width, int.MaxValue),
+                TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl).Height;
+            statusLabel.Height.Should().BeGreaterThanOrEqualTo(requiredHeight, "折り返した全文が収まる高さを確保する");
+            dialog.Height.Should().BeGreaterThan(initialHeight, "長文エラー時だけ高さを広げる");
+
+            var visible = dialog.Controls.Cast<Control>().Where(c => c.Visible).ToList();
+            foreach (var control in visible)
+            {
+                dialog.ClientRectangle.Contains(control.Bounds).Should().BeTrue(
+                    $"{control.Text} ({control.Bounds}) がクライアント領域 {dialog.ClientRectangle} の外側に位置している");
+            }
+            for (int i = 0; i < visible.Count; i++)
+            {
+                for (int j = i + 1; j < visible.Count; j++)
+                {
+                    Rectangle.Intersect(visible[i].Bounds, visible[j].Bounds).IsEmpty.Should().BeTrue(
+                        $"{visible[i].Text} {visible[i].Bounds} と {visible[j].Text} {visible[j].Bounds} が重なっている");
+                }
+            }
+
+            dialog.SetStatus("見つかりませんでした。");
+            dialog.Height.Should().Be(initialHeight);
+            dialog.SetStatus(string.Empty);
+            dialog.Height.Should().Be(initialHeight);
+        });
 }
