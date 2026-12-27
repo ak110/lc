@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Launcher.Core;
 using Launcher.Infrastructure;
 using Launcher.Win32;
@@ -240,10 +241,30 @@ public partial class ButtonLauncherForm : AutoHideForm
     private void ShowEntry(Button btn, ButtonEntry? entry)
     {
         SetImage(btn, null);
-        btn.Text = entry is null || entry.IsEmpty ? "" : entry.Name ?? "";
-        buttonNames.SetToolTip(btn, btn.Text);
+        string name = entry is null || entry.IsEmpty ? "" : entry.Name ?? "";
+        btn.AccessibleName = name;
+        btn.Text = ButtonLabel(name, btn.Font);
+        buttonNames.SetToolTip(btn, name);
         if (entry is null || entry.IsEmpty) return;
         iconLoader.Load(entry.FileName, false, btn);
+    }
+
+    private static string ButtonLabel(string name, Font font)
+    {
+        bool Fits(string label) => TextRenderer.MeasureText(label, font, Size.Empty,
+            TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix).Width <= ButtonWidth - 18;
+        if (name.Length == 0 || Fits(name)) return name;
+        var text = new StringInfo(name);
+        string label = "…";
+        for (int count = 1; count < text.LengthInTextElements; count++)
+        {
+            int suffix = count / 2;
+            string candidate = text.SubstringByTextElements(0, count - suffix) + "…"
+                + (suffix == 0 ? "" : text.SubstringByTextElements(text.LengthInTextElements - suffix));
+            if (!Fits(candidate)) break;
+            label = candidate;
+        }
+        return label;
     }
 
     private static void SetImage(Button btn, Image? image)
