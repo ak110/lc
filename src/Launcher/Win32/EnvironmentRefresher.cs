@@ -16,57 +16,48 @@ public sealed class EnvironmentRefresher
     const string SystemEnvKeyPath = @"System\CurrentControlSet\Control\Session Manager\Environment";
     const string UserEnvKeyPath = @"Environment";
 
-    // 過去にレジストリから読み込んだ変数名 (削除検出用)。
-    // 起動時に外部から注入された変数 (USERNAME 等) を誤って削除しないため、
-    // ここに載っているものだけを削除対象とする。
-    HashSet<string> trackedNames;
-
-    public EnvironmentRefresher()
-    {
-        var snapshot = ReadRegistryVars();
-        trackedNames = new HashSet<string>(snapshot.Keys, StringComparer.OrdinalIgnoreCase);
-    }
+    Dictionary<string, string> previous = ReadRegistryVars();
 
     public bool Refresh()
     {
-        var newVars = ReadRegistryVars();
+        var newVars = ReadRegistryVars(previous);
         var current = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
-        foreach (string name in newVars.Keys.Concat(trackedNames))
+        foreach (string name in newVars.Keys.Concat(previous.Keys))
             current[name] = Environment.GetEnvironmentVariable(name);
 
-        var diff = ComputeRefreshDiff(newVars, current, trackedNames);
-        foreach (var (name, value) in diff.Updates)
+        var updates = ComputeRefreshDiff(newVars, current, previous);
+        foreach (var (name, value) in updates)
             Environment.SetEnvironmentVariable(name, value);
-        trackedNames = diff.TrackedNames;
-        return diff.Updates.Count > 0;
+        previous = newVars;
+        return updates.Count > 0;
     }
 
-    public static EnvironmentRefreshDiff ComputeRefreshDiff(
+    public static IReadOnlyList<KeyValuePair<string, string?>> ComputeRefreshDiff(
         IReadOnlyDictionary<string, string> newRegistryVars,
         IReadOnlyDictionary<string, string?> currentProcessVars,
-        IReadOnlySet<string> trackedNames)
+        IReadOnlyDictionary<string, string> previous)
     {
         var updates = new List<KeyValuePair<string, string?>>();
         foreach (var (name, value) in newRegistryVars)
         {
+            if (string.Equals(previous.GetValueOrDefault(name), value, StringComparison.Ordinal)) continue;
             if (!string.Equals(currentProcessVars.GetValueOrDefault(name), value, StringComparison.Ordinal))
                 updates.Add(new(name, value));
         }
 
-        var nextTracked = new HashSet<string>(newRegistryVars.Keys, StringComparer.OrdinalIgnoreCase);
-        foreach (string name in trackedNames)
+        foreach (string name in previous.Keys)
         {
-            if (!nextTracked.Contains(name))
+            if (!newRegistryVars.ContainsKey(name))
                 updates.Add(new(name, null));
         }
-        return new EnvironmentRefreshDiff(updates, nextTracked);
+        return updates;
     }
 
-    static Dictionary<string, string> ReadRegistryVars()
+    static Dictionary<string, string> ReadRegistryVars(IReadOnlyDictionary<string, string>? previous = null)
     {
         var systemRaw = ReadKey(Registry.LocalMachine, SystemEnvKeyPath);
         var userRaw = ReadKey(Registry.CurrentUser, UserEnvKeyPath);
-        return EnvironmentVarsMerger.Merge(systemRaw, userRaw);
+        return EnvironmentVarsMerger.Merge(systemRaw, userRaw, previous);
     }
 
     static List<KeyValuePair<string, string>> ReadKey(RegistryKey root, string subKey)
@@ -87,7 +78,3 @@ public sealed class EnvironmentRefresher
         return list;
     }
 }
-
-public sealed record EnvironmentRefreshDiff(
-    IReadOnlyList<KeyValuePair<string, string?>> Updates,
-    HashSet<string> TrackedNames);

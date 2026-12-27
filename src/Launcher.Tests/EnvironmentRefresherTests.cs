@@ -12,7 +12,14 @@ public sealed class EnvironmentRefresherTests
     static Dictionary<string, string?> Current(params (string Name, string? Value)[] vars) =>
         vars.ToDictionary(v => v.Name, v => v.Value, StringComparer.OrdinalIgnoreCase);
 
-    static HashSet<string> Tracked(params string[] names) => new(names, StringComparer.OrdinalIgnoreCase);
+    [Fact]
+    public void レジストリに変更のない変数は起動時の値を保つ()
+    {
+        var registry = Registry(("USERNAME", "SYSTEM"), ("OTHER", "machine"));
+        var diff = EnvironmentRefresher.ComputeRefreshDiff(registry,
+            Current(("USERNAME", "user"), ("OTHER", "inherited")), registry);
+        diff.Should().BeEmpty();
+    }
 
     [Fact]
     public void 追加された変数と値が変わった変数を設定する()
@@ -20,10 +27,9 @@ public sealed class EnvironmentRefresherTests
         var diff = EnvironmentRefresher.ComputeRefreshDiff(
             Registry(("NEW", "1"), ("CHANGED", "b")),
             Current(("NEW", null), ("CHANGED", "a")),
-            Tracked("CHANGED"));
+            Registry(("CHANGED", "a")));
 
-        diff.Updates.Should().BeEquivalentTo(new KeyValuePair<string, string?>[] { new("NEW", "1"), new("CHANGED", "b") });
-        diff.TrackedNames.Should().BeEquivalentTo("NEW", "CHANGED");
+        diff.Should().BeEquivalentTo(new KeyValuePair<string, string?>[] { new("NEW", "1"), new("CHANGED", "b") });
     }
 
     [Fact]
@@ -32,9 +38,9 @@ public sealed class EnvironmentRefresherTests
         var diff = EnvironmentRefresher.ComputeRefreshDiff(
             Registry(("FOO", "A")),
             Current(("FOO", "a")),
-            Tracked("FOO"));
+            Registry(("FOO", "a")));
 
-        diff.Updates.Should().ContainSingle().Which.Should().Be(new KeyValuePair<string, string?>("FOO", "A"));
+        diff.Should().ContainSingle().Which.Should().Be(new KeyValuePair<string, string?>("FOO", "A"));
     }
 
     [Fact]
@@ -43,10 +49,9 @@ public sealed class EnvironmentRefresherTests
         var diff = EnvironmentRefresher.ComputeRefreshDiff(
             Registry(("Path", "x")),
             Current(("Path", "x")),
-            Tracked("PATH"));
+            Registry(("PATH", "x")));
 
-        diff.Updates.Should().BeEmpty();
-        diff.TrackedNames.Should().Contain("PATH");
+        diff.Should().BeEmpty();
     }
 
     [Fact]
@@ -55,10 +60,9 @@ public sealed class EnvironmentRefresherTests
         var diff = EnvironmentRefresher.ComputeRefreshDiff(
             Registry(),
             Current(("GONE", "1")),
-            Tracked("GONE"));
+            Registry(("GONE", "1")));
 
-        diff.Updates.Should().ContainSingle().Which.Should().Be(new KeyValuePair<string, string?>("GONE", null));
-        diff.TrackedNames.Should().BeEmpty();
+        diff.Should().ContainSingle().Which.Should().Be(new KeyValuePair<string, string?>("GONE", null));
     }
 
     [Fact]
@@ -67,8 +71,8 @@ public sealed class EnvironmentRefresherTests
         var diff = EnvironmentRefresher.ComputeRefreshDiff(
             Registry(("FOO", "a")),
             Current(("FOO", "a"), ("USERNAME", "user")),
-            Tracked("FOO"));
+            Registry(("FOO", "a")));
 
-        diff.Updates.Should().BeEmpty();
+        diff.Should().BeEmpty();
     }
 }
