@@ -78,7 +78,7 @@ public sealed class FindReplaceDialogTests
             using var scaledFont = ratio > 1.01f ? new Font(dialog.Font.FontFamily, dialog.Font.Size * ratio) : null;
             if (scaledFont is not null) dialog.Font = scaledFont;
 
-            dialog.ShowOrActivate(owner, replaceMode, "[");
+            dialog.ShowOrActivate(owner, replaceMode, "[a&b");
             int initialHeight = dialog.Height;
 
             var regexCheckBox = dialog.Controls.OfType<CheckBox>().Single(c => c.Text.Contains("正規表現", StringComparison.Ordinal));
@@ -87,13 +87,15 @@ public sealed class FindReplaceDialogTests
 
             var statusLabel = dialog.Controls.OfType<Label>().Single(c => c.ForeColor == Color.DarkRed);
             statusLabel.AutoEllipsis.Should().BeFalse("エラー案内を途中で省略しない");
+            statusLabel.UseMnemonic.Should().BeFalse("検索文字列の&をニーモニック記号として消さない");
             statusLabel.Text.Should().StartWith("正規表現エラー:");
+            statusLabel.Text.Should().Contain("[a&b");
             statusLabel.Text.Should().Contain("「正規表現」のチェックを外してください。");
             int requiredHeight = TextRenderer.MeasureText(
                 statusLabel.Text,
                 statusLabel.Font,
                 new Size(statusLabel.Width, int.MaxValue),
-                TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl).Height;
+                TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl | TextFormatFlags.NoPrefix).Height;
             statusLabel.Height.Should().BeGreaterThanOrEqualTo(requiredHeight, "折り返した全文が収まる高さを確保する");
             dialog.Height.Should().BeGreaterThan(initialHeight, "長文エラー時だけ高さを広げる");
 

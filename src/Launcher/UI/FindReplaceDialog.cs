@@ -48,7 +48,7 @@ public sealed class FindReplaceDialog : Form
         replaceButton = new Button { Text = "置換(&R)", TabIndex = 8 };
         replaceAllButton = new Button { Text = "すべて置換(&A)", TabIndex = 9 };
         closeButton = new Button { Text = "閉じる", TabIndex = 10 };
-        statusLabel = new Label { ForeColor = Color.DarkRed };
+        statusLabel = new Label { ForeColor = Color.DarkRed, UseMnemonic = false };
 
         findNextButton.Click += (s, e) => RaiseFindNext();
         findPrevButton.Click += (s, e) => RaiseFindPrev();
@@ -210,7 +210,7 @@ public sealed class FindReplaceDialog : Form
                 statusLabel.Text,
                 statusLabel.Font,
                 new Size(statusWidth, int.MaxValue),
-                TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl).Height;
+                TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl | TextFormatFlags.NoPrefix).Height;
             int preferred = statusLabel.GetPreferredSize(new Size(statusWidth, 0)).Height;
             statusHeight = Math.Max(minStatusHeight, Math.Max(measured, preferred));
         }
