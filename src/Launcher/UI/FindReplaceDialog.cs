@@ -16,6 +16,7 @@ public sealed class FindReplaceDialog : Form
     readonly Button replaceAllButton;
     readonly Button closeButton;
     readonly Label statusLabel;
+    readonly TextBox statusDetails;
 
     bool replaceMode;
 
@@ -50,6 +51,17 @@ public sealed class FindReplaceDialog : Form
         closeButton = new Button { Text = "閉じる", TabIndex = 10 };
         statusLabel = new Label { ForeColor = Color.DarkRed, UseMnemonic = false };
 
+        statusDetails = new TextBox
+        {
+            AccessibleName = "検索結果の詳細",
+            TabIndex = 11,
+            ReadOnly = true,
+            Multiline = true,
+            ScrollBars = ScrollBars.Vertical,
+            ForeColor = Color.DarkRed,
+            Visible = false,
+        };
+
         findNextButton.Click += (s, e) => RaiseFindNext();
         findPrevButton.Click += (s, e) => RaiseFindPrev();
         replaceButton.Click += (s, e) => RaiseReplace();
@@ -61,7 +73,7 @@ public sealed class FindReplaceDialog : Form
             findLabel, findTextBox, replaceLabel, replaceTextBox,
             matchCaseCheckBox, regexCheckBox,
             findNextButton, findPrevButton, replaceButton, replaceAllButton, closeButton,
-            statusLabel,
+            statusLabel, statusDetails,
         });
 
         AcceptButton = findNextButton;
@@ -214,9 +226,23 @@ public sealed class FindReplaceDialog : Form
             int preferred = statusLabel.GetPreferredSize(new Size(statusWidth, 0)).Height;
             statusHeight = Math.Max(minStatusHeight, Math.Max(measured, preferred));
         }
-        statusLabel.SetBounds(margin, statusTop, statusWidth, statusHeight);
+        int limit = Screen.FromControl(this).WorkingArea.Height;
+        if (MaximumSize.Height > 0) limit = Math.Min(limit, MaximumSize.Height);
+        int available = limit - (Height - ClientSize.Height) - statusTop - margin;
+        bool overflow = statusHeight > available;
+        statusLabel.Visible = !overflow;
+        statusDetails.Visible = overflow;
+        if (overflow)
+        {
+            statusHeight = Math.Max(available, minStatusHeight);
+            statusDetails.SetBounds(margin, statusTop, statusWidth, statusHeight);
+            statusDetails.Text = statusLabel.Text;
+            statusDetails.Select(0, 0);
+            statusDetails.ScrollToCaret();
+        }
+        else statusLabel.SetBounds(margin, statusTop, statusWidth, statusHeight);
 
-        ClientSize = new Size(width, statusTop + statusLabel.Height + margin);
+        ClientSize = new Size(width, statusTop + statusHeight + margin);
     }
 
     static void PlaceRow(Label label, TextBox textBox, int top, int labelLeft, int inputLeft, int inputWidth)

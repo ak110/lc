@@ -114,8 +114,27 @@ public sealed class FindReplaceDialogTests
                 }
             }
 
+            string pattern = "[" + string.Concat(Enumerable.Repeat("a ", 5000));
+            dialog.ShowOrActivate(owner, replaceMode, pattern);
+            ((Button)dialog.AcceptButton!).PerformClick();
+            var details = dialog.Controls.OfType<TextBox>().Single(c => c.ReadOnly && c.Visible);
+            dialog.ClientRectangle.Contains(details.Bounds).Should().BeTrue();
+            details.Text.Should().Contain(pattern).And.EndWith("「正規表現」のチェックを外してください。");
+            var close = (Button)dialog.CancelButton!;
+            close.Select();
+            UiAcceptance.PreProcessShortcut(close, Keys.Tab);
+            dialog.ActiveControl.Should().BeSameAs(details);
+            details.Select(details.TextLength, 0);
+            details.ScrollToCaret();
+            details.ClientRectangle.Contains(details.GetPositionFromCharIndex(details.TextLength - 1)).Should().BeTrue();
+
             dialog.SetStatus("見つかりませんでした。");
+            details.Visible.Should().BeFalse();
             dialog.Height.Should().Be(initialHeight);
+            dialog.MaximumSize = new Size(dialog.Width, initialHeight + dialog.Font.Height * 3);
+            dialog.SetStatus(string.Concat(Enumerable.Repeat("長い案内です。", 100)));
+            details.Visible.Should().BeTrue();
+            dialog.ClientRectangle.Contains(details.Bounds).Should().BeTrue();
             dialog.SetStatus(string.Empty);
             dialog.Height.Should().Be(initialHeight);
         });
