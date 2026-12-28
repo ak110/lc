@@ -247,7 +247,7 @@ public sealed class DialogLayoutTests
         [nameof(EditCommandForm)] = ["コマンド名", "リンク先", "パラメータ", "作業フォルダ"],
         [nameof(EnvConfigForm)] = ["追加できる環境変数", "置換する環境変数"],
         [nameof(ErrorReporterForm)] = ["詳細"],
-        [nameof(FindReplaceDialog)] = ["検索文字列(N):", "置換後(P):"],
+        [nameof(FindReplaceDialog)] = ["検索文字列(N):", "置換後(P):", "検索結果の詳細"],
         [nameof(InputDialog)] = ["タブ名"],
         [nameof(MemoForm)] = ["メモの本文"],
         [nameof(ScheduleEditForm)] =

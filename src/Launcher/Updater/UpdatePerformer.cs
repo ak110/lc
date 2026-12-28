@@ -242,11 +242,11 @@ public static class UpdatePerformer
         launchApp ??= DefaultLaunchApp;
         notify ??= (message, title, icon) => MessageBox.Show(message, title, MessageBoxButtons.OK, icon);
 
-        var recovery = new ManualRecovery();
+        string? recoveryMessage;
         UpdateApplyResult result;
         using (var ownership = OpenUpdateMarker(sourceDir, tempRoot ?? Path.GetTempPath()))
         {
-            result = ApplyFiles(sourceDir, appDir, backupDir, GetRelativeFiles(sourceDir), operations, recovery);
+            (result, recoveryMessage) = ApplyFiles(sourceDir, appDir, backupDir, GetRelativeFiles(sourceDir), operations);
             if (ownership is not null) TryDeleteFile(sourceDir + ".zip");
         }
         string appExecutable = Path.Combine(appDir, appExecutableName);
@@ -271,23 +271,19 @@ public static class UpdatePerformer
                 break;
 
             case UpdateApplyResult.RestoreFailed:
-                notify(recovery.Message(appDir, backupDir), "らんちゃの更新", MessageBoxIcon.Error);
+                notify(recoveryMessage!, "らんちゃの更新", MessageBoxIcon.Error);
                 break;
         }
 
         return result;
     }
 
-    public static UpdateApplyResult ApplyFiles(
+    public static (UpdateApplyResult Result, string? RecoveryMessage) ApplyFiles(
         string sourceDir,
         string appDir,
         string backupDir,
         IReadOnlyList<string> files,
-        UpdateFileOperations? operations = null) =>
-        ApplyFiles(sourceDir, appDir, backupDir, files, operations, new ManualRecovery());
-
-    static UpdateApplyResult ApplyFiles(string sourceDir, string appDir, string backupDir,
-        IReadOnlyList<string> files, UpdateFileOperations? operations, ManualRecovery recovery)
+        UpdateFileOperations? operations = null)
     {
         operations ??= new UpdateFileOperations();
         var createDirectory = operations.CreateDirectory ?? (path => Directory.CreateDirectory(path));
@@ -331,7 +327,7 @@ public static class UpdatePerformer
                 ExecuteWithRetry(() => copyFile(source, target), operations);
             }
 
-            return UpdateApplyResult.Succeeded;
+            return (UpdateApplyResult.Succeeded, null);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -339,6 +335,7 @@ public static class UpdatePerformer
                 "復元結果の画面案内に従う");
         }
 
+        var recovery = new ManualRecovery();
         for (int i = files.Count - 1; i >= 0; i--)
         {
             string target = Path.Combine(appDir, files[i]);
@@ -378,7 +375,8 @@ public static class UpdatePerformer
         }
 
         return recovery.NeedsCopy || recovery.AddedFiles.Count != 0
-            ? UpdateApplyResult.RestoreFailed : UpdateApplyResult.Restored;
+            ? (UpdateApplyResult.RestoreFailed, recovery.Message(appDir, backupDir))
+            : (UpdateApplyResult.Restored, null);
     }
 
     public static List<string> GetRelativeFiles(string baseDir)

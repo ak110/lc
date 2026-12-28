@@ -930,7 +930,7 @@ public sealed class UpdatePerformerTests
 
             try
             {
-                var result = UpdatePerformer.ApplyFiles(SourceDir, AppDir, BackupDir, files, ops);
+                var (result, _) = UpdatePerformer.ApplyFiles(SourceDir, AppDir, BackupDir, files, ops);
                 return (result, false, stepCounter);
             }
             catch (SimulatedInterruptException)
