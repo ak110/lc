@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Launcher.Infrastructure;
 
 namespace Launcher.Win32;
@@ -22,7 +21,6 @@ public sealed class IconLoadedEventArgs : EventArgs
 
 /// <summary>
 /// アイコン非同期読み込み。
-/// BlockingCollection + 固定数STAワーカースレッドで構成。
 /// Shell APIのSTA制約のためTask.Run(ThreadPool/MTA)は使用不可。
 ///
 /// ワーカースレッドはコンストラクタで一括起動され、Disposeまで長寿命で生存する。
@@ -38,12 +36,11 @@ public sealed class AsyncIconLoader : IDisposable
     const int DefaultWorkerCount = 8;
     const int MaxRetries = 2;
 
-    readonly BlockingCollection<Request> queue = new();
-    readonly CancellationTokenSource cts = new();
+    readonly Queue<Request> queue = new();
     readonly Func<string, bool, int?, System.Drawing.Icon?> extractIcon;
     readonly FaviconCache _faviconCache;
     volatile int generation;
-    bool disposed;
+    volatile bool disposed;
 
     struct Request
     {
@@ -79,10 +76,9 @@ public sealed class AsyncIconLoader : IDisposable
         this.extractIcon = extractIcon is not null
             ? (fileName, small, _) => extractIcon(fileName, small)
             : DefaultExtractIcon;
-        var token = cts.Token;
         for (int i = 0; i < workerCount; i++)
         {
-            var thread = new Thread(() => OnThread(token));
+            var thread = new Thread(OnThread);
             thread.SetApartmentState(ApartmentState.STA); // Shell API (SHGetFileInfo) にはSTAが必須
             thread.IsBackground = true;
             thread.Priority = threadPriority;
@@ -112,24 +108,40 @@ public sealed class AsyncIconLoader : IDisposable
 
     public void Clear()
     {
-        Interlocked.Increment(ref generation);
-        while (queue.TryTake(out _)) { }
+        lock (queue)
+        {
+            generation++;
+            queue.Clear();
+        }
     }
 
-    public void Load(string fileName, bool small, object? arg, int? iconSize = null)
+    public void Load(string fileName, bool small, object? arg, int? iconSize = null) =>
+        Enqueue(new Request(fileName, small, iconSize, arg, generation));
+
+    void Enqueue(Request request)
     {
-        if (disposed) return;
-
-        queue.Add(new Request(fileName, small, iconSize, arg, generation));
+        lock (queue)
+        {
+            if (disposed || request.Generation != generation) return;
+            queue.Enqueue(request);
+            Monitor.Pulse(queue);
+        }
     }
 
-    void OnThread(CancellationToken token)
+    void OnThread()
     {
         try
         {
-            foreach (var r in queue.GetConsumingEnumerable(token))
+            while (true)
             {
-                ProcessRequest(r);
+                Request request;
+                lock (queue)
+                {
+                    while (!disposed && queue.Count == 0) Monitor.Wait(queue);
+                    if (disposed) return;
+                    request = queue.Dequeue();
+                }
+                ProcessRequest(request);
             }
         }
         catch (OperationCanceledException) { }
@@ -163,7 +175,7 @@ public sealed class AsyncIconLoader : IDisposable
             {
                 Thread.Sleep(50);
                 r.RetryCount++;
-                queue.TryAdd(r);
+                Enqueue(r);
                 return;
             }
             icon = null;
@@ -197,11 +209,13 @@ public sealed class AsyncIconLoader : IDisposable
 
     public void Dispose()
     {
-        if (disposed) return;
-        disposed = true;
-        queue.CompleteAdding();
-        cts.Cancel();
-        cts.Dispose();
-        queue.Dispose();
+        lock (queue)
+        {
+            if (disposed) return;
+            disposed = true;
+            generation++;
+            queue.Clear();
+            Monitor.PulseAll(queue);
+        }
     }
 }

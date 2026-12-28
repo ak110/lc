@@ -91,6 +91,35 @@ public sealed class AsyncIconLoaderTests
         loader.Clear();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void 取得中に終了すると通知も再試行もせずワーカーが終了する(bool fail)
+    {
+        using var started = new ManualResetEventSlim();
+        using var resume = new ManualResetEventSlim();
+        Thread? worker = null;
+        int attempts = 0;
+        int notifications = 0;
+        using var loader = new AsyncIconLoader(workerCount: 1, extractIcon: (_, _) =>
+        {
+            worker = Thread.CurrentThread;
+            attempts++;
+            started.Set();
+            if (!resume.Wait(TimeSpan.FromSeconds(10)) || fail) throw new FileLoadException();
+            return null;
+        });
+        loader.IconLoaded += (_, _) => notifications++;
+        loader.Load("first.exe", true, null);
+        started.Wait(TimeSpan.FromSeconds(5)).Should().BeTrue();
+        loader.Load("pending.exe", true, null);
+        loader.Dispose();
+        resume.Set();
+        worker!.Join(TimeSpan.FromSeconds(5)).Should().BeTrue();
+        attempts.Should().Be(1);
+        notifications.Should().Be(0);
+    }
+
     [Fact]
     public void Dispose後のLoadは無視される()
     {
