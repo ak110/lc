@@ -171,7 +171,8 @@ public sealed class AsyncIconLoader : IDisposable
                 $"対応不要（{MaxRetries}回まで再試行し、読み込めなければアイコンなしで表示を継続する）");
             icon?.Dispose();
 
-            if (r.RetryCount < MaxRetries && r.Generation == generation)
+            if (r.Generation != generation) return;
+            if (r.RetryCount < MaxRetries)
             {
                 Thread.Sleep(50);
                 r.RetryCount++;
