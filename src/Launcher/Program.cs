@@ -54,7 +54,7 @@ static class Program
             if (args[i] == "/close")
             {
                 ResidentMessages.TryPostMessageToResident(
-                    WM.WM_CLOSE, IntPtr.Zero, IntPtr.Zero,
+                    ResidentMessages.WM_APPMSG_CLOSE,
                     "/close",
                     "終了メッセージを送信しました。",
                     "メッセージの送信に失敗しました。",
@@ -64,7 +64,7 @@ static class Program
             else if (args[i] == "/restart")
             {
                 ResidentMessages.TryPostMessageToResident(
-                    ResidentMessages.WM_APPMSG, ResidentMessages.WM_APPMSG_WPARAM, ResidentMessages.WM_APPMSG_RESTART,
+                    ResidentMessages.WM_APPMSG_RESTART,
                     "/restart",
                     "再起動メッセージを送信しました。",
                     "メッセージの送信に失敗しました。",
@@ -140,7 +140,7 @@ static class Program
         if (form.ShowDialog() != DialogResult.OK) return;
 
         ResidentMessages.TryPostMessageToResident(
-            ResidentMessages.WM_APPMSG, ResidentMessages.WM_APPMSG_WPARAM, ResidentMessages.WM_APPMSG_RELOAD,
+            ResidentMessages.WM_APPMSG_RELOAD,
             "コマンド登録",
             "リロードメッセージを送信しました。",
             "リロードメッセージの送信に失敗しました。",

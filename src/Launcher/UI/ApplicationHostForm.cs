@@ -110,7 +110,7 @@ public partial class ApplicationHostForm : Form
         notifyIcon1.Visible = config.TrayIcon;
 
         if (data.SchedulerLastCheckTime == default) data.SchedulerLastCheckTime = SchedulerNow();
-        data.WindowHandle = Handle.ToInt64();
+        data.WindowHandle = ResidentMessages.Register(Handle);
         data.Save(ReportSaveFailure, ConfigurationBaseName);
         // 上で一覧を読んでからここまでに「送る」で登録されると、再読込の知らせは届かない。知らせが届くようにした後で読み直す。 pyfltr: allow-comment
         var latest = CommandList.Load(baseName);
@@ -189,6 +189,7 @@ public partial class ApplicationHostForm : Form
         }
         IfCommandLauncherFormAlive(form => form.FlushPendingSave());
 
+        ResidentMessages.Unregister(data.WindowHandle);
         data.WindowHandle = 0;
         data.Save(ReportSaveFailure, ConfigurationBaseName);
     }
@@ -230,6 +231,10 @@ public partial class ApplicationHostForm : Form
                     else if (m.LParam == ResidentMessages.WM_APPMSG_RELOAD)
                     {
                         Reload();
+                    }
+                    else if (m.LParam == ResidentMessages.WM_APPMSG_CLOSE)
+                    {
+                        Close();
                     }
                     else if (m.LParam == ResidentMessages.WM_APPMSG_RESTART)
                     {

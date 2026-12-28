@@ -221,6 +221,16 @@ public sealed class SendToRegistrationTests : IDisposable
     });
 
     [WindowsUiFact]
+    public void 古い宛先が登録画面を指しても終了指定は失敗し登録を続けられる() => Register(form =>
+    {
+        new Data { WindowHandle = form.ToInt64() }.Save(_ => Assert.Fail("実行状態の保存失敗"), BaseName)
+            .Should().BeTrue();
+        SendOption("/close", accepted: false);
+        GetInput(form).Window.Should().NotBe(0);
+        Click(form, "閉じる");
+    });
+
+    [WindowsUiFact]
     public void 再起動の指定で常駐が入れ替わる() => WithResident(() =>
     {
         using var before = WaitForResident();
@@ -309,11 +319,20 @@ public sealed class SendToRegistrationTests : IDisposable
         return Process.GetProcessById((int)id);
     }
 
-    static void SendOption(string option)
+    static void SendOption(string option, bool accepted = true)
     {
-        using var process = Process.Start(new ProcessStartInfo(Executable, option) { UseShellExecute = false })!;
+        using var process = Process.Start(new ProcessStartInfo(Executable, option)
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        })!;
         process.WaitForExit(Timeout).Should().BeTrue();
         process.ExitCode.Should().Be(0);
+        var output = process.StandardOutput.ReadToEnd();
+        var error = process.StandardError.ReadToEnd();
+        (accepted ? output : error).Should().StartWith(option + ":");
+        (accepted ? error : output).Should().BeEmpty();
     }
 
     static void Dismiss(nint window, int message, nint wParam = 0)

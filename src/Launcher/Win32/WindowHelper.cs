@@ -6,7 +6,6 @@ namespace Launcher.Win32;
 public static class WM
 {
     public const int WM_ACTIVATE = 0x0006;
-    public const int WM_CLOSE = 0x0010;
     public const int WM_WININICHANGE = 0x001A;
     public const int WM_SETTINGCHANGE = WM_WININICHANGE;
     public const int WM_COPY = 0x0301;
