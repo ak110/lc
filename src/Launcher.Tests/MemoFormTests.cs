@@ -293,6 +293,32 @@ public sealed class MemoFormTests(ITestOutputHelper output)
             editor.Text.Should().Be(expected);
         });
 
+    [WindowsUiTheory]
+    [InlineData("置換(&R)", @"A\0B")]
+    [InlineData("すべて置換(&A)", @"\0")]
+    [InlineData("すべて置換(&A)", @"\x00")]
+    [InlineData("すべて置換(&A)", @"\u0000")]
+    public void NULを含む置換は本文と選択を保ち文字どおりの置換に切り替えられる(string button, string replacement) =>
+        WithSearch("前X後", "X", replacement, (editor, dialog) =>
+        {
+            editor.AppendText("追記");
+            editor.Select(1, 1);
+            Click(dialog, button);
+
+            editor.Text.Should().Be("前X後追記");
+            editor.SelectedText.Should().Be("X");
+            dialog.ReplaceText.Should().Be(replacement);
+            dialog.Controls.OfType<Label>().Should().Contain(label => label.Visible && label.Text.Contains("NUL"));
+            var form = (MemoForm)editor.FindForm()!;
+            form.FlushPendingSave().Should().BeTrue();
+            var host = (ApplicationHostForm)form.Owner!;
+            MemoData.Load(host.ConfigurationBaseName).Value.Tabs.Single().Text.Should().Be("前X後追記");
+
+            dialog.Controls.OfType<CheckBox>().Single(box => box.TabIndex == 5).Checked = false;
+            Click(dialog, button);
+            editor.Text.Should().Be("前" + replacement + "後追記");
+        });
+
     [WindowsUiFact]
     public void 行頭の再検索は前後に折り返し条件変更後は現在位置を含む() =>
         WithSearch("a\nb", "^", ">", (editor, dialog) =>

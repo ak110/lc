@@ -382,7 +382,9 @@ public partial class MemoForm : Form
         bool inserted = false;
         if (result is not null && result.Range == (start, length))
         {
-            textBox.SelectedText = result.ComputeReplacement(e.Replacement);
+            string replacement = result.ComputeReplacement(e.Replacement);
+            if (!CanInsertReplacement(replacement)) return;
+            textBox.SelectedText = replacement;
             inserted = length == 0;
         }
         ExecuteFind(e, reverse: false, afterInsertion: inserted);
@@ -413,6 +415,8 @@ public partial class MemoForm : Form
             return;
         }
 
+        if (!CanInsertReplacement(replaced)) return;
+
         // 全選択→SelectedTextで置換することで取り消し履歴を1操作にまとめる
         int caret = textBox.SelectionStart;
         textBox.SelectAll();
@@ -420,6 +424,13 @@ public partial class MemoForm : Form
         textBox.SelectionStart = Math.Min(caret, replaced.Length);
         textBox.SelectionLength = 0;
         findReplaceDialog?.SetStatus($"{count}件置換しました。");
+    }
+
+    bool CanInsertReplacement(string text)
+    {
+        if (!text.Contains('\0')) return true;
+        findReplaceDialog?.SetStatus(@"「置換後」からNUL文字（\0、\x00、\u0000）を取り除いてください。");
+        return false;
     }
 
     #endregion
