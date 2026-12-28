@@ -588,6 +588,8 @@ public partial class ApplicationHostForm : Form
     private void schedulerTimer_Tick(object sender, EventArgs e)
     {
         var now = SchedulerNow();
+        if (now <= data.SchedulerLastCheckTime) return;
+
         foreach (var item in SchedulerScheduleEvaluator.GetItemsToRun(schedulerData, data.SchedulerLastCheckTime, now))
         {
             schedulerRunCoordinator.Request(item);

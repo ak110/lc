@@ -107,18 +107,32 @@ public sealed class MainFlowTests
         });
     });
 
-    [WindowsUiFact]
-    public void 予定の時刻にプログラムを起動し確認した時刻を残す()
+    [WindowsUiTheory]
+    [InlineData(ScheduleTimeType.SpecificTimes)]
+    [InlineData(ScheduleTimeType.Interval)]
+    public void 時計を戻しても同じ予定は一度だけ起動し翌日も実行する(ScheduleTimeType timeType)
     {
         using var probe = new LaunchProbe();
-        var clock = new FixedTimeProvider(new DateTimeOffset(2026, 1, 10, 0, 0, 0, TimeSpan.Zero));
-        var now = clock.GetLocalNow().DateTime;
-        var scheduled = now.AddMinutes(-1);
+        var start = new DateTimeOffset(2026, 1, 10, 9, 0, 0, TimeSpan.Zero);
+        var clock = new SchedulerClock(start);
+        var now = start.DateTime;
         Run(new Config(), async (_, baseName) =>
         {
             await WaitUntil(() => probe.ReadRuns().Length > 0, "プログラムが起動する");
             await WaitUntil(() => Data.Load(baseName).Value.SchedulerLastCheckTime == now, "再起動しても同じ予定を繰り返さないよう時刻を残す");
             probe.ReadRuns().Should().Equal("scheduled");
+
+            clock.Set(start.AddHours(-1));
+            await WaitUntil(() => clock.WasRead, "戻した時刻で予定を確認する");
+            Data.Load(baseName).Value.SchedulerLastCheckTime.Should().Be(now);
+
+            clock.Set(start.AddSeconds(10));
+            await WaitUntil(() => Data.Load(baseName).Value.SchedulerLastCheckTime == now.AddSeconds(10), "同じ予定の時刻を再び通過する");
+            probe.ReadRuns().Should().Equal("scheduled");
+
+            clock.Set(start.AddDays(1));
+            await WaitUntil(() => probe.ReadRuns().Length >= 2, "翌日の予定を実行する");
+            probe.ReadRuns().Should().Equal("scheduled", "scheduled");
         }, clock, data =>
         {
             data.Write(".dat", new Data { SchedulerLastCheckTime = now.AddMinutes(-2) });
@@ -128,11 +142,36 @@ public sealed class MainFlowTests
                 {
                     Id = "起動の予定",
                     SleepTimeMs = 0,
-                    Schedules = [new Schedule { Times = [new HourMinute(scheduled.Hour, scheduled.Minute)] }],
+                    Schedules = [new Schedule
+                    {
+                        TimeType = timeType,
+                        Times = [new HourMinute(9, 0)],
+                        TimeIntervalStart = new(8, 0),
+                        TimeIntervalEnd = new(9, 0),
+                        TimeIntervalMinutes = 60,
+                    }],
                     Tasks = [new SchedulerTask { FileName = probe.FileName, Param = "scheduled", Show = WindowStyle.Hidden }],
                 }],
             });
         });
+    }
+
+    sealed class SchedulerClock(DateTimeOffset now) : TimeProvider
+    {
+        public bool WasRead { get; private set; }
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+
+        public void Set(DateTimeOffset value)
+        {
+            now = value;
+            WasRead = false;
+        }
+
+        public override DateTimeOffset GetUtcNow()
+        {
+            WasRead = true;
+            return now;
+        }
     }
 
     static Command ProbeCommand(LaunchProbe probe, string param) =>
