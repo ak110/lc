@@ -358,6 +358,7 @@ public sealed class DialogLayoutTests
                 label.Left.Should().Be(enabled.Left).And.Be(group.Left);
                 label.Right.Should().BeLessThan(input.Left);
                 input.Top.Should().BeGreaterThan(enabled.Bottom);
+                input.Bottom.Should().BeLessThan(group.Top);
                 var cancel = (Button)form.CancelButton!;
                 Math.Abs(ScreenRight(cancel) - ScreenRight(group)).Should().BeLessThanOrEqualTo(2);
             }

@@ -58,7 +58,7 @@ namespace Launcher.UI {
 			// labelName
 			//
 			this.labelName.AutoSize = true;
-			this.labelName.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 30);
+			this.labelName.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 37);
 			this.labelName.Name = "labelName";
 			this.labelName.Size = new System.Drawing.Size(29, 12);
 			this.labelName.TabIndex = 1;
@@ -66,7 +66,7 @@ namespace Launcher.UI {
 			//
 			// textBoxName
 			//
-			this.textBoxName.Location = new System.Drawing.Point(56, 27);
+			this.textBoxName.Location = new System.Drawing.Point(56, 34);
 			this.textBoxName.Name = "textBoxName";
 			this.textBoxName.Size = new System.Drawing.Size(200, 19);
 			this.textBoxName.TabIndex = 2;
@@ -74,7 +74,7 @@ namespace Launcher.UI {
 			// labelSleepTime
 			//
 			this.labelSleepTime.AutoSize = true;
-			this.labelSleepTime.Location = new System.Drawing.Point(272, 30);
+			this.labelSleepTime.Location = new System.Drawing.Point(272, 37);
 			this.labelSleepTime.Name = "labelSleepTime";
 			this.labelSleepTime.Size = new System.Drawing.Size(59, 12);
 			this.labelSleepTime.TabIndex = 3;
@@ -82,7 +82,7 @@ namespace Launcher.UI {
 			//
 			// numSleepTime
 			//
-			this.numSleepTime.Location = new System.Drawing.Point(336, 27);
+			this.numSleepTime.Location = new System.Drawing.Point(336, 34);
 			this.numSleepTime.Maximum = new decimal(new int[] { 60000, 0, 0, 0 });
 			this.numSleepTime.Minimum = new decimal(new int[] { 0, 0, 0, 0 });
 			this.numSleepTime.Name = "numSleepTime";
@@ -93,7 +93,7 @@ namespace Launcher.UI {
 			// labelSleepTimeUnit
 			//
 			this.labelSleepTimeUnit.AutoSize = true;
-			this.labelSleepTimeUnit.Location = new System.Drawing.Point(412, 30);
+			this.labelSleepTimeUnit.Location = new System.Drawing.Point(412, 37);
 			this.labelSleepTimeUnit.Name = "labelSleepTimeUnit";
 			this.labelSleepTimeUnit.Size = new System.Drawing.Size(20, 12);
 			this.labelSleepTimeUnit.TabIndex = 5;
@@ -106,7 +106,7 @@ namespace Launcher.UI {
 			this.groupBoxSchedules.Controls.Add(this.buttonScheduleClone);
 			this.groupBoxSchedules.Controls.Add(this.buttonScheduleEdit);
 			this.groupBoxSchedules.Controls.Add(this.buttonScheduleDelete);
-			this.groupBoxSchedules.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 50);
+			this.groupBoxSchedules.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 62);
 			this.groupBoxSchedules.Name = "groupBoxSchedules";
 			this.groupBoxSchedules.Size = new System.Drawing.Size(440, 114);
 			this.groupBoxSchedules.TabIndex = 6;
@@ -174,7 +174,7 @@ namespace Launcher.UI {
 			this.groupBoxTasks.Controls.Add(this.buttonTaskDown);
 			this.groupBoxTasks.Controls.Add(this.buttonTaskDelete);
 			this.groupBoxTasks.Controls.Add(this.buttonTaskTest);
-			this.groupBoxTasks.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 168);
+			this.groupBoxTasks.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 180);
 			this.groupBoxTasks.Name = "groupBoxTasks";
 			this.groupBoxTasks.Size = new System.Drawing.Size(440, 166);
 			this.groupBoxTasks.TabIndex = 7;
@@ -276,7 +276,7 @@ namespace Launcher.UI {
 			this.panelContents.Dock = System.Windows.Forms.DockStyle.Fill;
 			this.panelContents.Location = new System.Drawing.Point(0, 0);
 			this.panelContents.Name = "panelContents";
-			this.panelContents.Size = new System.Drawing.Size(456, 338);
+			this.panelContents.Size = new System.Drawing.Size(456, 350);
 			this.panelContents.TabIndex = 0;
 			//
 			// panelFooter
@@ -284,7 +284,7 @@ namespace Launcher.UI {
 			this.panelFooter.Controls.Add(this.buttonCancel);
 			this.panelFooter.Controls.Add(this.buttonOk);
 			this.panelFooter.Dock = System.Windows.Forms.DockStyle.Bottom;
-			this.panelFooter.Location = new System.Drawing.Point(0, 338);
+			this.panelFooter.Location = new System.Drawing.Point(0, 350);
 			this.panelFooter.Name = "panelFooter";
 			this.panelFooter.Size = new System.Drawing.Size(456, 35);
 			this.panelFooter.TabIndex = 1;
@@ -318,7 +318,7 @@ namespace Launcher.UI {
 			this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
 			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
 			this.CancelButton = this.buttonCancel;
-			this.ClientSize = new System.Drawing.Size(456, 373);
+			this.ClientSize = new System.Drawing.Size(456, 385);
 			this.Controls.Add(this.panelContents);
 			this.Controls.Add(this.panelFooter);
 			this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
