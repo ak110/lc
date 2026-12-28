@@ -101,21 +101,57 @@ public sealed class SendToRegistrationTests : IDisposable
     }
 
     [WindowsUiTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void 登録画面を開いた後に別画面で残した入力を登録後も戻せる(bool hasDraft)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void 登録画面を開いた後に別画面で残した入力を登録後も戻せる(bool hasDraft, bool retry)
     {
         if (hasDraft) Register(form => Edit(form, "前の入力"));
-        Register(first =>
+        Run((process, first) =>
         {
             Register(other => Edit(other, "別の入力"));
             SendMessage(GetInput(first).Window, WM_SETTEXT, 0, "登録する入力");
+            if (retry)
+            {
+                string temporary = BaseName + ".cmd.cfg.tmp";
+                Directory.CreateDirectory(temporary);
+                try
+                {
+                    Click(first, "登録");
+                    Dismiss(WaitFor(process, AppVersion.Title), WM_CLOSE);
+                }
+                finally
+                {
+                    Directory.Delete(temporary);
+                }
+            }
             Click(first, "登録");
+            process.WaitForExit(Timeout).Should().BeTrue();
+            process.ExitCode.Should().Be(0);
         });
         File.ReadAllText(BaseName + ".cmd.cfg").Should().Contain("登録する入力").And.NotContain("別の入力");
         Register(form =>
         {
             Restore(form, "別の入力");
+            Click(form, "閉じる");
+        });
+    }
+
+    [WindowsUiFact]
+    public void 登録画面を開いた後に同じ内容を残し直しても新しい書きかけは残る()
+    {
+        Register(form => Edit(form, "同じ入力"));
+        Register(first =>
+        {
+            Register(other => Click(other, "登録"));
+            Register(other => Edit(other, "同じ入力"));
+            SendMessage(GetInput(first).Window, WM_SETTEXT, 0, "登録する入力");
+            Click(first, "登録");
+        });
+        Register(form =>
+        {
+            Restore(form, "同じ入力");
             Click(form, "閉じる");
         });
     }

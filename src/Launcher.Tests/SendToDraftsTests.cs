@@ -24,11 +24,11 @@ public sealed class SendToDraftsTests : IDisposable
         Keep("b.exe", "b");
         Keep("A.EXE", "新しいa");
         var kept = SendToDrafts.Find("a.exe", BaseName);
-        kept!.Name.Should().Be("新しいa");
+        kept!.Command.Name.Should().Be("新しいa");
 
-        SendToDrafts.Discard("a.exe", kept, BaseName).Should().BeTrue();
+        SendToDrafts.Discard(kept, BaseName).Should().BeTrue();
         SendToDrafts.Find("a.exe", BaseName).Should().BeNull();
-        SendToDrafts.Find("b.exe", BaseName)!.Name.Should().Be("b");
+        SendToDrafts.Find("b.exe", BaseName)!.Command.Name.Should().Be("b");
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public sealed class SendToDraftsTests : IDisposable
         File.WriteAllText(SendToDrafts.Store.FileName(BaseName), "<SendToDrafts>");
         SendToDrafts.Find("a.exe", BaseName).Should().BeNull();
         Keep("a.exe", "a");
-        SendToDrafts.Find("a.exe", BaseName)!.Name.Should().Be("a");
+        SendToDrafts.Find("a.exe", BaseName)!.Command.Name.Should().Be("a");
     }
 
     [Fact]
@@ -58,8 +58,8 @@ public sealed class SendToDraftsTests : IDisposable
         {
             SendToDrafts.Find("a.exe", BaseName).Should().BeNull();
             SendToDrafts.Keep("b.exe", new Command(), BaseName).Should().BeFalse();
-            SendToDrafts.Discard("a.exe", kept, BaseName).Should().BeFalse();
+            SendToDrafts.Discard(kept, BaseName).Should().BeFalse();
         }
-        SendToDrafts.Find("a.exe", BaseName)!.Name.Should().Be("a");
+        SendToDrafts.Find("a.exe", BaseName)!.Command.Name.Should().Be("a");
     }
 }

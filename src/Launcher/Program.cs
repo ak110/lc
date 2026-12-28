@@ -108,7 +108,7 @@ static class Program
         new ReplaceEnvList(Config.Load().Value.ReplaceEnv).Replace(command);
         string file = Path.GetFullPath(argument);
         var kept = SendToDrafts.Find(file);
-        var draft = new DraftNode { Value = kept };
+        var draft = new DraftNode { Value = kept?.Command };
         string? failureMessage = null;
         using var form = new EditCommandForm(command, "登録", draft);
         form.FormClosing += (_, e) =>
@@ -119,15 +119,15 @@ static class Program
                 if (AddCommand()) return;
                 e.Cancel = true;
                 // 案内を閉じる前にプロセスが終わっても入力が残るよう、先に書きかけを残す。 pyfltr: allow-comment
-                if (SendToDrafts.Keep(file, command)) kept = command.Clone();
+                kept = SendToDrafts.KeepAfterFailure(file, command, kept) ?? kept;
                 MessageBox.Show(form, failureMessage, AppVersion.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             // 変えていない書きかけは書き直さず、同じファイルを開いた別の画面が残した内容を守る。 pyfltr: allow-comment
-            else if (!SendToDrafts.SameContent(draft.Value as Command, kept))
+            else if (!SendToDraft.SameContent(draft.Value as Command, kept?.Command))
             {
                 if (draft.Value is not Command edited)
                 {
-                    if (!SendToDrafts.Discard(file, kept) && canAsk) NotifyDiscardFailure(form, "");
+                    if (!SendToDrafts.Discard(kept) && canAsk) NotifyDiscardFailure(form, "");
                 }
                 else if (!SendToDrafts.Keep(file, edited) && canAsk)
                 {
@@ -146,7 +146,7 @@ static class Program
             "リロードメッセージの送信に失敗しました。",
             "コマンドは保存済みです。常駐中のらんちゃへ反映するには、らんちゃ.exe /restart を実行して再起動してください。"
                 + "らんちゃが起動していない場合は、次の起動時に反映されます。");
-        if (!SendToDrafts.Discard(file, kept)) NotifyDiscardFailure(null, "コマンドは登録しました。\r\n");
+        if (!SendToDrafts.Discard(kept)) NotifyDiscardFailure(null, "コマンドは登録しました。\r\n");
 
         // 同じ失敗は初回だけ通知されるため、2回目以降は前回の文を使う。 pyfltr: allow-comment
         bool AddCommand() => CommandList.AddAndSave(command,
