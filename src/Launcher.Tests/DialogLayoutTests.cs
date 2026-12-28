@@ -352,6 +352,12 @@ public sealed class DialogLayoutTests
             else if (form is SchedulerItemForm)
             {
                 var group = form.Controls.Find("groupBoxSchedules", true).Single();
+                var enabled = form.Controls.Find("checkBoxEnable", true).Single();
+                var label = form.Controls.Find("labelName", true).Single();
+                var input = form.Controls.Find("textBoxName", true).Single();
+                label.Left.Should().Be(enabled.Left).And.Be(group.Left);
+                label.Right.Should().BeLessThan(input.Left);
+                input.Top.Should().BeGreaterThan(enabled.Bottom);
                 var cancel = (Button)form.CancelButton!;
                 Math.Abs(ScreenRight(cancel) - ScreenRight(group)).Should().BeLessThanOrEqualTo(2);
             }

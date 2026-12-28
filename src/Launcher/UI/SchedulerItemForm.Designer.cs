@@ -58,7 +58,7 @@ namespace Launcher.UI {
 			// labelName
 			//
 			this.labelName.AutoSize = true;
-			this.labelName.Location = new System.Drawing.Point(16, 28);
+			this.labelName.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 30);
 			this.labelName.Name = "labelName";
 			this.labelName.Size = new System.Drawing.Size(29, 12);
 			this.labelName.TabIndex = 1;
@@ -66,7 +66,7 @@ namespace Launcher.UI {
 			//
 			// textBoxName
 			//
-			this.textBoxName.Location = new System.Drawing.Point(56, 25);
+			this.textBoxName.Location = new System.Drawing.Point(56, 27);
 			this.textBoxName.Name = "textBoxName";
 			this.textBoxName.Size = new System.Drawing.Size(200, 19);
 			this.textBoxName.TabIndex = 2;
@@ -74,7 +74,7 @@ namespace Launcher.UI {
 			// labelSleepTime
 			//
 			this.labelSleepTime.AutoSize = true;
-			this.labelSleepTime.Location = new System.Drawing.Point(272, 28);
+			this.labelSleepTime.Location = new System.Drawing.Point(272, 30);
 			this.labelSleepTime.Name = "labelSleepTime";
 			this.labelSleepTime.Size = new System.Drawing.Size(59, 12);
 			this.labelSleepTime.TabIndex = 3;
@@ -82,7 +82,7 @@ namespace Launcher.UI {
 			//
 			// numSleepTime
 			//
-			this.numSleepTime.Location = new System.Drawing.Point(336, 25);
+			this.numSleepTime.Location = new System.Drawing.Point(336, 27);
 			this.numSleepTime.Maximum = new decimal(new int[] { 60000, 0, 0, 0 });
 			this.numSleepTime.Minimum = new decimal(new int[] { 0, 0, 0, 0 });
 			this.numSleepTime.Name = "numSleepTime";
@@ -93,7 +93,7 @@ namespace Launcher.UI {
 			// labelSleepTimeUnit
 			//
 			this.labelSleepTimeUnit.AutoSize = true;
-			this.labelSleepTimeUnit.Location = new System.Drawing.Point(412, 28);
+			this.labelSleepTimeUnit.Location = new System.Drawing.Point(412, 30);
 			this.labelSleepTimeUnit.Name = "labelSleepTimeUnit";
 			this.labelSleepTimeUnit.Size = new System.Drawing.Size(20, 12);
 			this.labelSleepTimeUnit.TabIndex = 5;
