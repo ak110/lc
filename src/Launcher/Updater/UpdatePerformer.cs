@@ -242,10 +242,11 @@ public static class UpdatePerformer
         launchApp ??= DefaultLaunchApp;
         notify ??= (message, title, icon) => MessageBox.Show(message, title, MessageBoxButtons.OK, icon);
 
+        var recovery = new ManualRecovery();
         UpdateApplyResult result;
         using (var ownership = OpenUpdateMarker(sourceDir, tempRoot ?? Path.GetTempPath()))
         {
-            result = ApplyFiles(sourceDir, appDir, backupDir, GetRelativeFiles(sourceDir), operations);
+            result = ApplyFiles(sourceDir, appDir, backupDir, GetRelativeFiles(sourceDir), operations, recovery);
             if (ownership is not null) TryDeleteFile(sourceDir + ".zip");
         }
         string appExecutable = Path.Combine(appDir, appExecutableName);
@@ -270,7 +271,7 @@ public static class UpdatePerformer
                 break;
 
             case UpdateApplyResult.RestoreFailed:
-                notify(BuildRestoreFailedMessage(appDir, backupDir), "らんちゃの更新", MessageBoxIcon.Error);
+                notify(recovery.Message(appDir, backupDir), "らんちゃの更新", MessageBoxIcon.Error);
                 break;
         }
 
@@ -282,7 +283,11 @@ public static class UpdatePerformer
         string appDir,
         string backupDir,
         IReadOnlyList<string> files,
-        UpdateFileOperations? operations = null)
+        UpdateFileOperations? operations = null) =>
+        ApplyFiles(sourceDir, appDir, backupDir, files, operations, new ManualRecovery());
+
+    static UpdateApplyResult ApplyFiles(string sourceDir, string appDir, string backupDir,
+        IReadOnlyList<string> files, UpdateFileOperations? operations, ManualRecovery recovery)
     {
         operations ??= new UpdateFileOperations();
         var createDirectory = operations.CreateDirectory ?? (path => Directory.CreateDirectory(path));
@@ -334,7 +339,6 @@ public static class UpdatePerformer
                 "復元結果の画面案内に従う");
         }
 
-        bool restoreFailed = false;
         for (int i = files.Count - 1; i >= 0; i--)
         {
             string target = Path.Combine(appDir, files[i]);
@@ -354,7 +358,7 @@ public static class UpdatePerformer
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
                     DiagnosticLog.Error("Update.Restore", ex, "画面の手動復旧案内に従う");
-                    restoreFailed = true;
+                    recovery.NeedsCopy = true;
                 }
             }
             else if (copyStarted && File.Exists(target))
@@ -363,17 +367,18 @@ public static class UpdatePerformer
                 {
                     operations.OnBeforeStep?.Invoke("delete_added", i);
                     ExecuteWithRetry(() => deleteFile(target), operations);
-                    if (File.Exists(target)) restoreFailed = true;
+                    if (File.Exists(target)) recovery.AddedFiles.Add(target);
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
                     DiagnosticLog.Error("Update.Restore", ex, "画面の手動復旧案内に従う");
-                    restoreFailed = true;
+                    recovery.AddedFiles.Add(target);
                 }
             }
         }
 
-        return restoreFailed ? UpdateApplyResult.RestoreFailed : UpdateApplyResult.Restored;
+        return recovery.NeedsCopy || recovery.AddedFiles.Count != 0
+            ? UpdateApplyResult.RestoreFailed : UpdateApplyResult.Restored;
     }
 
     public static List<string> GetRelativeFiles(string baseDir)
@@ -424,14 +429,27 @@ public static class UpdatePerformer
         "らんちゃの更新に失敗したため、更新前のバージョンに戻しましたが、自動起動に失敗しました。\r\n\r\n" +
         "手動でらんちゃを起動してから、時間をおいてもう一度更新してください。";
 
-    public static string BuildRestoreFailedMessage(string appDir, string backupDir) =>
-        "らんちゃの更新に失敗し、更新前のバージョンへ戻すこともできませんでした。\r\n\r\n" +
-        "更新前のファイルは次のフォルダーに残っています。\r\n" +
-        backupDir + "\r\n\r\n" +
-        "手動で戻すには、らんちゃが起動していないことを確認してから、" +
-        "上のフォルダーの中身をすべて次のフォルダーへ上書きコピーしてください。\r\n" +
-        appDir + "\r\n\r\n" +
-        "設定・コマンド・メモなどのファイルは更新の対象外のため、変更していません。";
+    sealed class ManualRecovery
+    {
+        public bool NeedsCopy { get; set; }
+        public List<string> AddedFiles { get; } = [];
+
+        public string Message(string appDir, string backupDir)
+        {
+            string message = "らんちゃの更新に失敗し、更新前の状態に戻せませんでした。\r\n"
+                + "らんちゃが終了していることを確認してから、次の操作を行ってください。\r\n\r\n";
+            if (NeedsCopy)
+            {
+                message += $"次のフォルダーの中身をすべて上書きコピーしてください。\r\nコピー元: {backupDir}\r\nコピー先: {appDir}\r\n\r\n";
+            }
+            if (AddedFiles.Count != 0)
+            {
+                message += "今回の更新で追加した次のファイルだけを削除してください。\r\n"
+                    + string.Join("\r\n", AddedFiles) + "\r\n\r\n";
+            }
+            return message + "設定・コマンド・メモなどのファイルは更新の対象外です。";
+        }
+    }
 
     static string ResolveDefaultExecutableName()
     {

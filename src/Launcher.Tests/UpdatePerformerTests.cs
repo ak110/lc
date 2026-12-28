@@ -561,16 +561,68 @@ public sealed class UpdatePerformerTests
         env.WriteNew("app.exe", "new-app");
         env.WriteNew(@"sub\lib.dll", "new-lib");
 
-        var result = env.Run(["app.exe", @"sub\lib.dll"], ["copy:1", "restore:0"]);
+        string message = "";
+        var result = UpdatePerformer.ApplyUpdateProcess(0, env.AppDir, env.SourceDir,
+            launchApp: (_, _) => throw new InvalidOperationException(),
+            notify: (text, _, _) => message = text,
+            operations: new UpdateFileOperations
+            {
+                RetryCount = 0,
+                OnBeforeStep = (step, index) =>
+                {
+                    if ((step == "copy" && index == 1) || (step == "restore" && index == 0)) throw new IOException();
+                },
+            });
 
         result.Should().Be(UpdateApplyResult.RestoreFailed);
-        File.ReadAllText(Path.Combine(env.BackupDir, "app.exe")).Should().Be("old-app");
+        string backup = Directory.GetDirectories(env.AppDir, "_update_backup_*").Single();
+        File.ReadAllText(Path.Combine(backup, "app.exe")).Should().Be("old-app");
         env.ReadApp(@"sub\lib.dll").Should().Be("old-lib");
-
-        var message = UpdatePerformer.BuildRestoreFailedMessage(env.AppDir, env.BackupDir);
-        message.Should().Contain(env.BackupDir);
+        message.Should().Contain(backup).And.NotContain("削除");
         message.Should().Contain(env.AppDir);
         message.Should().Contain("上書きコピー");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void 新規ファイルの削除に失敗しても案内に沿って元の構成に戻せる(bool restoreFailed)
+    {
+        using var env = new UpdateEnvironment();
+        env.WriteApp("README.md", "旧");
+        env.WriteApp("launcher.cfg", "設定");
+        env.WriteApp("launcher.memo.cfg", "本文");
+        env.WriteNew("LICENSE", "追加");
+        env.WriteNew("README.md", "新");
+        string message = "";
+        var result = UpdatePerformer.ApplyUpdateProcess(0, env.AppDir, env.SourceDir,
+            launchApp: (_, _) => throw new InvalidOperationException(),
+            notify: (text, _, _) => message = text,
+            operations: new UpdateFileOperations
+            {
+                RetryCount = 0,
+                OnBeforeStep = (step, index) =>
+                {
+                    if ((step == "copy" && index == 1) || (step == "delete_added" && index == 0)
+                        || (restoreFailed && step == "restore" && index == 1)) throw new IOException();
+                },
+            });
+
+        result.Should().Be(UpdateApplyResult.RestoreFailed);
+        message.Should().Contain(env.AppPath("LICENSE")).And.Contain("削除");
+        File.Delete(env.AppPath("LICENSE"));
+        if (restoreFailed)
+        {
+            string backup = Directory.GetDirectories(env.AppDir, "_update_backup_*").Single();
+            message.Should().Contain(backup).And.Contain("上書きコピー");
+            File.Copy(Path.Combine(backup, "README.md"), env.AppPath("README.md"), true);
+        }
+        else message.Should().NotContain("上書きコピー");
+        Directory.GetFiles(env.AppDir).Select(Path.GetFileName).Should()
+            .BeEquivalentTo("README.md", "launcher.cfg", "launcher.memo.cfg");
+        env.ReadApp("README.md").Should().Be("旧");
+        env.ReadApp("launcher.cfg").Should().Be("設定");
+        env.ReadApp("launcher.memo.cfg").Should().Be("本文");
     }
 
     [UpdateEnumerationFact]
