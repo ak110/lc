@@ -133,7 +133,7 @@ public sealed class FindReplaceDialog : Form
             }
             catch (ArgumentException ex)
             {
-                SetStatus($"正規表現エラー: {ex.Message} 検索文字列を.NETの正規表現の形式に直すか、「正規表現」のチェックを外してください。");
+                SetStatus($"正規表現エラー: 検索文字列を.NETの正規表現の形式に直すか、「正規表現」のチェックを外してください。\r\n{ex.Message}");
                 return false;
             }
         }

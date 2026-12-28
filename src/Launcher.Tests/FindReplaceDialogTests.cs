@@ -119,7 +119,10 @@ public sealed class FindReplaceDialogTests
             ((Button)dialog.AcceptButton!).PerformClick();
             var details = dialog.Controls.OfType<TextBox>().Single(c => c.ReadOnly && c.Visible);
             dialog.ClientRectangle.Contains(details.Bounds).Should().BeTrue();
-            details.Text.Should().Contain(pattern).And.EndWith("「正規表現」のチェックを外してください。");
+            int guidance = details.Text.IndexOf("「正規表現」のチェックを外してください。", StringComparison.Ordinal);
+            guidance.Should().BeGreaterThanOrEqualTo(0);
+            details.Text.IndexOf(pattern, StringComparison.Ordinal).Should().BeGreaterThan(guidance);
+            details.ClientRectangle.Contains(details.GetPositionFromCharIndex(guidance)).Should().BeTrue();
             var close = (Button)dialog.CancelButton!;
             close.Select();
             UiAcceptance.PreProcessShortcut(close, Keys.Tab);
