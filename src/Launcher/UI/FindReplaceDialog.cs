@@ -49,7 +49,7 @@ public sealed class FindReplaceDialog : Form
         replaceButton = new Button { Text = "置換(&R)", TabIndex = 8 };
         replaceAllButton = new Button { Text = "すべて置換(&A)", TabIndex = 9 };
         closeButton = new Button { Text = "閉じる", TabIndex = 10 };
-        statusLabel = new Label { ForeColor = Color.DarkRed, UseMnemonic = false };
+        statusLabel = new Label { UseMnemonic = false };
 
         statusDetails = new TextBox
         {
@@ -58,7 +58,6 @@ public sealed class FindReplaceDialog : Form
             ReadOnly = true,
             Multiline = true,
             ScrollBars = ScrollBars.Vertical,
-            ForeColor = Color.DarkRed,
             Visible = false,
         };
 

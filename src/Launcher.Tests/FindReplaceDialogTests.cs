@@ -85,11 +85,10 @@ public sealed class FindReplaceDialogTests
             regexCheckBox.Checked = true;
             ((Button)dialog.AcceptButton!).PerformClick();
 
-            var statusLabel = dialog.Controls.OfType<Label>().Single(c => c.ForeColor == Color.DarkRed);
+            var statusLabel = dialog.Controls.OfType<Label>().Single(c => c.Visible && c.Text.Contains("[a&b", StringComparison.Ordinal));
             statusLabel.AutoEllipsis.Should().BeFalse("エラー案内を途中で省略しない");
             statusLabel.UseMnemonic.Should().BeFalse("検索文字列の&をニーモニック記号として消さない");
             statusLabel.Text.Should().StartWith("正規表現エラー:");
-            statusLabel.Text.Should().Contain("[a&b");
             statusLabel.Text.Should().Contain("「正規表現」のチェックを外してください。");
             int requiredHeight = TextRenderer.MeasureText(
                 statusLabel.Text,
