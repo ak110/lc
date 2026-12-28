@@ -23,9 +23,10 @@ public sealed class SendToDraftsTests : IDisposable
         Keep("a.exe", "古いa");
         Keep("b.exe", "b");
         Keep("A.EXE", "新しいa");
-        SendToDrafts.Find("a.exe", BaseName)!.Name.Should().Be("新しいa");
+        var kept = SendToDrafts.Find("a.exe", BaseName);
+        kept!.Name.Should().Be("新しいa");
 
-        SendToDrafts.Discard("a.exe", BaseName).Should().BeTrue();
+        SendToDrafts.Discard("a.exe", kept, BaseName).Should().BeTrue();
         SendToDrafts.Find("a.exe", BaseName).Should().BeNull();
         SendToDrafts.Find("b.exe", BaseName)!.Name.Should().Be("b");
     }
@@ -52,11 +53,12 @@ public sealed class SendToDraftsTests : IDisposable
     public void 一時的に読めないファイルはほかの書きかけを消さずに失敗を知らせる()
     {
         Keep("a.exe", "a");
+        var kept = SendToDrafts.Find("a.exe", BaseName);
         using (File.Open(SendToDrafts.Store.FileName(BaseName), FileMode.Open, FileAccess.Read, FileShare.Delete))
         {
             SendToDrafts.Find("a.exe", BaseName).Should().BeNull();
             SendToDrafts.Keep("b.exe", new Command(), BaseName).Should().BeFalse();
-            SendToDrafts.Discard("a.exe", BaseName).Should().BeFalse();
+            SendToDrafts.Discard("a.exe", kept, BaseName).Should().BeFalse();
         }
         SendToDrafts.Find("a.exe", BaseName)!.Name.Should().Be("a");
     }

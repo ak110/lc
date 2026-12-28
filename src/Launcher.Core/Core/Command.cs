@@ -25,6 +25,9 @@ public class Command : ICloneable, IComparable<Command>, IComparable
     public ProcessPriorityLevel Priority { get; set; } = ProcessPriorityLevel.Normal;
     public bool RunAsAdmin { get; set; }
 
+    internal (string, string, string, string?, WindowStyle, ProcessPriorityLevel, bool) StoredDefinition() =>
+        (Name, FileName, Param, WorkDir, Show, Priority, RunAsAdmin);
+
     public Command Clone()
     {
         Command copy = (Command)MemberwiseClone();

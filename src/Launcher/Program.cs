@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Launcher.Core;
 using Launcher.Infrastructure;
 using Launcher.UI;
@@ -124,11 +123,11 @@ static class Program
                 MessageBox.Show(form, failureMessage, AppVersion.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             // 変えていない書きかけは書き直さず、同じファイルを開いた別の画面が残した内容を守る。 pyfltr: allow-comment
-            else if (!SameContent(draft.Value, kept))
+            else if (!SendToDrafts.SameContent(draft.Value as Command, kept))
             {
                 if (draft.Value is not Command edited)
                 {
-                    if (!SendToDrafts.Discard(file) && canAsk) NotifyDiscardFailure(form, "");
+                    if (!SendToDrafts.Discard(file, kept) && canAsk) NotifyDiscardFailure(form, "");
                 }
                 else if (!SendToDrafts.Keep(file, edited) && canAsk)
                 {
@@ -147,8 +146,7 @@ static class Program
             "リロードメッセージの送信に失敗しました。",
             "コマンドは保存済みです。常駐中のらんちゃへ反映するには、らんちゃ.exe /restart を実行して再起動してください。"
                 + "らんちゃが起動していない場合は、次の起動時に反映されます。");
-        // 常駐側が登録前の一覧で上書きする時間を延ばさないよう、再読込を先に知らせる。 pyfltr: allow-comment
-        if (!SendToDrafts.Discard(file)) NotifyDiscardFailure(null, "コマンドは登録しました。\r\n");
+        if (!SendToDrafts.Discard(file, kept)) NotifyDiscardFailure(null, "コマンドは登録しました。\r\n");
 
         // 同じ失敗は初回だけ通知されるため、2回目以降は前回の文を使う。 pyfltr: allow-comment
         bool AddCommand() => CommandList.AddAndSave(command,
@@ -157,9 +155,6 @@ static class Program
                 $"コマンド一覧({result.Kind})を読み込めないため、コマンドを追加しませんでした。\r\n原因: {result.Error?.Message}\r\n\r\n"
                     + "らんちゃを起動すると、読込失敗の通知からバックアップを使って復元できます。");
     }
-
-    static bool SameContent(object? left, object? right) =>
-        JsonSerializer.Serialize(left) == JsonSerializer.Serialize(right);
 
     static void NotifyDiscardFailure(IWin32Window? owner, string result) => MessageBox.Show(owner,
         result + "前の書きかけは消せませんでした。\r\n"

@@ -100,6 +100,26 @@ public sealed class SendToRegistrationTests : IDisposable
         });
     }
 
+    [WindowsUiTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void 登録画面を開いた後に別画面で残した入力を登録後も戻せる(bool hasDraft)
+    {
+        if (hasDraft) Register(form => Edit(form, "前の入力"));
+        Register(first =>
+        {
+            Register(other => Edit(other, "別の入力"));
+            SendMessage(GetInput(first).Window, WM_SETTEXT, 0, "登録する入力");
+            Click(first, "登録");
+        });
+        File.ReadAllText(BaseName + ".cmd.cfg").Should().Contain("登録する入力").And.NotContain("別の入力");
+        Register(form =>
+        {
+            Restore(form, "別の入力");
+            Click(form, "閉じる");
+        });
+    }
+
     [WindowsUiFact]
     public void 登録に失敗した入力は案内を閉じる前に終わっても残る()
     {

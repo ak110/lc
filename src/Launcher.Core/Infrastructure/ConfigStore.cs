@@ -14,6 +14,8 @@ public class ConfigStore
         }
     }
 
+    internal byte[]? LastGood { get; set; }
+
     internal byte[] SerializeToBytes()
     {
         using var buffer = new MemoryStream();
@@ -86,7 +88,7 @@ public class ConfigStore
     public static T DeserializeFromStream<T>(Stream stream)
     {
         XmlSerializer formatter = new XmlSerializer(typeof(T));
-        return (T)formatter.Deserialize(stream)!;
+        return (T)(formatter.Deserialize(stream) ?? throw new XmlException("設定のルート要素に値がありません。"));
     }
 
     internal static IDisposable Lock(string fileName)

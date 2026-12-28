@@ -189,6 +189,45 @@ public sealed class ConfigRecoveryTests : IDisposable
         Config.Load(baseName).Status.Should().Be(ConfigLoadStatus.Failed);
     }
 
+    const string NilConfig = """<Config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>""";
+
+    [Fact]
+    public void 設定がnullなら保存を止め正常なバックアップから復元できる()
+    {
+        var config = new Config { HotKey = "F8" };
+        config.Save(failures.Add, baseName).Should().BeTrue();
+        var loaded = Config.Load(baseName);
+        File.WriteAllText(loaded.FileName, NilConfig);
+        var failed = Config.Load(baseName);
+        failed.Status.Should().Be(ConfigLoadStatus.Failed);
+        failed.BackupAvailable.Should().BeTrue();
+        failed.Value.Save(failures.Add, baseName).Should().BeFalse();
+        File.ReadAllText(loaded.FileName).Should().Be(NilConfig);
+        Config.Store.RestoreFromBackup(baseName).HotKey.Should().Be("F8");
+        Config.Load(baseName).Value.HotKey.Should().Be("F8");
+    }
+
+    [Fact]
+    public void nullの退避から本体を置き換えず保存直前にnullになった本体は別名で保全する()
+    {
+        var config = new Config { HotKey = "F8" };
+        config.Save(failures.Add, baseName).Should().BeTrue();
+        string file = Config.Store.FileName(baseName);
+        string backup = ConfigFileState.BackupName(file);
+        byte[] original = File.ReadAllBytes(file);
+        File.WriteAllText(backup, NilConfig);
+        Action restore = () => Config.Store.RestoreFromBackup(baseName);
+        restore.Should().Throw<System.Xml.XmlException>();
+        File.ReadAllBytes(file).Should().Equal(original);
+
+        Config.Load(baseName).Status.Should().Be(ConfigLoadStatus.Loaded);
+        File.WriteAllText(file, NilConfig);
+        config.HotKey = "F9";
+        config.Save(failures.Add, baseName).Should().BeTrue();
+        File.ReadAllBytes(backup).Should().Equal(original);
+        File.ReadAllText(Directory.GetFiles(dir, "らんちゃ.cfg.broken-*").Single()).Should().Be(NilConfig);
+    }
+
     [Fact]
     public void 旧形式の設定は読込に成功する()
     {
@@ -261,6 +300,21 @@ public sealed class ConfigRecoveryTests : IDisposable
             failures.Add, _ => Assert.Fail("正常な一覧の読み込みに失敗した"), baseName);
 
         result.Should().BeTrue();
+        Names(CommandList.Load(baseName).Value).Should().Equal("a", "b");
+    }
+
+    [Fact]
+    public void 送るの追加を取り込む保存に失敗しても再試行で二重に登録しない()
+    {
+        var resident = CommandList.Load(baseName).Value;
+        resident.Add(new Command { Name = "a" });
+        CommandList.AddAndSave(new Command { Name = "b" }, failures.Add, _ => Assert.Fail(), baseName)
+            .Should().BeTrue();
+        Directory.CreateDirectory(CommandFile + ".tmp");
+        resident.Save(failures.Add, baseName).Should().BeFalse();
+        Names(CommandList.Load(baseName).Value).Should().Equal("b");
+        Directory.Delete(CommandFile + ".tmp");
+        resident.Save(failures.Add, baseName).Should().BeTrue();
         Names(CommandList.Load(baseName).Value).Should().Equal("a", "b");
     }
 

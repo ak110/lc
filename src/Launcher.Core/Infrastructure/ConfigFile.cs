@@ -61,7 +61,10 @@ public sealed class ConfigFile<T> where T : ConfigStore, new()
         }
     }
 
-    public bool Save(T value, Action<ConfigSaveFailure> notify, string? baseName = null)
+    public bool Save(T value, Action<ConfigSaveFailure> notify, string? baseName = null) =>
+        Save(value, notify, baseName, null);
+
+    internal bool Save(T value, Action<ConfigSaveFailure> notify, string? baseName, Func<T, T, T>? merge)
     {
         string fileName = FileName(baseName);
         ConfigSaveFailure? failure = null;
@@ -75,11 +78,15 @@ public sealed class ConfigFile<T> where T : ConfigStore, new()
                 {
                     Load(baseName);
                 }
-                state.BeforeReplace(fileName, ext, bytes => Parse(bytes));
+                var current = state.BeforeReplace(fileName, ext, value.LastGood, Parse);
+                if (current is not null && merge is not null)
+                {
+                    value = merge(value.LastGood is null ? new T() : Parse(value.LastGood), current);
+                }
             }
             byte[] content = value.SerializeToBytes();
             ConfigStore.WriteAtomic(fileName, content);
-            state.LastGood = content;
+            value.LastGood = content;
             lock (state.NotifiedFailures) state.NotifiedFailures.Clear();
             return true;
         }
@@ -95,7 +102,7 @@ public sealed class ConfigFile<T> where T : ConfigStore, new()
         return false;
     }
 
-    public bool ModifyAndSave(Action<T> modify, Action<ConfigSaveFailure> notify,
+    internal bool ModifyAndSave(Func<T, bool> modify, Action<ConfigSaveFailure> notify,
         Action<ConfigLoadResult<T>> loadFailed, string? baseName = null)
     {
         string fileName = FileName(baseName);
@@ -112,8 +119,7 @@ public sealed class ConfigFile<T> where T : ConfigStore, new()
             }
             else
             {
-                modify(result.Value);
-                saved = Save(result.Value, value => failure = value, baseName);
+                saved = !modify(result.Value) || Save(result.Value, value => failure = value, baseName);
             }
         }
         catch (Exception ex) when (ConfigFailure.IsSave(ex))
@@ -167,7 +173,7 @@ public sealed class ConfigFile<T> where T : ConfigStore, new()
                 DiagnosticLog.Warn("Config.Load", $"本体が無くバックアップだけがある: {ext}", "保存は停止中。画面の読込失敗の案内に従い、バックアップから復元する");
                 return new(new T(), ConfigLoadStatus.Failed, fileName, true, new FileNotFoundException("本体が見つからない"));
             }
-            State(fileName).MarkLoaded(null);
+            State(fileName).MarkLoaded();
             return new(new T(), ConfigLoadStatus.NotFound, fileName, false, null);
         }
 
@@ -185,7 +191,8 @@ public sealed class ConfigFile<T> where T : ConfigStore, new()
             return new(new T(), ConfigLoadStatus.Failed, fileName, ProtectOriginal && File.Exists(backupName), ex);
         }
 
-        State(fileName).MarkLoaded(bytes);
+        value.LastGood = bytes;
+        State(fileName).MarkLoaded();
         try
         {
             if (ProtectOriginal)
@@ -216,7 +223,8 @@ public sealed class ConfigFile<T> where T : ConfigStore, new()
                 File.Move(fileName, ConfigFileState.BrokenName(fileName));
             }
             ConfigStore.WriteAtomic(fileName, bytes);
-            State(fileName).MarkLoaded(bytes);
+            value.LastGood = bytes;
+            State(fileName).MarkLoaded();
         }
         catch (Exception ex) when (ConfigFailure.IsRead(ex))
         {
@@ -260,7 +268,6 @@ public sealed class ConfigFileState
 {
     internal bool LoadAttempted { get; private set; }
     bool blocked;
-    internal byte[]? LastGood { get; set; }
     internal HashSet<ConfigSaveFailureKind> NotifiedFailures { get; } = [];
 
     public static string BackupName(string fileName) => fileName + ".bak";
@@ -275,7 +282,7 @@ public sealed class ConfigFileState
         return dot < 0 ? name : name[dot..];
     }
 
-    internal void MarkLoaded(byte[]? content)
+    internal void MarkLoaded()
     {
         LoadAttempted = true;
         if (blocked)
@@ -284,17 +291,15 @@ public sealed class ConfigFileState
             lock (NotifiedFailures) NotifiedFailures.Clear();
         }
         blocked = false;
-        LastGood = content;
     }
 
     internal void MarkFailed()
     {
         LoadAttempted = true;
         blocked = true;
-        LastGood = null;
     }
 
-    internal void BeforeReplace(string fileName, string ext, Func<byte[], object> validate)
+    internal T? BeforeReplace<T>(string fileName, string ext, byte[]? lastGood, Func<byte[], T> parse) where T : ConfigStore
     {
         if (blocked)
         {
@@ -304,34 +309,28 @@ public sealed class ConfigFileState
         }
         if (!File.Exists(fileName))
         {
-            return;
+            return null;
         }
         byte[] current = File.ReadAllBytes(fileName);
-        if (LastGood is { } lastGood && current.AsSpan().SequenceEqual(lastGood))
+        if (lastGood is not null && current.AsSpan().SequenceEqual(lastGood))
         {
             ConfigStore.WriteAtomic(BackupName(fileName), current);
-            return;
+            return null;
         }
-        bool valid;
+        T parsed;
         try
         {
-            validate(current);
-            valid = true;
+            parsed = parse(current);
         }
         catch (Exception ex) when (ConfigFailure.IsRead(ex))
-        {
-            valid = false;
-        }
-        if (valid)
-        {
-            ConfigStore.WriteAtomic(BackupName(fileName), current);
-        }
-        else
         {
             File.Copy(fileName, BrokenName(fileName));
             DiagnosticLog.Warn("Config.Save", $"外部で壊れた本体を別名で保全: {ext}",
                 "対応不要（壊れた本体を同じフォルダーへ、ファイル名の末尾に.broken-と日時を付けて保全し、保存を継続した）。保全したファイルは内容を確認して不要なら削除してよい");
+            return null;
         }
+        ConfigStore.WriteAtomic(BackupName(fileName), current);
+        return parsed;
     }
 
 }

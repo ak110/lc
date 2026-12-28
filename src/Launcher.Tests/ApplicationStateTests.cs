@@ -117,6 +117,37 @@ public sealed class ApplicationStateTests
     }
 
     [WindowsUiFact]
+    public void 再読込前に常駐側で保存しても送るの登録が残る()
+    {
+        RunWithHost((host, baseName) =>
+        {
+            var edited = new Command { Name = "a" };
+            var removed = new Command { Name = "d" };
+            host.AddCommand(edited).Should().BeTrue();
+            host.AddCommand(removed).Should().BeTrue();
+            Register("b");
+            edited.Name = "aa";
+            host.SaveEditedCommand(edited).Should().BeTrue();
+            Check("aa", "b", "d");
+            Register("d");
+            host.DeleteCommands([removed]).Should().BeTrue();
+            Check("aa", "b", "d");
+            Register("c");
+            host.AddCommand(new Command { Name = "e" }).Should().BeTrue();
+            Check("aa", "b", "c", "d", "e");
+
+            void Register(string name) => CommandList.AddAndSave(new Command { Name = name },
+                _ => Assert.Fail(), _ => Assert.Fail(), baseName).Should().BeTrue();
+
+            void Check(params string[] names)
+            {
+                CommandList.Load(baseName).Value.Commands.Select(c => c.Name).Should().Equal(names);
+                host.CommandList.Commands.Select(c => c.Name).Should().Equal(names);
+            }
+        });
+    }
+
+    [WindowsUiFact]
     public void 終了準備でメモと設定の遅延保存を確定しウィンドウハンドルを削除する()
     {
         RunWithHost((host, baseName) =>

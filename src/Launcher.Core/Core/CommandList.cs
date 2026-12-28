@@ -22,6 +22,7 @@ public sealed class CommandList : ConfigStore, ICloneable
                 ? existing : command).ToList();
         Commands.Clear();
         Commands.AddRange(replacements);
+        LastGood = loaded.LastGood;
     }
 
     static (string Name, string File, string Param, string Directory, WindowStyle Show,
@@ -51,12 +52,37 @@ public sealed class CommandList : ConfigStore, ICloneable
     public bool Save(Action<ConfigSaveFailure> notify, string? baseName = null)
     {
         Commands.Sort();
-        return Store.Save(this, notify, baseName);
+        CommandList merged = this;
+        bool saved = Store.Save(this, notify, baseName, (previous, current) =>
+        {
+            // 別プロセスの「送る」は追加だけを行う。同じ定義の複数登録も件数で区別する。 pyfltr: allow-comment
+            var counts = previous.Commands.CountBy(command => command.StoredDefinition()).ToDictionary();
+            merged = new CommandList { Commands = [.. Commands] };
+            foreach (var command in current.Commands)
+            {
+                var key = command.StoredDefinition();
+                if (counts.GetValueOrDefault(key) > 0) counts[key]--;
+                else merged.Commands.Add(command);
+            }
+            merged.Commands.Sort();
+            return merged;
+        });
+        if (saved && merged != this)
+        {
+            Commands.Clear();
+            Commands.AddRange(merged.Commands);
+            LastGood = merged.LastGood;
+        }
+        return saved;
     }
 
     public static bool AddAndSave(Command command, Action<ConfigSaveFailure> notify,
         Action<ConfigLoadResult<CommandList>> loadFailed, string? baseName = null)
-        => Store.ModifyAndSave(list => list.Add(command), notify, loadFailed, baseName);
+        => Store.ModifyAndSave(list =>
+        {
+            list.Add(command);
+            return true;
+        }, notify, loadFailed, baseName);
 
     public static ConfigLoadResult<CommandList> Load(string? baseName = null) => Store.Load(baseName);
 
