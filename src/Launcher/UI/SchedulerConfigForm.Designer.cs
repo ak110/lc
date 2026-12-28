@@ -29,7 +29,7 @@ namespace Launcher.UI {
 			this.listBoxItems.AccessibleName = "アイテム一覧";
 			this.listBoxItems.Font = new System.Drawing.Font("MS ゴシック", 11F);
 			this.listBoxItems.HorizontalScrollbar = true;
-			this.listBoxItems.Location = new System.Drawing.Point(8, 8);
+			this.listBoxItems.Location = new System.Drawing.Point(FormsHelper.DialogMargin, FormsHelper.DialogMargin);
 			this.listBoxItems.Name = "listBoxItems";
 			this.listBoxItems.Size = new System.Drawing.Size(320, 212);
 			this.listBoxItems.TabIndex = 0;
@@ -37,7 +37,7 @@ namespace Launcher.UI {
 			//
 			// buttonAdd
 			//
-			this.buttonAdd.Location = new System.Drawing.Point(336, 8);
+			this.buttonAdd.Location = new System.Drawing.Point(336, FormsHelper.DialogMargin);
 			this.buttonAdd.Name = "buttonAdd";
 			this.buttonAdd.Size = new System.Drawing.Size(64, 23);
 			this.buttonAdd.TabIndex = 1;
@@ -99,7 +99,7 @@ namespace Launcher.UI {
 			//
 			this.buttonOk.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
 			this.buttonOk.DialogResult = System.Windows.Forms.DialogResult.OK;
-			this.buttonOk.Location = new System.Drawing.Point(248, 232);
+			this.buttonOk.Location = new System.Drawing.Point(245, 232);
 			this.buttonOk.Name = "buttonOk";
 			this.buttonOk.Size = new System.Drawing.Size(75, 23);
 			this.buttonOk.TabIndex = 7;
@@ -111,7 +111,7 @@ namespace Launcher.UI {
 			//
 			this.buttonCancel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
 			this.buttonCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-			this.buttonCancel.Location = new System.Drawing.Point(328, 232);
+			this.buttonCancel.Location = new System.Drawing.Point(325, 232);
 			this.buttonCancel.Name = "buttonCancel";
 			this.buttonCancel.Size = new System.Drawing.Size(75, 23);
 			this.buttonCancel.TabIndex = 8;
@@ -124,7 +124,7 @@ namespace Launcher.UI {
 			this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
 			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
 			this.CancelButton = this.buttonCancel;
-			this.ClientSize = new System.Drawing.Size(409, 265);
+			this.ClientSize = new System.Drawing.Size(408, 263);
 			this.Controls.Add(this.buttonCancel);
 			this.Controls.Add(this.buttonOk);
 			this.Controls.Add(this.buttonDelete);

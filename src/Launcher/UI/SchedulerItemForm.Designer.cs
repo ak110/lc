@@ -48,7 +48,7 @@ namespace Launcher.UI {
 			// checkBoxEnable
 			//
 			this.checkBoxEnable.AutoSize = true;
-			this.checkBoxEnable.Location = new System.Drawing.Point(16, 6);
+			this.checkBoxEnable.Location = new System.Drawing.Point(FormsHelper.DialogMargin, FormsHelper.DialogMargin);
 			this.checkBoxEnable.Name = "checkBoxEnable";
 			this.checkBoxEnable.Size = new System.Drawing.Size(62, 16);
 			this.checkBoxEnable.TabIndex = 0;
@@ -106,7 +106,7 @@ namespace Launcher.UI {
 			this.groupBoxSchedules.Controls.Add(this.buttonScheduleClone);
 			this.groupBoxSchedules.Controls.Add(this.buttonScheduleEdit);
 			this.groupBoxSchedules.Controls.Add(this.buttonScheduleDelete);
-			this.groupBoxSchedules.Location = new System.Drawing.Point(8, 50);
+			this.groupBoxSchedules.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 50);
 			this.groupBoxSchedules.Name = "groupBoxSchedules";
 			this.groupBoxSchedules.Size = new System.Drawing.Size(440, 114);
 			this.groupBoxSchedules.TabIndex = 6;
@@ -174,7 +174,7 @@ namespace Launcher.UI {
 			this.groupBoxTasks.Controls.Add(this.buttonTaskDown);
 			this.groupBoxTasks.Controls.Add(this.buttonTaskDelete);
 			this.groupBoxTasks.Controls.Add(this.buttonTaskTest);
-			this.groupBoxTasks.Location = new System.Drawing.Point(8, 168);
+			this.groupBoxTasks.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 168);
 			this.groupBoxTasks.Name = "groupBoxTasks";
 			this.groupBoxTasks.Size = new System.Drawing.Size(440, 166);
 			this.groupBoxTasks.TabIndex = 7;
@@ -276,7 +276,7 @@ namespace Launcher.UI {
 			this.panelContents.Dock = System.Windows.Forms.DockStyle.Fill;
 			this.panelContents.Location = new System.Drawing.Point(0, 0);
 			this.panelContents.Name = "panelContents";
-			this.panelContents.Size = new System.Drawing.Size(457, 338);
+			this.panelContents.Size = new System.Drawing.Size(456, 338);
 			this.panelContents.TabIndex = 0;
 			//
 			// panelFooter
@@ -286,7 +286,7 @@ namespace Launcher.UI {
 			this.panelFooter.Dock = System.Windows.Forms.DockStyle.Bottom;
 			this.panelFooter.Location = new System.Drawing.Point(0, 338);
 			this.panelFooter.Name = "panelFooter";
-			this.panelFooter.Size = new System.Drawing.Size(457, 34);
+			this.panelFooter.Size = new System.Drawing.Size(456, 35);
 			this.panelFooter.TabIndex = 1;
 			//
 			// buttonOk
@@ -318,7 +318,7 @@ namespace Launcher.UI {
 			this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
 			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
 			this.CancelButton = this.buttonCancel;
-			this.ClientSize = new System.Drawing.Size(457, 372);
+			this.ClientSize = new System.Drawing.Size(456, 373);
 			this.Controls.Add(this.panelContents);
 			this.Controls.Add(this.panelFooter);
 			this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;

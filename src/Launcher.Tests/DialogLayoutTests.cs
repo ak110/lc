@@ -418,6 +418,43 @@ public sealed class DialogLayoutTests
     };
 
     [WindowsUiFact]
+    public void 管理と編集と設定とエラーの画面は四辺の余白がそろう() => UiAcceptance.Run(() =>
+    {
+        using var data = new UiHostData(new Config { TrayIcon = false, HideFirst = true, HotKey = "" });
+        using var host = new ApplicationHostForm(data.BaseName);
+        using var management = new CommandManagementForm(host);
+        UiAcceptance.InspectDialog(management, () => CheckMargins(management));
+
+        string[] names = ["設定", "置換環境変数の設定", "コマンドの編集", "スケジューラーの設定", "スケジュール項目の編集", "スケジュールの編集", "タスクの編集", "エラー"];
+        foreach (string name in names)
+        {
+            using var form = Open(name, new DraftNode());
+            UiAcceptance.InspectDialog(form, () =>
+            {
+                CheckMargins(form);
+                if (form is ErrorReporterForm)
+                {
+                    ((Button)form.Controls["button4"]!).PerformClick();
+                    CheckMargins(form);
+                }
+            });
+        }
+
+        static void CheckMargins(Form form)
+        {
+            var bounds = Descendants(form).Where(c => c.Visible && c.Dock == DockStyle.None)
+                .Select(c => form.RectangleToClient(c.Parent!.RectangleToScreen(c.Bounds))).Aggregate(Rectangle.Union);
+            var scale = form.CurrentAutoScaleDimensions;
+            int horizontal = (int)Math.Round(8 * scale.Width / 6);
+            int vertical = (int)Math.Round(8 * scale.Height / 12);
+            bounds.Left.Should().Be(horizontal, form.Name);
+            bounds.Top.Should().Be(vertical, form.Name);
+            (form.ClientSize.Width - bounds.Right).Should().BeInRange(horizontal - 1, horizontal + 1, form.Name);
+            (form.ClientSize.Height - bounds.Bottom).Should().BeInRange(vertical - 1, vertical + 1, form.Name);
+        }
+    });
+
+    [WindowsUiFact]
     public void 読み上げ名を取得した後の画面も本体と同じDPIモードで開く()
     {
         UiAcceptance.Run(() =>

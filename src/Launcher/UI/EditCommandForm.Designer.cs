@@ -41,7 +41,7 @@ namespace Launcher.UI {
 			this.folderBrowserDialog1 = new System.Windows.Forms.FolderBrowserDialog();
 			this.checkBox1 = new System.Windows.Forms.CheckBox();
 			this.SuspendLayout();
-			this.launchOptions.Location = new System.Drawing.Point(8, 112);
+			this.launchOptions.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 112);
 			this.launchOptions.Name = "launchOptions";
 			this.launchOptions.TabIndex = 10;
 			this.Controls.Add(this.launchOptions);
@@ -50,7 +50,7 @@ namespace Launcher.UI {
 			//
 			this.buttonOk.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
 			this.buttonOk.DialogResult = System.Windows.Forms.DialogResult.OK;
-			this.buttonOk.Location = new System.Drawing.Point(280, 280);
+			this.buttonOk.Location = new System.Drawing.Point(289, 290);
 			this.buttonOk.Name = "buttonOk";
 			this.buttonOk.Size = new System.Drawing.Size(75, 23);
 			this.buttonOk.TabIndex = 12;
@@ -62,7 +62,7 @@ namespace Launcher.UI {
 			//
 			this.buttonCancel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
 			this.buttonCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-			this.buttonCancel.Location = new System.Drawing.Point(360, 280);
+			this.buttonCancel.Location = new System.Drawing.Point(369, 290);
 			this.buttonCancel.Name = "buttonCancel";
 			this.buttonCancel.Size = new System.Drawing.Size(75, 23);
 			this.buttonCancel.TabIndex = 13;
@@ -72,7 +72,7 @@ namespace Launcher.UI {
 			// label1
 			//
 			this.label1.AutoSize = true;
-			this.label1.Location = new System.Drawing.Point(8, 12);
+			this.label1.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 12);
 			this.label1.Name = "label1";
 			this.label1.Size = new System.Drawing.Size(52, 12);
 			this.label1.TabIndex = 0;
@@ -80,7 +80,7 @@ namespace Launcher.UI {
 			//
 			// textBox1
 			//
-			this.textBox1.Location = new System.Drawing.Point(72, 8);
+			this.textBox1.Location = new System.Drawing.Point(72, FormsHelper.DialogMargin);
 			this.textBox1.Name = "textBox1";
 			this.textBox1.Size = new System.Drawing.Size(100, 19);
 			this.textBox1.TabIndex = 1;
@@ -88,7 +88,7 @@ namespace Launcher.UI {
 			// label2
 			//
 			this.label2.AutoSize = true;
-			this.label2.Location = new System.Drawing.Point(8, 36);
+			this.label2.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 36);
 			this.label2.Name = "label2";
 			this.label2.Size = new System.Drawing.Size(41, 12);
 			this.label2.TabIndex = 2;
@@ -111,7 +111,7 @@ namespace Launcher.UI {
 			// label3
 			//
 			this.label3.AutoSize = true;
-			this.label3.Location = new System.Drawing.Point(8, 60);
+			this.label3.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 60);
 			this.label3.Name = "label3";
 			this.label3.Size = new System.Drawing.Size(49, 12);
 			this.label3.TabIndex = 5;
@@ -127,7 +127,7 @@ namespace Launcher.UI {
 			// label4
 			//
 			this.label4.AutoSize = true;
-			this.label4.Location = new System.Drawing.Point(8, 84);
+			this.label4.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 84);
 			this.label4.Name = "label4";
 			this.label4.Size = new System.Drawing.Size(64, 12);
 			this.label4.TabIndex = 7;

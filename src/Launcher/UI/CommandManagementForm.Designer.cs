@@ -36,7 +36,7 @@ namespace Launcher.UI
             this.listView1.FullRowSelect = true;
             this.listView1.GridLines = true;
             this.listView1.HideSelection = false;
-            this.listView1.Location = new System.Drawing.Point(8, 8);
+            this.listView1.Location = new System.Drawing.Point(FormsHelper.DialogMargin, FormsHelper.DialogMargin);
             this.listView1.Name = "listView1";
             this.listView1.Size = new System.Drawing.Size(568, 380);
             this.listView1.TabIndex = 0;
@@ -69,7 +69,7 @@ namespace Launcher.UI
             //
             this.buttonEdit.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.buttonEdit.Enabled = false;
-            this.buttonEdit.Location = new System.Drawing.Point(340, 396);
+            this.buttonEdit.Location = new System.Drawing.Point(341, 396);
             this.buttonEdit.Name = "buttonEdit";
             this.buttonEdit.Size = new System.Drawing.Size(75, 23);
             this.buttonEdit.TabIndex = 1;
@@ -81,7 +81,7 @@ namespace Launcher.UI
             //
             this.buttonDelete.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.buttonDelete.Enabled = false;
-            this.buttonDelete.Location = new System.Drawing.Point(420, 396);
+            this.buttonDelete.Location = new System.Drawing.Point(421, 396);
             this.buttonDelete.Name = "buttonDelete";
             this.buttonDelete.Size = new System.Drawing.Size(75, 23);
             this.buttonDelete.TabIndex = 2;
@@ -93,7 +93,7 @@ namespace Launcher.UI
             //
             this.buttonClose.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.buttonClose.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            this.buttonClose.Location = new System.Drawing.Point(500, 396);
+            this.buttonClose.Location = new System.Drawing.Point(501, 396);
             this.buttonClose.Name = "buttonClose";
             this.buttonClose.Size = new System.Drawing.Size(75, 23);
             this.buttonClose.TabIndex = 3;

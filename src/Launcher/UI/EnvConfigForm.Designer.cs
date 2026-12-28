@@ -38,7 +38,7 @@ namespace Launcher.UI {
 			//
 			this.buttonOk.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
 			this.buttonOk.DialogResult = System.Windows.Forms.DialogResult.OK;
-			this.buttonOk.Location = new System.Drawing.Point(191, 239);
+			this.buttonOk.Location = new System.Drawing.Point(200, 249);
 			this.buttonOk.Name = "buttonOk";
 			this.buttonOk.Size = new System.Drawing.Size(75, 23);
 			this.buttonOk.TabIndex = 6;
@@ -50,7 +50,7 @@ namespace Launcher.UI {
 			//
 			this.buttonCancel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
 			this.buttonCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-			this.buttonCancel.Location = new System.Drawing.Point(271, 239);
+			this.buttonCancel.Location = new System.Drawing.Point(280, 249);
 			this.buttonCancel.Name = "buttonCancel";
 			this.buttonCancel.Size = new System.Drawing.Size(75, 23);
 			this.buttonCancel.TabIndex = 7;
@@ -60,7 +60,7 @@ namespace Launcher.UI {
 			// label1
 			//
 			this.label1.AutoSize = true;
-			this.label1.Location = new System.Drawing.Point(21, 8);
+			this.label1.Location = new System.Drawing.Point(FormsHelper.DialogMargin, FormsHelper.DialogMargin);
 			this.label1.Name = "label1";
 			this.label1.Size = new System.Drawing.Size(105, 12);
 			this.label1.TabIndex = 0;
@@ -72,9 +72,9 @@ namespace Launcher.UI {
 			this.listBox1.IntegralHeight = false;
 			this.listBox1.ItemHeight = 12;
 			this.listBox1.HorizontalScrollbar = true;
-			this.listBox1.Location = new System.Drawing.Point(17, 24);
+			this.listBox1.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 24);
 			this.listBox1.Name = "listBox1";
-			this.listBox1.Size = new System.Drawing.Size(120, 192);
+			this.listBox1.Size = new System.Drawing.Size(129, 192);
 			this.listBox1.Sorted = true;
 			this.listBox1.TabIndex = 1;
 			//
@@ -101,7 +101,7 @@ namespace Launcher.UI {
 			// label2
 			//
 			this.label2.AutoSize = true;
-			this.label2.Location = new System.Drawing.Point(232, 8);
+			this.label2.Location = new System.Drawing.Point(225, FormsHelper.DialogMargin);
 			this.label2.Name = "label2";
 			this.label2.Size = new System.Drawing.Size(96, 12);
 			this.label2.TabIndex = 4;
@@ -115,7 +115,7 @@ namespace Launcher.UI {
 			this.listBox2.HorizontalScrollbar = true;
 			this.listBox2.Location = new System.Drawing.Point(225, 24);
 			this.listBox2.Name = "listBox2";
-			this.listBox2.Size = new System.Drawing.Size(120, 192);
+			this.listBox2.Size = new System.Drawing.Size(130, 192);
 			this.listBox2.Sorted = true;
 			this.listBox2.TabIndex = 5;
 			//

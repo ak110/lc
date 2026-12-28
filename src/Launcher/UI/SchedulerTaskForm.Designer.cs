@@ -39,7 +39,7 @@ namespace Launcher.UI {
 			this.buttonCancel = new System.Windows.Forms.Button();
 			this.openFileDialog1 = new System.Windows.Forms.OpenFileDialog();
 			this.SuspendLayout();
-			this.launchOptions.Location = new System.Drawing.Point(8, 124);
+			this.launchOptions.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 124);
 			this.launchOptions.Name = "launchOptions";
 			this.launchOptions.TabIndex = 10;
 			this.Controls.Add(this.launchOptions);
@@ -47,7 +47,7 @@ namespace Launcher.UI {
 			// checkBoxEnable
 			//
 			this.checkBoxEnable.AutoSize = true;
-			this.checkBoxEnable.Location = new System.Drawing.Point(16, 16);
+			this.checkBoxEnable.Location = new System.Drawing.Point(FormsHelper.DialogMargin, FormsHelper.DialogMargin);
 			this.checkBoxEnable.Name = "checkBoxEnable";
 			this.checkBoxEnable.Size = new System.Drawing.Size(68, 16);
 			this.checkBoxEnable.TabIndex = 0;
@@ -57,7 +57,7 @@ namespace Launcher.UI {
 			// labelType
 			//
 			this.labelType.AutoSize = true;
-			this.labelType.Location = new System.Drawing.Point(16, 44);
+			this.labelType.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 44);
 			this.labelType.Name = "labelType";
 			this.labelType.Size = new System.Drawing.Size(29, 12);
 			this.labelType.TabIndex = 1;
@@ -80,7 +80,7 @@ namespace Launcher.UI {
 			// label1
 			//
 			this.label1.AutoSize = true;
-			this.label1.Location = new System.Drawing.Point(16, 72);
+			this.label1.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 72);
 			this.label1.Name = "label1";
 			this.label1.Size = new System.Drawing.Size(52, 12);
 			this.label1.TabIndex = 3;
@@ -107,7 +107,7 @@ namespace Launcher.UI {
 			// label2
 			//
 			this.label2.AutoSize = true;
-			this.label2.Location = new System.Drawing.Point(16, 96);
+			this.label2.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 96);
 			this.label2.Name = "label2";
 			this.label2.Size = new System.Drawing.Size(49, 12);
 			this.label2.TabIndex = 6;
@@ -123,7 +123,7 @@ namespace Launcher.UI {
 			// labelMessage
 			//
 			this.labelMessage.AutoSize = true;
-			this.labelMessage.Location = new System.Drawing.Point(16, 72);
+			this.labelMessage.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 72);
 			this.labelMessage.Name = "labelMessage";
 			this.labelMessage.Size = new System.Drawing.Size(52, 12);
 			this.labelMessage.TabIndex = 8;
@@ -142,7 +142,7 @@ namespace Launcher.UI {
 			//
 			this.buttonOk.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
 			this.buttonOk.DialogResult = System.Windows.Forms.DialogResult.OK;
-			this.buttonOk.Location = new System.Drawing.Point(253, 292);
+			this.buttonOk.Location = new System.Drawing.Point(254, 298);
 			this.buttonOk.Name = "buttonOk";
 			this.buttonOk.Size = new System.Drawing.Size(75, 23);
 			this.buttonOk.TabIndex = 12;
@@ -154,7 +154,7 @@ namespace Launcher.UI {
 			//
 			this.buttonCancel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
 			this.buttonCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-			this.buttonCancel.Location = new System.Drawing.Point(333, 292);
+			this.buttonCancel.Location = new System.Drawing.Point(334, 298);
 			this.buttonCancel.Name = "buttonCancel";
 			this.buttonCancel.Size = new System.Drawing.Size(75, 23);
 			this.buttonCancel.TabIndex = 13;

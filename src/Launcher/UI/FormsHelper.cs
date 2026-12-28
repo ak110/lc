@@ -2,6 +2,8 @@ namespace Launcher.UI;
 
 public static class FormsHelper
 {
+    internal const int DialogMargin = 8;
+
     /// <summary>
     /// WinForms では親が TopMost、子が非 TopMost のとき、Zオーダーの再評価時に
     /// 子が親の裏に回ることがあるため、その対処として使用する。

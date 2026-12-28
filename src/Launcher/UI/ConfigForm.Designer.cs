@@ -138,7 +138,7 @@ namespace Launcher.UI {
             this.groupBox1.Controls.Add(this.checkBox3);
             this.groupBox1.Controls.Add(this.checkBox2);
             this.groupBox1.Controls.Add(this.checkBox1);
-            this.groupBox1.Location = new System.Drawing.Point(8, 8);
+            this.groupBox1.Location = new System.Drawing.Point(FormsHelper.DialogMargin, FormsHelper.DialogMargin);
             this.groupBox1.Name = "groupBox1";
             this.groupBox1.Size = new System.Drawing.Size(200, 100);
             this.groupBox1.TabIndex = 0;
@@ -212,7 +212,7 @@ namespace Launcher.UI {
             this.groupBox2.Controls.Add(this.radioButtonList1);
             this.groupBox2.Controls.Add(this.label2);
             this.groupBox2.Controls.Add(this.checkBox5);
-            this.groupBox2.Location = new System.Drawing.Point(8, 224);
+            this.groupBox2.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 224);
             this.groupBox2.Name = "groupBox2";
             this.groupBox2.Size = new System.Drawing.Size(200, 100);
             this.groupBox2.TabIndex = 2;
@@ -256,7 +256,7 @@ namespace Launcher.UI {
             //
             this.groupBox3.Controls.Add(this.radioButtonList2);
             this.groupBox3.Controls.Add(this.label3);
-            this.groupBox3.Location = new System.Drawing.Point(8, 332);
+            this.groupBox3.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 332);
             this.groupBox3.Name = "groupBox3";
             this.groupBox3.Size = new System.Drawing.Size(200, 120);
             this.groupBox3.TabIndex = 3;
@@ -301,7 +301,7 @@ namespace Launcher.UI {
             this.groupBox4.Controls.Add(this.checkBox8);
             this.groupBox4.Controls.Add(this.checkBox7);
             this.groupBox4.Controls.Add(this.checkBox6);
-            this.groupBox4.Location = new System.Drawing.Point(216, 8);
+            this.groupBox4.Location = new System.Drawing.Point(216, FormsHelper.DialogMargin);
             this.groupBox4.Name = "groupBox4";
             this.groupBox4.Size = new System.Drawing.Size(300, 212);
             this.groupBox4.TabIndex = 4;
@@ -502,7 +502,7 @@ namespace Launcher.UI {
             this.groupBox7.Controls.Add(this.checkBoxM3);
             this.groupBox7.Controls.Add(this.checkBoxM2);
             this.groupBox7.Controls.Add(this.checkBoxM1);
-            this.groupBox7.Location = new System.Drawing.Point(8, 116);
+            this.groupBox7.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 116);
             this.groupBox7.Name = "groupBox7";
             this.groupBox7.Size = new System.Drawing.Size(200, 100);
             this.groupBox7.TabIndex = 1;

@@ -37,11 +37,11 @@ namespace Launcher.UI {
 			// textBox2
 			//
 			this.textBox2.AccessibleName = "詳細";
-			this.textBox2.Location = new System.Drawing.Point(24, 96);
+			this.textBox2.Location = new System.Drawing.Point(FormsHelper.DialogMargin, 96);
 			this.textBox2.Multiline = true;
 			this.textBox2.Name = "textBox2";
 			this.textBox2.ReadOnly = true;
-			this.textBox2.Size = new System.Drawing.Size(328, 136);
+			this.textBox2.Size = new System.Drawing.Size(363, 136);
 			this.textBox2.TabIndex = 3;
 			this.textBox2.WordWrap = false;
 			//
@@ -49,7 +49,7 @@ namespace Launcher.UI {
 			//
 			this.button1.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
 			this.button1.DialogResult = System.Windows.Forms.DialogResult.Abort;
-			this.button1.Location = new System.Drawing.Point(288, 248);
+			this.button1.Location = new System.Drawing.Point(296, 255);
 			this.button1.Name = "button1";
 			this.button1.Size = new System.Drawing.Size(75, 23);
 			this.button1.TabIndex = 6;
@@ -60,7 +60,7 @@ namespace Launcher.UI {
 			//
 			this.label1.AutoEllipsis = true;
 			this.label1.AutoSize = true;
-			this.label1.Location = new System.Drawing.Point(16, 16);
+			this.label1.Location = new System.Drawing.Point(FormsHelper.DialogMargin, FormsHelper.DialogMargin);
 			this.label1.Name = "label1";
 			this.label1.Size = new System.Drawing.Size(17, 12);
 			this.label1.TabIndex = 0;
@@ -71,7 +71,7 @@ namespace Launcher.UI {
 			//
 			this.button2.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
 			this.button2.DialogResult = System.Windows.Forms.DialogResult.Retry;
-			this.button2.Location = new System.Drawing.Point(208, 248);
+			this.button2.Location = new System.Drawing.Point(216, 255);
 			this.button2.Name = "button2";
 			this.button2.Size = new System.Drawing.Size(75, 23);
 			this.button2.TabIndex = 5;
@@ -80,7 +80,7 @@ namespace Launcher.UI {
 			//
 			// button4
 			//
-			this.button4.Location = new System.Drawing.Point(288, 48);
+			this.button4.Location = new System.Drawing.Point(296, 48);
 			this.button4.Name = "button4";
 			this.button4.Size = new System.Drawing.Size(75, 23);
 			this.button4.TabIndex = 1;
@@ -92,7 +92,7 @@ namespace Launcher.UI {
 			//
 			this.button5.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
 			this.button5.DialogResult = System.Windows.Forms.DialogResult.Ignore;
-			this.button5.Location = new System.Drawing.Point(128, 248);
+			this.button5.Location = new System.Drawing.Point(136, 255);
 			this.button5.Name = "button5";
 			this.button5.Size = new System.Drawing.Size(75, 23);
 			this.button5.TabIndex = 4;
