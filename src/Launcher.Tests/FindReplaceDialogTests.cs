@@ -18,19 +18,7 @@ public sealed class FindReplaceDialogTests
 
             var visible = dialog.Controls.Cast<Control>().Where(c => c.Visible).ToList();
             visible.OfType<TextBox>().Should().HaveCount(replaceMode ? 2 : 1, "検査対象の入力欄が表示されている");
-            foreach (var control in visible)
-            {
-                dialog.ClientRectangle.Contains(control.Bounds).Should().BeTrue(
-                    $"{control.Text} ({control.Bounds}) がクライアント領域 {dialog.ClientRectangle} の外側に位置している");
-            }
-            for (int i = 0; i < visible.Count; i++)
-            {
-                for (int j = i + 1; j < visible.Count; j++)
-                {
-                    Rectangle.Intersect(visible[i].Bounds, visible[j].Bounds).IsEmpty.Should().BeTrue(
-                        $"{visible[i].Text} {visible[i].Bounds} と {visible[j].Text} {visible[j].Bounds} が重なっている");
-                }
-            }
+            DialogLayoutTests.CheckLayout(dialog);
         });
 
     [WindowsUiFact]
@@ -98,20 +86,7 @@ public sealed class FindReplaceDialogTests
             statusLabel.Height.Should().BeGreaterThanOrEqualTo(requiredHeight, "折り返した全文が収まる高さを確保する");
             dialog.Height.Should().BeGreaterThan(initialHeight, "長文エラー時だけ高さを広げる");
 
-            var visible = dialog.Controls.Cast<Control>().Where(c => c.Visible).ToList();
-            foreach (var control in visible)
-            {
-                dialog.ClientRectangle.Contains(control.Bounds).Should().BeTrue(
-                    $"{control.Text} ({control.Bounds}) がクライアント領域 {dialog.ClientRectangle} の外側に位置している");
-            }
-            for (int i = 0; i < visible.Count; i++)
-            {
-                for (int j = i + 1; j < visible.Count; j++)
-                {
-                    Rectangle.Intersect(visible[i].Bounds, visible[j].Bounds).IsEmpty.Should().BeTrue(
-                        $"{visible[i].Text} {visible[i].Bounds} と {visible[j].Text} {visible[j].Bounds} が重なっている");
-                }
-            }
+            DialogLayoutTests.CheckLayout(dialog);
 
             string pattern = "[" + string.Concat(Enumerable.Repeat("a ", 5000));
             dialog.ShowOrActivate(owner, replaceMode, pattern);

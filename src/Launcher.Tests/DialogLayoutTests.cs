@@ -16,7 +16,7 @@ public sealed class DialogLayoutTests
     static readonly string[] AcceptAndClose = ["buttonOk", "buttonCancel"];
 
     [WindowsUiFact]
-    public void 設定画面は小さい画面に収まり全項目と登録ボタンの文字が欠けない() => UiAcceptance.Run(() =>
+    public void 設定画面は小さい画面に収まる() => UiAcceptance.Run(() =>
     {
         using var form = new ConfigForm(new Config(), new ButtonLauncherData(), new DraftNode());
         UiAcceptance.InspectDialog(form, () =>
@@ -24,17 +24,6 @@ public sealed class DialogLayoutTests
             float scale = form.DeviceDpi / 96f;
             (form.Width / scale).Should().BeLessThanOrEqualTo(SmallScreen.Width);
             (form.Height / scale).Should().BeLessThanOrEqualTo(SmallScreen.Height);
-            foreach (var control in Descendants(form))
-            {
-                control.Parent!.ClientRectangle.Contains(control.Bounds).Should().BeTrue(
-                    $"{control.Name}（{control.Text}）{control.Bounds}が{control.Parent.Name}{control.Parent.ClientRectangle}に収まる");
-            }
-            foreach (var button in Descendants(form).OfType<Button>())
-            {
-                TextRenderer.MeasureText(button.Text, button.Font).Width.Should().BeLessThan(button.Width, button.Text);
-                button.Parent!.Controls.Cast<Control>().Where(other => other != button && other.Bounds.IntersectsWith(button.Bounds))
-                    .Should().BeEmpty($"{button.Text}に他の項目が重ならない");
-            }
         });
     });
 
@@ -262,82 +251,104 @@ public sealed class DialogLayoutTests
         [nameof(SchedulerTaskForm)] = ["種類", "ファイル名", "パラメータ", "メッセージ"],
     };
 
-    public static TheoryData<string> FormNames => [.. typeof(ConfigForm).Assembly.GetTypes()
-        .Where(type => type.IsSubclassOf(typeof(Form))).Select(type => type.Name).Except(FormsWithoutInput)];
+    static IEnumerable<Type> FormTypes => typeof(ConfigForm).Assembly.GetTypes()
+        .Where(type => type.IsSubclassOf(typeof(Form)));
+
+    public static TheoryData<string> FormNames => [.. FormTypes.Select(type => type.Name).Except(FormsWithoutInput)];
 
     [WindowsUiTheory]
     [MemberData(nameof(FormNames))]
     public void 一覧と入力欄はその欄の内容を表す名前で読み上げられる(string formName) => UiAcceptance.Run(() =>
     {
         InputNames.Should().ContainKey(formName, "画面を足したら、欄の名前を決めてここへ書く");
+        WithForm(formName, form =>
+        {
+            form.Show();
+            Descendants(form).Where(control => control is ListControl or ListView or TextBoxBase or UpDownBase)
+                .Select(SpokenName).Should().BeEquivalentTo(InputNames[formName]);
+        });
+    });
+
+    static void WithForm(string formName, Action<Form> inspect)
+    {
         using var data = new UiHostData(new Config { TrayIcon = false, HideFirst = true, HotKey = "" });
         data.Write(".memo.cfg", new MemoData { Tabs = [new MemoTab()] });
         using var host = new ApplicationHostForm(data.BaseName);
-        using Form form = formName switch
+        using var form = CreateForm(formName, host);
+        inspect(form);
+    }
+
+    static Form CreateForm(string formName, ApplicationHostForm host)
+    {
+        switch (formName)
         {
-            nameof(CommandLauncherForm) => host.OwnedForms.OfType<CommandLauncherForm>().Single(),
-            nameof(CommandManagementForm) => new CommandManagementForm(host),
-            "CommandSelectDialog" => (Form)Activator.CreateInstance(
-                typeof(ConfigForm).Assembly.GetType("Launcher.UI.CommandSelectDialog", throwOnError: true)!, new CommandList())!,
-            nameof(ConfigForm) => Open("設定", new DraftNode()),
-            nameof(EditCommandForm) => Open("コマンドの編集", new DraftNode()),
-            nameof(EnvConfigForm) => Open("置換環境変数の設定", new DraftNode()),
-            nameof(ErrorReporterForm) => Open("エラー", new DraftNode()),
-            nameof(FindReplaceDialog) => new FindReplaceDialog(),
-            nameof(InputDialog) => new InputDialog("タブ名", "タブ名の変更", "", "変更"),
-            nameof(MemoForm) => new MemoForm(host),
-            nameof(ScheduleEditForm) => Open("スケジュールの編集", new DraftNode()),
-            nameof(SchedulerConfigForm) => Open("スケジューラーの設定", new DraftNode()),
-            nameof(SchedulerItemForm) => Open("スケジュール項目の編集", new DraftNode()),
-            nameof(SchedulerTaskForm) => Open("タスクの編集", new DraftNode()),
-            _ => throw new ArgumentOutOfRangeException(nameof(formName), formName, null),
-        };
-        form.Show();
-        Descendants(form).Where(control => control is ListControl or ListView or TextBoxBase or UpDownBase)
-            .Select(SpokenName).Should().BeEquivalentTo(InputNames[formName]);
-    });
+            case nameof(NotificationForm): return new NotificationForm("通知", "テストの通知本文です。");
+            case nameof(UpdateForm): return new UpdateForm(new GitHubRelease { TagName = "v9.9.9" }, () => { });
+            case nameof(CommandLauncherForm): return host.OwnedForms.OfType<CommandLauncherForm>().Single();
+            case nameof(CommandManagementForm): return new CommandManagementForm(host);
+            case "CommandSelectDialog":
+                return (Form)Activator.CreateInstance(
+                typeof(ConfigForm).Assembly.GetType("Launcher.UI.CommandSelectDialog", throwOnError: true)!,
+                new CommandList
+                {
+                    Commands = Enumerable.Range(1, 50)
+                        .Select(i => new Command { Name = $"cmd{i}", FileName = $@"C:\app\cmd{i}.exe" })
+                        .ToList(),
+                })!;
+            case nameof(ConfigForm): return Open("設定", new DraftNode());
+            case nameof(EditCommandForm): return Open("コマンドの編集", new DraftNode());
+            case nameof(EnvConfigForm): return Open("置換環境変数の設定", new DraftNode());
+            case nameof(ErrorReporterForm): return Open("エラー", new DraftNode());
+            case nameof(FindReplaceDialog): return new FindReplaceDialog();
+            case nameof(InputDialog): return new InputDialog("タブ名を入力してください:", "新しいタブ", "メモ1", "追加");
+            case nameof(MemoForm): return new MemoForm(host);
+            case nameof(ScheduleEditForm): return Open("スケジュールの編集", new DraftNode());
+            case nameof(SchedulerConfigForm): return Open("スケジューラーの設定", new DraftNode());
+            case nameof(SchedulerItemForm): return Open("スケジュール項目の編集", new DraftNode());
+            case nameof(SchedulerTaskForm): return Open("タスクの編集", new DraftNode());
+            default: throw new ArgumentOutOfRangeException(nameof(formName), formName, null);
+        }
+    }
+
+    public static TheoryData<Type, float> DialogScales()
+    {
+        var cases = new TheoryData<Type, float>();
+        foreach (var type in FormTypes)
+        {
+            // 常駐する非表示のホストと、自動で隠れるランチャーの基底型と実装を除く。 pyfltr: allow-comment
+            if (type == typeof(ApplicationHostForm) || type == typeof(AutoHideForm)
+                || type == typeof(ButtonLauncherForm) || type == typeof(CommandLauncherForm)) continue;
+            cases.Add(type, 1f);
+            cases.Add(type, 1.5f);
+        }
+        return cases;
+    }
 
     [WindowsUiTheory]
-    [InlineData("入力ダイアログ", 1.0f)]
-    [InlineData("入力ダイアログ", 1.5f)]
-    [InlineData("更新通知", 1.0f)]
-    [InlineData("更新通知", 1.5f)]
-    [InlineData("コマンドの選択", 1.0f)]
-    [InlineData("コマンドの選択", 1.5f)]
-    [InlineData("通知", 1.0f)]
-    [InlineData("通知", 1.5f)]
-    [InlineData("検索と置換", 1.0f)]
-    [InlineData("検索と置換", 1.5f)]
-    [InlineData("コマンドの編集", 1.0f)]
-    [InlineData("コマンドの編集", 1.5f)]
-    [InlineData("タスクの編集", 1.0f)]
-    [InlineData("タスクの編集", 1.5f)]
-    [InlineData("スケジュール項目の編集", 1.0f)]
-    [InlineData("スケジュール項目の編集", 1.5f)]
-    public void ダイアログは100パーセントと150パーセント相当で欠けず重ならず右端がそろう(string name, float fontScale) => UiAcceptance.Run(() =>
+    [MemberData(nameof(DialogScales))]
+    public void ダイアログは100パーセントと150パーセント相当で欠けず重ならず右端がそろう(Type type, float fontScale) => UiAcceptance.Run(() => WithForm(type.Name, form =>
     {
-        using var form = OpenForScaleCheck(name);
+        string name = type.Name;
+        form.GetType().Should().Be(type);
         float ratio = fontScale > 1f ? (96f * fontScale) / form.DeviceDpi : 1f;
         using var scaledFont = ratio > 1.01f ? new Font(form.Font.FontFamily, form.Font.Size * ratio) : null;
         if (scaledFont is not null) form.Font = scaledFont;
 
         UiAcceptance.InspectDialog(form, () =>
         {
-            foreach (var control in Descendants(form).Where(c => c.Visible))
-            {
-                control.Parent!.ClientRectangle.Contains(control.Bounds).Should().BeTrue(
-                    $"{name}({fontScale}x): {control.Name}（{control.Text}）{control.Bounds}が{control.Parent.Name}{control.Parent.ClientRectangle}に収まる");
-            }
+            CheckLayout(form);
             foreach (var button in Descendants(form).OfType<Button>().Where(b => b.Visible))
             {
                 TextRenderer.MeasureText(button.Text, button.Font).Width.Should().BeLessThan(button.Width,
                     $"{name}({fontScale}x): {button.Text}");
-                button.Parent!.Controls.Cast<Control>()
-                    .Where(other => other != button && other.Visible && other.Bounds.IntersectsWith(button.Bounds))
-                    .Should().BeEmpty($"{name}({fontScale}x): {button.Text}に他の項目が重ならない");
             }
 
-            if (form is InputDialog)
+            if (form is ErrorReporterForm)
+            {
+                ((Button)form.Controls["button4"]!).PerformClick();
+                CheckLayout(form);
+            }
+            else if (form is InputDialog)
             {
                 var input = Descendants(form).OfType<TextBox>().Single();
                 var cancel = (Button)form.CancelButton!;
@@ -362,36 +373,11 @@ public sealed class DialogLayoutTests
                 var cancel = (Button)form.CancelButton!;
                 Math.Abs(ScreenRight(cancel) - ScreenRight(group)).Should().BeLessThanOrEqualTo(2);
             }
-            else if (form is EditCommandForm)
-            {
-                var options = form.Controls.OfType<LaunchOptionsControl>().Single();
-                var admin = form.Controls.OfType<CheckBox>().Single();
-                options.Bounds.IntersectsWith(admin.Bounds).Should().BeFalse($"{name}({fontScale}x): 起動方法の群が管理者権限チェックボックスに重ならない");
-                var groups = options.Controls.OfType<GroupBox>().ToList();
-                groups.Select(g => g.Width).Distinct().Should().ContainSingle($"{name}({fontScale}x): 表示と優先度の枠幅をそろえる");
-            }
-            else if (form is SchedulerTaskForm)
+            else if (form is EditCommandForm or SchedulerTaskForm)
             {
                 var options = form.Controls.OfType<LaunchOptionsControl>().Single();
                 var groups = options.Controls.OfType<GroupBox>().ToList();
                 groups.Select(g => g.Width).Distinct().Should().ContainSingle($"{name}({fontScale}x): 表示と優先度の枠幅をそろえる");
-                options.Parent!.Controls.Cast<Control>()
-                    .Where(other => other != options && other.Visible && other.Bounds.IntersectsWith(options.Bounds))
-                    .Should().BeEmpty($"{name}({fontScale}x): 起動方法の群が他の項目に重ならない");
-            }
-            else if (form is ScheduleEditForm)
-            {
-                foreach (var panel in Descendants(form).OfType<Panel>())
-                {
-                    foreach (var label in panel.Controls.OfType<Label>())
-                    {
-                        foreach (var num in panel.Controls.OfType<NumericUpDown>())
-                        {
-                            label.Bounds.IntersectsWith(num.Bounds)
-                                .Should().BeFalse($"{name}({fontScale}x): {label.Name}と{num.Name}が重ならない");
-                        }
-                    }
-                }
             }
             else if (form.GetType().Name == "CommandSelectDialog")
             {
@@ -402,27 +388,33 @@ public sealed class DialogLayoutTests
                     $"{name}({fontScale}x): 縦スクロールバー表示時に横スクロールバーを出さない");
             }
         });
-    });
+    }));
 
     static int ScreenRight(Control control) =>
         control.Parent!.RectangleToScreen(control.Bounds).Right;
 
-    static Form OpenForScaleCheck(string name) => name switch
+    internal static void CheckLayout(Form form)
     {
-        "入力ダイアログ" => new InputDialog("タブ名を入力してください:", "新しいタブ", "メモ1", "追加"),
-        "更新通知" => new UpdateForm(new GitHubRelease { TagName = "v9.9.9" }, () => { }),
-        "コマンドの選択" => (Form)Activator.CreateInstance(
-            typeof(ConfigForm).Assembly.GetType("Launcher.UI.CommandSelectDialog", throwOnError: true)!,
-            new CommandList
+        var visible = Descendants(form).Where(control => control.Visible).ToList();
+        visible.Should().NotBeEmpty();
+        foreach (var siblings in visible.GroupBy(control => control.Parent!))
+        {
+            var parent = siblings.Key;
+            var children = siblings.ToList();
+            for (int i = 0; i < children.Count; i++)
             {
-                Commands = Enumerable.Range(1, 50)
-                    .Select(i => new Command { Name = $"cmd{i}", FileName = $@"C:\app\cmd{i}.exe" })
-                    .ToList(),
-            })!,
-        "通知" => new NotificationForm("通知", "テストの通知本文です。"),
-        "検索と置換" => new FindReplaceDialog(),
-        _ => Open(name, new DraftNode()),
-    };
+                var child = children[i];
+                parent.ClientRectangle.Contains(child.Bounds).Should().BeTrue(
+                    $"{child.Name}（{child.Text}）{child.Bounds}が{parent.Name}{parent.ClientRectangle}に収まる");
+                for (int j = i + 1; j < children.Count; j++)
+                {
+                    var other = children[j];
+                    child.Bounds.IntersectsWith(other.Bounds).Should().BeFalse(
+                        $"{child.Name}（{child.Text}）{child.Bounds}と{other.Name}（{other.Text}）{other.Bounds}が重ならない");
+                }
+            }
+        }
+    }
 
     [WindowsUiFact]
     public void 管理と編集と設定とエラーの画面は四辺の余白がそろう() => UiAcceptance.Run(() =>

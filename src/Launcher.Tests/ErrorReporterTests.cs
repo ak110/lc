@@ -92,10 +92,7 @@ public sealed class ErrorReporterTests
             guidance.Text.Should().Contain("続行すると").And.Contain("「終了」または「再起動」")
                 .And.Contain("https://github.com/ak110/lc/issues").And.Contain("logs");
             var buttons = form.Controls.OfType<Button>().Where(button => button.Visible).ToList();
-            buttons.Should().NotBeEmpty();
-            foreach (var button in buttons)
-                guidance.Bounds.IntersectsWith(button.Bounds).Should().BeFalse($"{button.Text}と案内が重ならない");
-            form.ClientRectangle.Contains(guidance.Bounds).Should().BeTrue();
+            DialogLayoutTests.CheckLayout(form);
 
             var toggle = buttons.Single(button => button.Name == "button4");
             var details = form.Controls.OfType<TextBox>().Single();
