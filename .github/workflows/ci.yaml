@@ -47,5 +47,9 @@ jobs:
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
       - run: mise run setup-linux
       # テスト実行（dotnet-test）はWindowsのtestジョブが担い、Linuxではdotnet-test以外の全チェックを実行する。
-      - run: mise run test
+      # `mise run test`は整形の違反を自動で直して成功にするため、違反を失敗にするpyfltr ciを使う。
+      - run: uvx --exclude-newer-package pyfltr2=false --from pyfltr2 pyfltr ci --disable=dotnet-test --output-format=github-annotations
+        env:
+          # mise.tomlのtestタスクと同じく、コンパイラーのCPU時間を減らす。
+          DOTNET_TieredPGO: "0"
       - run: mise run build
