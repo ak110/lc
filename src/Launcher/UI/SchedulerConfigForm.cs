@@ -20,6 +20,7 @@ public partial class SchedulerConfigForm : Form
         Action<string, string>? showMessageBox = null)
     {
         InitializeComponent();
+        this.ScaleWithInitialFont();
         this.showBalloonTip = showBalloonTip;
         this.showMessageBox = showMessageBox;
         this.draft = draft;

@@ -21,6 +21,7 @@ public partial class SchedulerItemForm : Form
         Rectangle? workingArea = null)
     {
         InitializeComponent();
+        this.ScaleWithInitialFont();
         this.FitToWorkingArea(panelContents, workingArea);
         buttonOk.Text = acceptText;
         v = item;

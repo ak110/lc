@@ -10,6 +10,7 @@ public partial class EditCommandForm : Form
     public EditCommandForm(Command vv, string acceptText, DraftNode draft)
     {
         InitializeComponent();
+        this.ScaleWithInitialFont();
         buttonOk.Text = acceptText;
 
         v = vv;

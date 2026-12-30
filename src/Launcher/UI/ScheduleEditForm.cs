@@ -9,6 +9,7 @@ public partial class ScheduleEditForm : Form
     public ScheduleEditForm(Schedule schedule, string acceptText, DraftNode draft)
     {
         InitializeComponent();
+        this.ScaleWithInitialFont();
         buttonOk.Text = acceptText;
         v = schedule;
         DialogDraft.Attach(this, draft, buttonCancel, v, ShowValue, () =>

@@ -14,6 +14,7 @@ public partial class EnvConfigForm : Form
     public EnvConfigForm(List<string> replaceEnv, DraftNode draft)
     {
         InitializeComponent();
+        this.ScaleWithInitialFont();
 
         this.replaceEnv = [.. replaceEnv];
         DialogDraft.Attach(this, draft, buttonCancel, this.replaceEnv, ShowValue,

@@ -8,6 +8,7 @@ public partial class ErrorReporterForm : Form
     public ErrorReporterForm(Exception e)
     {
         InitializeComponent();
+        this.ScaleWithInitialFont();
 
         this.exception = e;
         label1.Text = e.Message;

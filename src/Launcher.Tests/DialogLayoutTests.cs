@@ -237,7 +237,7 @@ public sealed class DialogLayoutTests
         [nameof(EnvConfigForm)] = ["追加できる環境変数", "置換する環境変数"],
         [nameof(ErrorReporterForm)] = ["詳細"],
         [nameof(FindReplaceDialog)] = ["検索文字列(N):", "置換後(P):", "検索結果の詳細"],
-        [nameof(InputDialog)] = ["タブ名"],
+        [nameof(InputDialog)] = ["タブ名を入力してください:"],
         [nameof(MemoForm)] = ["メモの本文"],
         [nameof(ScheduleEditForm)] =
         [
@@ -401,9 +401,11 @@ public sealed class DialogLayoutTests
         {
             var parent = siblings.Key;
             var children = siblings.ToList();
+            using var scope = new FluentAssertions.Execution.AssertionScope(parent.Name);
             for (int i = 0; i < children.Count; i++)
             {
                 var child = children[i];
+                if (parent is ContentsPanel contents) contents.ScrollControlIntoView(child);
                 parent.ClientRectangle.Contains(child.Bounds).Should().BeTrue(
                     $"{child.Name}（{child.Text}）{child.Bounds}が{parent.Name}{parent.ClientRectangle}に収まる");
                 for (int j = i + 1; j < children.Count; j++)

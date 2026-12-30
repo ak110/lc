@@ -32,6 +32,17 @@ public partial class CommandManagementForm : Form
         LoadCommands();
     }
 
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        int overflow = buttonClose.Bottom + listView1.Top - ClientSize.Height;
+        if (overflow <= 0) return;
+        listView1.Height -= overflow;
+        buttonEdit.Top -= overflow;
+        buttonDelete.Top -= overflow;
+        buttonClose.Top -= overflow;
+    }
+
     private void LoadCommands()
     {
         listView1.BeginUpdate();

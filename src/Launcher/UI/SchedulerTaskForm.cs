@@ -9,6 +9,7 @@ public partial class SchedulerTaskForm : Form
     public SchedulerTaskForm(SchedulerTask task, string acceptText, DraftNode draft)
     {
         InitializeComponent();
+        this.ScaleWithInitialFont();
         buttonOk.Text = acceptText;
         v = task;
         DialogDraft.Attach(this, draft, buttonCancel, v, ShowValue, () =>

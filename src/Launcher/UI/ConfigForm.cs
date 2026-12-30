@@ -20,6 +20,7 @@ public partial class ConfigForm : Form
     public ConfigForm(Config v, ButtonLauncherData btnData, DraftNode draft, Rectangle? workingArea = null)
     {
         InitializeComponent();
+        this.ScaleWithInitialFont();
         this.FitToWorkingArea(panelContents, workingArea);
 
         this.draft = draft;

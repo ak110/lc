@@ -45,6 +45,21 @@ public static class FormsHelper
         form.Bounds = ClipBounds(position, form.Size, Screen.FromPoint(cursor).WorkingArea);
     }
 
+    internal static void ScaleWithInitialFont(this Form form)
+    {
+        form.FontChanged += (_, _) =>
+        {
+            // WinFormsはハンドルの作成前にフォントを変えても、以前の拡大率を使う。 pyfltr: allow-comment
+            if (form.IsHandleCreated) return;
+            var dimensions = form.AutoScaleDimensions;
+            form.SuspendLayout();
+            form.AutoScaleMode = AutoScaleMode.None;
+            form.AutoScaleMode = AutoScaleMode.Font;
+            form.AutoScaleDimensions = dimensions;
+            form.ResumeLayout(true);
+        };
+    }
+
     public static void FitToWorkingArea(this Form form, ContentsPanel contents, Rectangle? workingArea)
     {
         form.Load += (_, _) =>
