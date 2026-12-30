@@ -58,6 +58,16 @@ public static class FormsHelper
         };
     }
 
+    internal static void SetScheduleFont(this Form form, params ListBox[] lists)
+    {
+        form.Load += (_, _) =>
+        {
+            var font = new Font("MS ゴシック", form.Font.SizeInPoints * 11f / 9f);
+            form.Disposed += (_, _) => font.Dispose();
+            foreach (var list in lists) list.Font = font;
+        };
+    }
+
     public static void FitToWorkingArea(this Form form, ContentsPanel contents, Rectangle? workingArea)
     {
         form.Load += (_, _) =>

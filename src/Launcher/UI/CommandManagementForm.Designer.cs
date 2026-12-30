@@ -62,7 +62,7 @@ namespace Launcher.UI
             //
             // columnWorkDir
             //
-            this.columnWorkDir.Text = "作業ディレクトリ";
+            this.columnWorkDir.Text = "作業フォルダ";
             this.columnWorkDir.Width = 120;
             //
             // buttonEdit

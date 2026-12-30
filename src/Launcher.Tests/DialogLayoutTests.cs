@@ -154,6 +154,7 @@ public sealed class DialogLayoutTests
         using var form = Open(name, draft);
         UiAcceptance.InspectDialog(form, () =>
         {
+            if (hasDraft) CheckLayout(form);
             string[] expectedLast = hasDraft ? ["buttonRestoreDraft", .. AcceptAndClose] : AcceptAndClose;
             var stops = new List<string>();
             for (var control = form.GetNextControl(null, true); control is not null; control = form.GetNextControl(control, true))
@@ -298,7 +299,8 @@ public sealed class DialogLayoutTests
             case nameof(ConfigForm): return Open("設定", new DraftNode());
             case nameof(EditCommandForm): return Open("コマンドの編集", new DraftNode());
             case nameof(EnvConfigForm): return Open("置換環境変数の設定", new DraftNode());
-            case nameof(ErrorReporterForm): return Open("エラー", new DraftNode());
+            case nameof(ErrorReporterForm):
+                return new ErrorReporterForm(new InvalidOperationException("ファイルを開けません。\r\n" + new string('a', 240)));
             case nameof(FindReplaceDialog): return new FindReplaceDialog();
             case nameof(InputDialog): return new InputDialog("タブ名を入力してください:", "新しいタブ", "メモ1", "追加");
             case nameof(MemoForm): return new MemoForm(host);
@@ -378,6 +380,12 @@ public sealed class DialogLayoutTests
                 var options = form.Controls.OfType<LaunchOptionsControl>().Single();
                 var groups = options.Controls.OfType<GroupBox>().ToList();
                 groups.Select(g => g.Width).Distinct().Should().ContainSingle($"{name}({fontScale}x): 表示と優先度の枠幅をそろえる");
+                if (form is SchedulerTaskForm)
+                {
+                    form.Controls.OfType<ComboBox>().Single().SelectedIndex = (int)SchedulerTaskType.MessageBox;
+                    form.Controls["textBoxMessage"]!.Visible.Should().BeTrue();
+                    CheckLayout(form);
+                }
             }
             else if (form.GetType().Name == "CommandSelectDialog")
             {

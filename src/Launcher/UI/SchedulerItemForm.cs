@@ -22,6 +22,7 @@ public partial class SchedulerItemForm : Form
     {
         InitializeComponent();
         this.ScaleWithInitialFont();
+        this.SetScheduleFont(listBoxSchedules, listBoxTasks);
         this.FitToWorkingArea(panelContents, workingArea);
         buttonOk.Text = acceptText;
         v = item;

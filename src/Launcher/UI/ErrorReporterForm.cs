@@ -32,6 +32,9 @@ public partial class ErrorReporterForm : Form
         Controls.Add(guidance);
         Load += (_, _) =>
         {
+            label1.AutoSize = false;
+            label1.Size = new Size(guidance.Width, button4.Top - label1.Top);
+            textBox2.ScrollBars = ScrollBars.Both;
             int shift = guidance.Bottom + LogicalToDeviceUnits(FormsHelper.DialogMargin) - textBox2.Top;
             textBox2.Top += shift;
             ClientSize += new Size(0, shift);

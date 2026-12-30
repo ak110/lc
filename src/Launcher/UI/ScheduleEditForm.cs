@@ -10,6 +10,7 @@ public partial class ScheduleEditForm : Form
     {
         InitializeComponent();
         this.ScaleWithInitialFont();
+        this.SetScheduleFont(listBoxTimes);
         buttonOk.Text = acceptText;
         v = schedule;
         DialogDraft.Attach(this, draft, buttonCancel, v, ShowValue, () =>

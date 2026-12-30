@@ -21,6 +21,7 @@ public partial class SchedulerConfigForm : Form
     {
         InitializeComponent();
         this.ScaleWithInitialFont();
+        this.SetScheduleFont(listBoxItems);
         this.showBalloonTip = showBalloonTip;
         this.showMessageBox = showMessageBox;
         this.draft = draft;
