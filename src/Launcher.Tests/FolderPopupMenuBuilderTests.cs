@@ -7,6 +7,21 @@ namespace Launcher.Tests;
 
 public sealed class FolderPopupMenuBuilderTests
 {
+    static void WithBuilder(Action<FolderPopupMenuBuilder, string> test)
+    {
+        using var form = new Form();
+        using var builder = new FolderPopupMenuBuilder(form.Handle, form);
+        var tempDir = Directory.CreateTempSubdirectory();
+        try
+        {
+            test(builder, tempDir.FullName);
+        }
+        finally
+        {
+            tempDir.Delete(recursive: true);
+        }
+    }
+
     static void RaiseClosed(ContextMenuStrip menu)
     {
         var onClosed = typeof(ToolStripDropDown).GetMethod(
@@ -39,48 +54,32 @@ public sealed class FolderPopupMenuBuilderTests
     [WindowsUiFact]
     public void Build_空フォルダは空項目のみ表示する()
     {
-        using var form = new Form();
-        _ = form.Handle;
-        using var builder = new FolderPopupMenuBuilder(form.Handle, form);
-        var tempDir = Directory.CreateTempSubdirectory();
-        try
+        WithBuilder((builder, folderPath) =>
         {
-            using var menu = builder.Build(tempDir.FullName);
+            using var menu = builder.Build(folderPath);
 
             menu.Items.Count.Should().Be(1);
             menu.Items[0].Text.Should().Be("(空)");
             menu.Items[0].Enabled.Should().BeFalse();
-        }
-        finally
-        {
-            tempDir.Delete(recursive: true);
-        }
+        });
     }
 
     [WindowsUiFact]
     public void Build_50件超過フォルダは先頭50件と省略件数を表示する()
     {
-        using var form = new Form();
-        _ = form.Handle;
-        using var builder = new FolderPopupMenuBuilder(form.Handle, form);
-        var tempDir = Directory.CreateTempSubdirectory();
-        try
+        WithBuilder((builder, folderPath) =>
         {
             for (int i = 0; i < 55; i++)
             {
-                File.WriteAllText(Path.Combine(tempDir.FullName, $"file{i:D3}.txt"), "");
+                File.WriteAllText(Path.Combine(folderPath, $"file{i:D3}.txt"), "");
             }
 
-            using var menu = builder.Build(tempDir.FullName);
+            using var menu = builder.Build(folderPath);
 
             menu.Items.Count.Should().Be(51);
             menu.Items[50].Text.Should().Be("(以下 5 件を省略)");
             menu.Items[50].Enabled.Should().BeFalse();
-        }
-        finally
-        {
-            tempDir.Delete(recursive: true);
-        }
+        });
     }
 
     [WindowsUiFact]
@@ -174,16 +173,12 @@ public sealed class FolderPopupMenuBuilderTests
     [WindowsUiFact]
     public void Build_サブフォルダ展開時に_このフォルダを開く_項目は生成されない()
     {
-        using var form = new Form();
-        _ = form.Handle;
-        using var builder = new FolderPopupMenuBuilder(form.Handle, form);
-        var tempDir = Directory.CreateTempSubdirectory();
-        try
+        WithBuilder((builder, folderPath) =>
         {
-            var subDir = Directory.CreateDirectory(Path.Combine(tempDir.FullName, "sub"));
+            var subDir = Directory.CreateDirectory(Path.Combine(folderPath, "sub"));
             File.WriteAllText(Path.Combine(subDir.FullName, "R&D.txt"), "");
 
-            using var menu = builder.Build(tempDir.FullName);
+            using var menu = builder.Build(folderPath);
             var subItem = (ToolStripMenuItem)menu.Items[0];
             RaiseDropDownOpening(subItem);
 
@@ -193,126 +188,87 @@ public sealed class FolderPopupMenuBuilderTests
             subItem.DropDownItems.Cast<ToolStripItem>()
                 .Select(i => i.Text)
                 .Should().Contain("R&&D.txt");
-        }
-        finally
-        {
-            tempDir.Delete(recursive: true);
-        }
+        });
     }
 
     [WindowsUiFact]
     public void Build_ファイル項目とサブフォルダ項目にMouseUpハンドラが登録される()
     {
-        using var form = new Form();
-        _ = form.Handle;
-        using var builder = new FolderPopupMenuBuilder(form.Handle, form);
-        var tempDir = Directory.CreateTempSubdirectory();
-        try
+        WithBuilder((builder, folderPath) =>
         {
-            Directory.CreateDirectory(Path.Combine(tempDir.FullName, "sub"));
-            File.WriteAllText(Path.Combine(tempDir.FullName, "a.txt"), "");
+            Directory.CreateDirectory(Path.Combine(folderPath, "sub"));
+            File.WriteAllText(Path.Combine(folderPath, "a.txt"), "");
 
-            using var menu = builder.Build(tempDir.FullName);
+            using var menu = builder.Build(folderPath);
 
-            foreach (ToolStripItem item in menu.Items)
+            var items = menu.Items.OfType<ToolStripMenuItem>().ToArray();
+            items.Should().HaveCount(2);
+            foreach (var item in items)
             {
-                if (item is not ToolStripMenuItem menuItem) continue;
-                HasMouseUpHandler(menuItem).Should().BeTrue(
+                HasMouseUpHandler(item).Should().BeTrue(
                     $"項目 {item.Text} にMouseUpハンドラが必要");
             }
-        }
-        finally
-        {
-            tempDir.Delete(recursive: true);
-        }
+        });
     }
 
     [WindowsUiFact]
     public void Build_50件ちょうどのフォルダは省略項目を表示しない()
     {
-        using var form = new Form();
-        _ = form.Handle;
-        using var builder = new FolderPopupMenuBuilder(form.Handle, form);
-        var tempDir = Directory.CreateTempSubdirectory();
-        try
+        WithBuilder((builder, folderPath) =>
         {
             for (int i = 0; i < 50; i++)
             {
-                File.WriteAllText(Path.Combine(tempDir.FullName, $"file{i:D3}.txt"), "");
+                File.WriteAllText(Path.Combine(folderPath, $"file{i:D3}.txt"), "");
             }
 
-            using var menu = builder.Build(tempDir.FullName);
+            using var menu = builder.Build(folderPath);
 
             menu.Items.Count.Should().Be(50);
             menu.Items.Cast<ToolStripItem>().Select(i => i.Text)
                 .Should().NotContain(s => s.StartsWith("(以下", StringComparison.Ordinal));
-        }
-        finally
-        {
-            tempDir.Delete(recursive: true);
-        }
+        });
     }
 
     [WindowsUiFact]
     public void Build_DropDownOpening二回発火でも項目は再展開されない()
     {
-        using var form = new Form();
-        _ = form.Handle;
-        using var builder = new FolderPopupMenuBuilder(form.Handle, form);
-        var tempDir = Directory.CreateTempSubdirectory();
-        try
+        WithBuilder((builder, folderPath) =>
         {
-            var subDir = Directory.CreateDirectory(Path.Combine(tempDir.FullName, "sub"));
+            var subDir = Directory.CreateDirectory(Path.Combine(folderPath, "sub"));
             File.WriteAllText(Path.Combine(subDir.FullName, "a.txt"), "");
 
-            using var menu = builder.Build(tempDir.FullName);
+            using var menu = builder.Build(folderPath);
             var subItem = (ToolStripMenuItem)menu.Items[0];
             RaiseDropDownOpening(subItem);
             int countAfterFirst = subItem.DropDownItems.Count;
 
             RaiseDropDownOpening(subItem);
             subItem.DropDownItems.Count.Should().Be(countAfterFirst);
-        }
-        finally
-        {
-            tempDir.Delete(recursive: true);
-        }
+        });
     }
 
     [WindowsUiFact]
     public void Build_トップメニューにKeyDownハンドラが登録される()
     {
-        using var form = new Form();
-        _ = form.Handle;
-        using var builder = new FolderPopupMenuBuilder(form.Handle, form);
-        var tempDir = Directory.CreateTempSubdirectory();
-        try
+        WithBuilder((builder, folderPath) =>
         {
-            File.WriteAllText(Path.Combine(tempDir.FullName, "a.txt"), "");
+            File.WriteAllText(Path.Combine(folderPath, "a.txt"), "");
 
-            using var menu = builder.Build(tempDir.FullName);
+            using var menu = builder.Build(folderPath);
 
             HasKeyDownHandler(menu).Should().BeTrue();
-        }
-        finally
-        {
-            tempDir.Delete(recursive: true);
-        }
+        });
     }
 
     [WindowsUiFact]
     public void Build_サブメニュー展開時にサブメニューへKeyDownハンドラが登録される()
     {
-        using var form = new Form();
-        _ = form.Handle;
-        using var builder = new FolderPopupMenuBuilder(form.Handle, form);
-        var tempDir = Directory.CreateTempSubdirectory();
-        try
+        WithBuilder((builder, folderPath) =>
         {
-            var subDir = Directory.CreateDirectory(Path.Combine(tempDir.FullName, "sub"));
+            var subDir = Directory.CreateDirectory(Path.Combine(folderPath, "sub"));
             File.WriteAllText(Path.Combine(subDir.FullName, "a.txt"), "");
 
-            using var menu = builder.Build(tempDir.FullName);
+            using var menu = builder.Build(folderPath);
             var subItem = (ToolStripMenuItem)menu.Items[0];
 
             HasKeyDownHandler(subItem.DropDown).Should().BeFalse(
@@ -322,56 +278,36 @@ public sealed class FolderPopupMenuBuilderTests
 
             HasKeyDownHandler(subItem.DropDown).Should().BeTrue(
                 "サブメニュー展開後はサブメニュー内EnterのためKeyDownハンドラが登録される");
-        }
-        finally
-        {
-            tempDir.Delete(recursive: true);
-        }
+        });
     }
 
     [WindowsUiFact]
     public void KeyDown_Enter以外のキーは早期returnで無反応となる()
     {
-        using var form = new Form();
-        _ = form.Handle;
-        using var builder = new FolderPopupMenuBuilder(form.Handle, form);
-        var tempDir = Directory.CreateTempSubdirectory();
-        try
+        WithBuilder((builder, folderPath) =>
         {
-            File.WriteAllText(Path.Combine(tempDir.FullName, "a.txt"), "");
-            using var menu = builder.Build(tempDir.FullName);
+            File.WriteAllText(Path.Combine(folderPath, "a.txt"), "");
+            using var menu = builder.Build(folderPath);
 
             var e = new KeyEventArgs(Keys.A);
             RaiseKeyDown(menu, e);
 
             e.Handled.Should().BeFalse();
-        }
-        finally
-        {
-            tempDir.Delete(recursive: true);
-        }
+        });
     }
 
     [WindowsUiFact]
     public void KeyDown_選択項目なしのEnter押下では処理せず無反応となる()
     {
-        using var form = new Form();
-        _ = form.Handle;
-        using var builder = new FolderPopupMenuBuilder(form.Handle, form);
-        var tempDir = Directory.CreateTempSubdirectory();
-        try
+        WithBuilder((builder, folderPath) =>
         {
-            File.WriteAllText(Path.Combine(tempDir.FullName, "a.txt"), "");
-            using var menu = builder.Build(tempDir.FullName);
+            File.WriteAllText(Path.Combine(folderPath, "a.txt"), "");
+            using var menu = builder.Build(folderPath);
 
             var e = new KeyEventArgs(Keys.Return);
             RaiseKeyDown(menu, e);
 
             e.Handled.Should().BeFalse();
-        }
-        finally
-        {
-            tempDir.Delete(recursive: true);
-        }
+        });
     }
 }
