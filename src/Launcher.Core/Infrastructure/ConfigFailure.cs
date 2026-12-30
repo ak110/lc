@@ -19,7 +19,7 @@ public enum ConfigSaveFailureKind
     Write,
 }
 
-public sealed record ConfigSaveFailure(string FileKind, ConfigSaveFailureKind Kind)
+public sealed record ConfigSaveFailure(string FileKind, ConfigSaveFailureKind Kind, bool Repeated = false)
 {
     public string Message => Kind == ConfigSaveFailureKind.Blocked
         ? $"設定ファイル({FileKind})を読み込めなかったため、編集内容を保存していません。\r\n"

@@ -148,7 +148,6 @@ static class Program
                 + "らんちゃが起動していない場合は、次の起動時に反映されます。");
         if (!SendToDrafts.Discard(kept)) NotifyDiscardFailure(null, "コマンドは登録しました。\r\n");
 
-        // 同じ失敗は初回だけ通知されるため、2回目以降は前回の文を使う。 pyfltr: allow-comment
         bool AddCommand() => CommandList.AddAndSave(command,
             failure => failureMessage = failure.Message,
             result => failureMessage =

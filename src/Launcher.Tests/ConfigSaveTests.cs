@@ -14,7 +14,7 @@ public sealed class ConfigSaveTests : IDisposable
     public void Dispose() => Directory.Delete(directory, true);
 
     [Fact]
-    public void 六種類とも書込失敗は成功まで一回だけ通知する()
+    public void 六種類とも書込失敗を毎回通知し成功するまでの二回目以降を繰り返しとする()
     {
         CheckWriteFailure(new ConfigFile<Config>(".cfg"));
         CheckWriteFailure(new ConfigFile<CommandList>(".cmd.cfg"));
@@ -33,12 +33,13 @@ public sealed class ConfigSaveTests : IDisposable
         Directory.CreateDirectory(path + ".tmp");
         store.Save(new T(), failures.Add, baseName).Should().BeFalse();
         store.Save(new T(), failures.Add, baseName).Should().BeFalse();
-        failures.Should().ContainSingle().Which.Kind.Should().Be(ConfigSaveFailureKind.Write);
+        failures.Select(f => (f.Kind, f.Repeated)).Should().Equal(
+            (ConfigSaveFailureKind.Write, false), (ConfigSaveFailureKind.Write, true));
         Directory.Delete(path + ".tmp");
         store.Save(new T(), failures.Add, baseName).Should().BeTrue();
         Directory.CreateDirectory(path + ".tmp");
         store.Save(new T(), failures.Add, baseName).Should().BeFalse();
-        failures.Should().HaveCount(2);
+        failures.Select(f => f.Repeated).Should().Equal(false, true, false);
         Directory.Delete(path + ".tmp");
     }
 
@@ -53,18 +54,19 @@ public sealed class ConfigSaveTests : IDisposable
         List<ConfigSaveFailure> failures = [];
         store.Save(new Config(), failures.Add, baseName).Should().BeFalse();
         store.Save(new Config(), failures.Add, baseName).Should().BeFalse();
-        failures.Should().ContainSingle().Which.Kind.Should().Be(ConfigSaveFailureKind.Blocked);
+        failures.Select(f => (f.Kind, f.Repeated)).Should().Equal(
+            (ConfigSaveFailureKind.Blocked, false), (ConfigSaveFailureKind.Blocked, true));
 
         File.Delete(path);
         var independent = new ConfigFile<Config>(".cfg");
         independent.Save(new Config(), failures.Add, baseName).Should().BeTrue();
         store.Save(new Config(), failures.Add, baseName).Should().BeFalse();
-        failures.Should().ContainSingle();
+        failures[^1].Repeated.Should().BeTrue("別の窓口の保存では保存停止が解けない");
 
         store.Load(baseName).Status.Should().Be(ConfigLoadStatus.Loaded);
         Directory.CreateDirectory(path + ".tmp");
         store.Save(new Config(), failures.Add, baseName).Should().BeFalse();
-        failures.Select(f => f.Kind).Should().Equal(ConfigSaveFailureKind.Blocked, ConfigSaveFailureKind.Write);
+        failures[^1].Should().Be(new ConfigSaveFailure(".cfg", ConfigSaveFailureKind.Write));
     }
 
     [Fact]

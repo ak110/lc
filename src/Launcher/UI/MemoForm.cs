@@ -803,7 +803,7 @@ public partial class MemoForm : Form
         bool saved = Data.Save(failure =>
         {
             saveFailureKind = failure.Kind;
-            owner.ReportSaveFailure(failure);
+            owner.ReportAutomaticSaveFailure(failure);
         }, owner.ConfigurationBaseName);
         if (saved)
         {

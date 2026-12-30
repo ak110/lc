@@ -365,20 +365,20 @@ public sealed class ConfigRecoveryTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void 保存停止から戻った後の失敗は改めて通知する(bool restore)
+    public void 保存停止から戻った後の失敗は繰り返しとしない(bool restore)
     {
         Commands("a").Save(failures.Add, baseName);
         CommandList.Load(baseName);
         FailToSave();
         FailToSave();
-        failures.Should().ContainSingle("同じ失敗は繰り返し通知しない");
+        failures.Select(failure => failure.Repeated).Should().Equal(false, true);
 
         if (restore) CommandList.Store.RestoreFromBackup(baseName);
         else File.Copy(ConfigFileState.BackupName(CommandFile), CommandFile, overwrite: true);
         CommandList.Load(baseName).Status.Should().Be(ConfigLoadStatus.Loaded);
         FailToSave();
 
-        failures.Select(failure => failure.Kind).Should().Equal(ConfigSaveFailureKind.Blocked, ConfigSaveFailureKind.Blocked);
+        failures[^1].Should().Be(new ConfigSaveFailure(".cmd.cfg", ConfigSaveFailureKind.Blocked));
 
         void FailToSave()
         {

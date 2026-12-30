@@ -171,6 +171,74 @@ public sealed class ApplicationStateTests
         });
     }
 
+    [WindowsUiFact]
+    public void 保存の失敗が続く間も手動の保存は毎回通知し自動の保存は一回だけ通知する() => UiAcceptance.Run(() =>
+    {
+        using var data = new UiHostData(new Config { TrayIcon = false, HideFirst = true, HotKey = "", MemoHotKey = "" });
+        data.Write(".sch.cfg", new SchedulerData { Items = [new SchedulerItem { Name = "識別子のない予定" }] });
+        Block(".sch.cfg");
+        ApplicationHostForm? created = null;
+        UiAcceptance.CloseMessageBox(() => created = new ApplicationHostForm(data.BaseName));
+        using var host = created!;
+        try
+        {
+            var launcher = host.OwnedForms.OfType<CommandLauncherForm>().Single();
+            // 案内が2つ続けて開くと、2つ目は閉じられず試験が時間切れで失敗する。 pyfltr: allow-comment
+            void SaveSchedule() => UiAcceptance.OperateChild<SchedulerConfigForm>(
+                () => launcher.ContextMenuStrip!.Items["スケジューラー設定SToolStripMenuItem"]!.PerformClick(),
+                form => form.AcceptButton!.PerformClick());
+            NotifiesTwice(SaveSchedule);
+            Unblock(".sch.cfg");
+            SaveSchedule();
+            Block(".sch.cfg");
+            NotifiesTwice(SaveSchedule);
+            Unblock(".sch.cfg");
+            SaveSchedule();
+
+            var command = new Command { Name = "追加", FileName = "a.exe" };
+            var removed = new Command { Name = "削除", FileName = "b.exe" };
+            Block(".cmd.cfg");
+            UiAcceptance.CloseMessageBox(() => host.AddCommand(command).Should().BeFalse());
+            UiAcceptance.CloseMessageBox(() => host.AddCommand(removed).Should().BeFalse());
+            NotifiesTwice(() => host.SaveEditedCommand(command).Should().BeFalse());
+            UiAcceptance.CloseMessageBox(() => host.DeleteCommands([removed]).Should().BeFalse());
+            Unblock(".cmd.cfg");
+            host.SaveEditedCommand(command).Should().BeTrue();
+            CommandList.Load(data.BaseName).Value.Commands.Should().ContainSingle().Which.Name.Should().Be("追加");
+
+            launcher.ShowWindow();
+            launcher.FlushPendingSave();
+            void Move()
+            {
+                launcher.Left += 10;
+                launcher.FlushPendingSave();
+            }
+            void SaveConfig() => UiAcceptance.OperateChild<ConfigForm>(host.ShowConfigDialog,
+                form => form.AcceptButton!.PerformClick());
+            Block(".cfg");
+            UiAcceptance.CloseMessageBox(Move);
+            Move();
+            NotifiesTwice(SaveConfig);
+            Move();
+            Unblock(".cfg");
+            SaveConfig();
+        }
+        finally
+        {
+            host.Close();
+        }
+
+        void Block(string extension) => Directory.CreateDirectory(data.BaseName + extension + ".tmp");
+
+        void Unblock(string extension) => Directory.Delete(data.BaseName + extension + ".tmp");
+
+        static void NotifiesTwice(Action save)
+        {
+            UiAcceptance.CloseMessageBox(save);
+            UiAcceptance.CloseMessageBox(save);
+        }
+    });
+
     static void RunWithHost(Action<ApplicationHostForm, string> action) => UiAcceptance.Run(() =>
     {
         string directory = Path.Combine(Path.GetTempPath(), "lc_host_" + Guid.NewGuid().ToString("N"));

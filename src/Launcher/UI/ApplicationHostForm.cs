@@ -111,7 +111,7 @@ public partial class ApplicationHostForm : Form
 
         if (data.SchedulerLastCheckTime == default) data.SchedulerLastCheckTime = SchedulerNow();
         data.WindowHandle = ResidentMessages.Register(Handle);
-        data.Save(ReportSaveFailure, ConfigurationBaseName);
+        data.Save(ReportAutomaticSaveFailure, ConfigurationBaseName);
         // 上で一覧を読んでからここまでに「送る」で登録されると、再読込の知らせは届かない。知らせが届くようにした後で読み直す。 pyfltr: allow-comment
         var latest = CommandList.Load(baseName);
         if (latest.Status == ConfigLoadStatus.Loaded)
@@ -191,7 +191,7 @@ public partial class ApplicationHostForm : Form
 
         ResidentMessages.Unregister(data.WindowHandle);
         data.WindowHandle = 0;
-        data.Save(ReportSaveFailure, ConfigurationBaseName);
+        data.Save(ReportAutomaticSaveFailure, ConfigurationBaseName);
     }
 
     private bool ConfirmPendingMemoSave(string operation)
@@ -335,6 +335,11 @@ public partial class ApplicationHostForm : Form
 
     public void ReportSaveFailure(ConfigSaveFailure failure) => MessageBox.Show(
         GetVisibleOwner(), failure.Message, AppVersion.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+
+    public void ReportAutomaticSaveFailure(ConfigSaveFailure failure)
+    {
+        if (!failure.Repeated) ReportSaveFailure(failure);
+    }
 
     public bool AddCommand(Command command)
     {
@@ -483,8 +488,8 @@ public partial class ApplicationHostForm : Form
         {
             schedulerData.Items = form.Value.Items;
             schedulerRunCoordinator.ItemsChanged();
-            EnsureSchedulerIds();
-            schedulerData.Save(ReportSaveFailure, ConfigurationBaseName);
+            // 識別子の保存は予定の全体を書くため、失敗したら同じ内容を保存し直さず、案内を1回にする。 pyfltr: allow-comment
+            if (EnsureSchedulerIds()) schedulerData.Save(ReportSaveFailure, ConfigurationBaseName);
             RequestEnvironmentReplacement();
         }
     }
@@ -595,7 +600,7 @@ public partial class ApplicationHostForm : Form
             schedulerRunCoordinator.Request(item);
         }
         data.SchedulerLastCheckTime = now;
-        data.Save(ReportSaveFailure, ConfigurationBaseName);
+        data.Save(ReportAutomaticSaveFailure, ConfigurationBaseName);
     }
 
     private DateTime SchedulerNow() => schedulerTimeProvider?.GetLocalNow().DateTime ?? DateTime.Now;
@@ -607,17 +612,19 @@ public partial class ApplicationHostForm : Form
                 onSkipped: () => schedulerRunCoordinator.Release(item.Id)));
     }
 
-    private void EnsureSchedulerIds()
+    private bool EnsureSchedulerIds()
     {
-        if (!schedulerRunCoordinator.EnsureIds(schedulerData, () => schedulerData.Save(failure =>
+        bool saved = schedulerRunCoordinator.EnsureIds(schedulerData, () => schedulerData.Save(failure =>
             MessageBox.Show(GetVisibleOwner(), failure.Message
                 + "\r\n識別子を保存できないため、スケジューラーの予定実行を停止しています。"
                 + "\r\n書き込める状態にした後、タスクトレイの「スケジューラー設定」で「保存」を押すか、らんちゃを再起動すると再開します。",
-                AppVersion.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning), ConfigurationBaseName)))
+                AppVersion.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning), ConfigurationBaseName));
+        if (!saved)
         {
             DiagnosticLog.Warn("Scheduler.EnsureIds", "識別子を保存できないため予定実行を停止",
                 "画面の保存失敗の案内に従って書き込める状態にし、タスクトレイの「スケジューラー設定」で「保存」を押すか、らんちゃを再起動すると予定実行を再開する");
         }
+        return saved;
     }
 
     /// <summary>

@@ -67,7 +67,7 @@ public sealed class ConfigFile<T> where T : ConfigStore, new()
     internal bool Save(T value, Action<ConfigSaveFailure> notify, string? baseName, Func<T, T, T>? merge)
     {
         string fileName = FileName(baseName);
-        ConfigSaveFailure? failure = null;
+        ConfigSaveFailure failure;
         try
         {
             using var mutex = ConfigStore.Lock(fileName);
@@ -95,10 +95,7 @@ public sealed class ConfigFile<T> where T : ConfigStore, new()
             failure = RecordFailure(fileName, ex);
         }
         // 通知のモーダルループへ入る前にファイルの排他を解放する。
-        if (failure is not null)
-        {
-            notify(failure);
-        }
+        notify(failure);
         return false;
     }
 
@@ -132,14 +129,14 @@ public sealed class ConfigFile<T> where T : ConfigStore, new()
         return saved;
     }
 
-    ConfigSaveFailure? RecordFailure(string fileName, Exception error)
+    ConfigSaveFailure RecordFailure(string fileName, Exception error)
     {
         var kind = error is ConfigSaveBlockedException ? ConfigSaveFailureKind.Blocked : ConfigSaveFailureKind.Write;
-        DiagnosticLog.Warn("Config.Save", $"保存失敗: {ext} {kind} {error.GetType().Name}", "画面の保存失敗の案内に従う（同じ種類の失敗は最初の1回だけ画面へ通知する）");
+        DiagnosticLog.Warn("Config.Save", $"保存失敗: {ext} {kind} {error.GetType().Name}", "画面の保存失敗の案内に従う（自動の保存では、同じ種類の失敗を最初の1回だけ画面へ通知する）");
         var notified = State(fileName).NotifiedFailures;
         lock (notified)
         {
-            return notified.Add(kind) ? new ConfigSaveFailure(ext, kind) : null;
+            return new ConfigSaveFailure(ext, kind, Repeated: !notified.Add(kind));
         }
     }
 

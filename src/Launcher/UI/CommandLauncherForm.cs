@@ -46,7 +46,7 @@ public partial class CommandLauncherForm : AutoHideForm
         saveConfigTimer.Tick += (s, e) =>
         {
             saveConfigTimer.Stop();
-            ownerForm.Config.Save(ownerForm.ReportSaveFailure, ownerForm.ConfigurationBaseName);
+            ownerForm.Config.Save(ownerForm.ReportAutomaticSaveFailure, ownerForm.ConfigurationBaseName);
         };
         components ??= new Container();
         components.Add(saveConfigTimer);
@@ -103,7 +103,7 @@ public partial class CommandLauncherForm : AutoHideForm
         if (saveConfigTimer.Enabled)
         {
             saveConfigTimer.Stop();
-            ownerForm.Config.Save(ownerForm.ReportSaveFailure, ownerForm.ConfigurationBaseName);
+            ownerForm.Config.Save(ownerForm.ReportAutomaticSaveFailure, ownerForm.ConfigurationBaseName);
         }
     }
 
