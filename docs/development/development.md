@@ -106,7 +106,8 @@ Dependabot security updatesによる自動修正PRの作成は無効にし、検
 ドキュメントはGitHub Pagesでホストしている。
 
 - ローカルプレビュー: `mise run docs`
-- 自動デプロイ: masterブランチへのプッシュ時に`Docs`ワークフローが自動実行される（`docs/`配下または`package.json`の変更時のみ）
+- デプロイ: `master`へのプッシュで`.github/workflows/docs.yaml`の`on.push.paths`に該当するファイルが変わると、`Docs`ワークフローが実行される
+  - `workflow_dispatch`で手動実行でき、リリース時には`release.yaml`からも起動される
   - ビルド後に全HTMLのリンク先（内部ページ・見出し・外部URL）を確かめ、リンク切れが無い場合だけ公開する。外部URLの429・5xx応答とタイムアウトは一時的な障害として失敗に数えない
 
 ## アナライザールールの導入
@@ -119,10 +120,6 @@ Dependabot security updatesによる自動修正PRの作成は無効にし、検
 `pyfltr`の`dotnet-format`は空白とusingの順序だけを自動修正する。
 スタイルとアナライザーのルールのうち、ビルドで実行され`.editorconfig`で`warning`以上にした診断は`dotnet-build`のエラーとして表れるため、診断に従って手で直す。
 `suggestion`以下の診断は`dotnet-build`にも`dotnet-format`にも表れない。
-
-## 環境制限
-
-- WinForms Designer.csのマルチバイト文字を含むテーブル等ではmarkdownlint MD060が発生する場合がある
 
 ## リリース手順
 
