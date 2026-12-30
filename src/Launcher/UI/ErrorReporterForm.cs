@@ -30,9 +30,12 @@ public partial class ErrorReporterForm : Form
             UseMnemonic = false,
         };
         Controls.Add(guidance);
-        int shift = guidance.Top + guidance.PreferredSize.Height + 8 - textBox2.Top;
-        textBox2.Top += shift;
-        ClientSize += new Size(0, shift);
+        Load += (_, _) =>
+        {
+            int shift = guidance.Bottom + LogicalToDeviceUnits(FormsHelper.DialogMargin) - textBox2.Top;
+            textBox2.Top += shift;
+            ClientSize += new Size(0, shift);
+        };
     }
 
     private void button4_Click(object? sender, EventArgs e)
