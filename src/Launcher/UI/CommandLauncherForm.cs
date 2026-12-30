@@ -15,9 +15,7 @@ public partial class CommandLauncherForm : AutoHideForm
 
     bool recurseGuard;
 
-    readonly AsyncIconLoader iconLoader;
-    readonly Dictionary<string, int> iconIndices = new(StringComparer.OrdinalIgnoreCase);
-    readonly HashSet<string> requestedIcons = new(StringComparer.OrdinalIgnoreCase);
+    readonly CommandListIcons icons;
     bool? loadedLargeIcon;
 
     System.Windows.Forms.Timer saveConfigTimer;
@@ -26,7 +24,6 @@ public partial class CommandLauncherForm : AutoHideForm
         AsyncIconLoader? iconLoader = null)
     {
         InitializeComponent();
-        this.iconLoader = iconLoader ?? new AsyncIconLoader(threadPriority: ThreadPriority.BelowNormal);
         ContextMenuStrip = mainMenu;
         Visible = false;
 
@@ -38,7 +35,8 @@ public partial class CommandLauncherForm : AutoHideForm
             () => ownerForm.CommandList,
             () => ownerForm.Config);
 
-        this.iconLoader.IconLoaded += iconLoader_IconLoaded;
+        icons = new CommandListIcons(this, listView1, imageList1,
+            iconLoader ?? new AsyncIconLoader(threadPriority: ThreadPriority.BelowNormal), redrawItems: true);
 
         listView1.GetType().GetProperty("DoubleBuffered",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
@@ -97,8 +95,7 @@ public partial class CommandLauncherForm : AutoHideForm
 
         FlushPendingSave();
 
-        iconLoader.IconLoaded -= iconLoader_IconLoaded;
-        iconLoader.Dispose();
+        icons.Dispose();
     }
 
     public void FlushPendingSave()
@@ -147,14 +144,7 @@ public partial class CommandLauncherForm : AutoHideForm
 
     private void ReloadIcons()
     {
-        iconLoader.Clear();
-        iconIndices.Clear();
-        requestedIcons.Clear();
-        foreach (ListViewItem item in listView1.Items)
-        {
-            item.ImageIndex = -1;
-        }
-        imageList1.Images.Clear();
+        icons.Clear();
         bool largeIcon = ownerForm.Config.LargeIcon;
         loadedLargeIcon = largeIcon;
         int iconSize = LogicalToDeviceUnits(largeIcon ? 32 : 16);
@@ -169,10 +159,7 @@ public partial class CommandLauncherForm : AutoHideForm
         int iconSize = LogicalToDeviceUnits(largeIcon ? 32 : 16);
         foreach (Command command in ownerForm.CommandList.Commands)
         {
-            if (!string.IsNullOrEmpty(command.FileName) && requestedIcons.Add(command.FileName))
-            {
-                iconLoader.Load(command.FileName, !largeIcon, command.FileName, iconSize);
-            }
+            icons.Request(command.FileName, !largeIcon, iconSize);
         }
     }
 
@@ -488,33 +475,6 @@ public partial class CommandLauncherForm : AutoHideForm
 
     #endregion
 
-    #region iconLoader
-
-    void iconLoader_IconLoaded(object? sender, IconLoadedEventArgs e)
-    {
-        IconReceiver.Receive(this, iconLoader, e, icon =>
-        {
-            string fileName = (string)e.Arg!;
-            if (!iconIndices.TryGetValue(fileName, out int index))
-            {
-                imageList1.Images.Add(icon);
-                index = imageList1.Images.Count - 1;
-                iconIndices[fileName] = index;
-            }
-            foreach (ListViewItem item in listView1.Items)
-            {
-                if (item.Tag is Command command
-                    && string.Equals(command.FileName, fileName, StringComparison.OrdinalIgnoreCase))
-                {
-                    item.ImageIndex = index;
-                    listView1.RedrawItems(item.Index, item.Index, true);
-                }
-            }
-        }, () => requestedIcons.Remove((string)e.Arg!));
-    }
-
-    #endregion
-
     private void InnerTextChanged()
     {
         var result = presenter.ProcessTextChange(GetInputText());
@@ -533,11 +493,7 @@ public partial class CommandLauncherForm : AutoHideForm
         {
             ListViewItem item = new ListViewItem(command.Name);
             item.SubItems.Add(command.FileName + " " + command.Param);
-            if (!string.IsNullOrEmpty(command.FileName)
-                && iconIndices.TryGetValue(command.FileName, out int iconIndex))
-            {
-                item.ImageIndex = iconIndex;
-            }
+            item.ImageIndex = icons.GetIndex(command.FileName);
             item.Tag = command;
             items[idx++] = item;
         }

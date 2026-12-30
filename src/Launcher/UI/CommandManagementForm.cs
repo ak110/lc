@@ -6,16 +6,13 @@ namespace Launcher.UI;
 public partial class CommandManagementForm : Form
 {
     readonly ApplicationHostForm owner;
-    readonly AsyncIconLoader iconLoader;
-    readonly Dictionary<string, int> iconIndices = new(StringComparer.OrdinalIgnoreCase);
-    readonly HashSet<string> requestedIcons = new(StringComparer.OrdinalIgnoreCase);
+    readonly CommandListIcons icons;
     ImageList? imageList;
 
     public CommandManagementForm(ApplicationHostForm owner, AsyncIconLoader? iconLoader = null)
     {
         InitializeComponent();
         this.owner = owner;
-        this.iconLoader = iconLoader ?? new AsyncIconLoader();
         owner.CommandsChanged += Owner_CommandsChanged;
 
         int iconSize = LogicalToDeviceUnits(16);
@@ -29,7 +26,7 @@ public partial class CommandManagementForm : Form
         columnParam.Width = LogicalToDeviceUnits(columnParam.Width);
         columnWorkDir.Width = LogicalToDeviceUnits(columnWorkDir.Width);
         listView1.SmallImageList = imageList;
-        this.iconLoader.IconLoaded += IconLoader_IconLoaded;
+        icons = new CommandListIcons(this, listView1, imageList, iconLoader ?? new AsyncIconLoader(), redrawItems: false);
 
         _ = Handle;
         LoadCommands();
@@ -40,6 +37,7 @@ public partial class CommandManagementForm : Form
         listView1.BeginUpdate();
         listView1.Items.Clear();
 
+        int iconSize = LogicalToDeviceUnits(16);
         foreach (var cmd in owner.CommandList.Commands)
         {
             var item = new ListViewItem(cmd.Name ?? "")
@@ -49,17 +47,8 @@ public partial class CommandManagementForm : Form
             item.SubItems.Add(cmd.FileName ?? "");
             item.SubItems.Add(cmd.Param ?? "");
             item.SubItems.Add(cmd.WorkDir ?? "");
-            if (!string.IsNullOrEmpty(cmd.FileName))
-            {
-                if (iconIndices.TryGetValue(cmd.FileName, out int iconIndex))
-                {
-                    item.ImageIndex = iconIndex;
-                }
-                else if (requestedIcons.Add(cmd.FileName))
-                {
-                    iconLoader.Load(cmd.FileName, true, cmd.FileName, LogicalToDeviceUnits(16));
-                }
-            }
+            item.ImageIndex = icons.GetIndex(cmd.FileName);
+            icons.Request(cmd.FileName, small: true, iconSize);
             listView1.Items.Add(item);
         }
         listView1.EndUpdate();
@@ -67,28 +56,6 @@ public partial class CommandManagementForm : Form
     }
 
     private void Owner_CommandsChanged(object? sender, EventArgs e) => LoadCommands();
-
-    private void IconLoader_IconLoaded(object? sender, IconLoadedEventArgs e)
-    {
-        IconReceiver.Receive(this, iconLoader, e, icon =>
-        {
-            string fileName = (string)e.Arg!;
-            if (!iconIndices.TryGetValue(fileName, out int index))
-            {
-                index = imageList!.Images.Count;
-                imageList.Images.Add(icon);
-                iconIndices[fileName] = index;
-            }
-            foreach (ListViewItem item in listView1.Items)
-            {
-                if (item.Tag is Command cmd
-                    && string.Equals(cmd.FileName, fileName, StringComparison.OrdinalIgnoreCase))
-                {
-                    item.ImageIndex = index;
-                }
-            }
-        }, () => requestedIcons.Remove((string)e.Arg!));
-    }
 
     private void UpdateButtonState()
     {
@@ -156,7 +123,7 @@ public partial class CommandManagementForm : Form
         if (disposing)
         {
             owner.CommandsChanged -= Owner_CommandsChanged;
-            iconLoader.Dispose();
+            icons.Dispose();
             components?.Dispose();
         }
         base.Dispose(disposing);
