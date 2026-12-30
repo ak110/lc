@@ -288,13 +288,13 @@ public sealed class DialogLayoutTests
             case nameof(CommandManagementForm): return new CommandManagementForm(host);
             case "CommandSelectDialog":
                 return (Form)Activator.CreateInstance(
-                typeof(ConfigForm).Assembly.GetType("Launcher.UI.CommandSelectDialog", throwOnError: true)!,
-                new CommandList
-                {
-                    Commands = Enumerable.Range(1, 50)
-                        .Select(i => new Command { Name = $"cmd{i}", FileName = $@"C:\app\cmd{i}.exe" })
-                        .ToList(),
-                })!;
+                    typeof(ConfigForm).Assembly.GetType("Launcher.UI.CommandSelectDialog", throwOnError: true)!,
+                    new CommandList
+                    {
+                        Commands = Enumerable.Range(1, 50)
+                            .Select(i => new Command { Name = $"cmd{i}", FileName = $@"C:\app\cmd{i}.exe" })
+                            .ToList(),
+                    })!;
             case nameof(ConfigForm): return Open("設定", new DraftNode());
             case nameof(EditCommandForm): return Open("コマンドの編集", new DraftNode());
             case nameof(EnvConfigForm): return Open("置換環境変数の設定", new DraftNode());
@@ -395,13 +395,13 @@ public sealed class DialogLayoutTests
 
     internal static void CheckLayout(Form form)
     {
-        var visible = Descendants(form).Where(control => control.Visible).ToList();
-        visible.Should().NotBeEmpty();
-        foreach (var siblings in visible.GroupBy(control => control.Parent!))
+        form.Controls.Cast<Control>().Should().Contain(control => control.Visible);
+        using var scope = new FluentAssertions.Execution.AssertionScope(form.Name);
+        CheckChildren(form);
+
+        static void CheckChildren(Control parent)
         {
-            var parent = siblings.Key;
-            var children = siblings.ToList();
-            using var scope = new FluentAssertions.Execution.AssertionScope(parent.Name);
+            var children = parent.Controls.Cast<Control>().Where(control => control.Visible).ToList();
             for (int i = 0; i < children.Count; i++)
             {
                 var child = children[i];
@@ -414,6 +414,7 @@ public sealed class DialogLayoutTests
                     child.Bounds.IntersectsWith(other.Bounds).Should().BeFalse(
                         $"{child.Name}（{child.Text}）{child.Bounds}と{other.Name}（{other.Text}）{other.Bounds}が重ならない");
                 }
+                CheckChildren(child);
             }
         }
     }

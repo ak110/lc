@@ -35,6 +35,7 @@ public partial class CommandManagementForm : Form
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
+        Height = Math.Min(Height, Screen.FromControl(this).WorkingArea.Height);
         int overflow = buttonClose.Bottom + listView1.Top - ClientSize.Height;
         if (overflow <= 0) return;
         listView1.Height -= overflow;

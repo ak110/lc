@@ -47,16 +47,14 @@ public static class FormsHelper
 
     internal static void ScaleWithInitialFont(this Form form)
     {
+        float previousSize = form.Font.SizeInPoints;
         form.FontChanged += (_, _) =>
         {
             // WinFormsはハンドルの作成前にフォントを変えても、以前の拡大率を使う。 pyfltr: allow-comment
             if (form.IsHandleCreated) return;
-            var dimensions = form.AutoScaleDimensions;
-            form.SuspendLayout();
-            form.AutoScaleMode = AutoScaleMode.None;
-            form.AutoScaleMode = AutoScaleMode.Font;
-            form.AutoScaleDimensions = dimensions;
-            form.ResumeLayout(true);
+            float ratio = form.Font.SizeInPoints / previousSize;
+            previousSize = form.Font.SizeInPoints;
+            form.Scale(new SizeF(ratio, ratio));
         };
     }
 
@@ -67,7 +65,14 @@ public static class FormsHelper
             var area = workingArea ?? Screen.FromControl(form).WorkingArea;
             if (form.Width <= area.Width && form.Height <= area.Height) return;
             var size = form.Size + new Size(SystemInformation.VerticalScrollBarWidth, 0);
+            int width = form.Width;
             form.Bounds = ClipBounds(form.Location, size, area);
+            int addedWidth = form.Width - width;
+            if (addedWidth > 0)
+            {
+                if (form.AcceptButton is Control accept) accept.Left -= addedWidth;
+                if (form.CancelButton is Control cancel) cancel.Left -= addedWidth;
+            }
             ScrollToInputs(contents);
         };
     }
