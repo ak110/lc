@@ -80,6 +80,42 @@ public sealed class CommandFactoryTests : IDisposable
         command.WorkDir.Should().Be(work);
     });
 
+    [WindowsUiFact]
+    public void リンク先がパスを持たないショートカットはショートカット自体を登録する() => UiAcceptance.Run(() =>
+    {
+        string file = Path.Combine(root.FullName, "エクスプローラー.lnk");
+        WritePathlessShortcut(file);
+        using (var link = new ShellLink(file))
+            link.TargetPath.Should().BeEmpty();
+
+        var command = CommandFactory.FromFile(file);
+
+        command.Name.Should().Be("エクスプローラー");
+        command.FileName.Should().Be(file);
+        command.Execute("", new Config(), IntPtr.Zero, false).FileName.Should().Be(file);
+    });
+
+    // MS-SHLLINKの形式で、「PC」（パスを持たないシェルの項目）だけをリンク先に持つショートカットを書く。 pyfltr: allow-comment
+    static void WritePathlessShortcut(string file)
+    {
+        const uint hasLinkTargetIdList = 1, isUnicode = 0x80;
+        const int headerSize = 0x4C, showNormal = 1;
+        using var writer = new BinaryWriter(File.Create(file));
+        writer.Write(headerSize);
+        writer.Write(new Guid("00021401-0000-0000-C000-000000000046").ToByteArray());
+        writer.Write(hasLinkTargetIdList | isUnicode);
+        writer.Write(new byte[0x3C - 0x18]);
+        writer.Write(showNormal);
+        writer.Write(new byte[headerSize - 0x40]);
+
+        byte[] item = [0x1F, 0x50, .. new Guid("20D04FE0-3AEA-1069-A2D8-08002B30309D").ToByteArray()];
+        writer.Write((ushort)(sizeof(ushort) + item.Length + sizeof(ushort)));
+        writer.Write((ushort)(sizeof(ushort) + item.Length));
+        writer.Write(item);
+        writer.Write((ushort)0);
+        writer.Write(0);
+    }
+
     string Target => Path.Combine(root.FullName, "app.exe");
 
     Command FromShortcut(string arguments, string workingDirectory, ShellLink.ShellLinkDisplayMode displayMode)

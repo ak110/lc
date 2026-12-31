@@ -15,13 +15,17 @@ public static class CommandFactory
             {
                 using var link = new ShellLink(file);
                 string targetPath = PathHelper.PathNormalize(link.TargetPath);
-                string workingDirectory = PathHelper.PathNormalize(link.WorkingDirectory);
-                return CreateFromShortcutProperties(
-                    targetPath,
-                    link.Arguments,
-                    workingDirectory,
-                    PathHelper.EqualsPath(Path.GetDirectoryName(targetPath) ?? string.Empty, workingDirectory),
-                    link.DisplayMode);
+                // 「エクスプローラー」などのリンク先はパスを持たず、例外なしに空になる。 pyfltr: allow-comment
+                if (targetPath.Length > 0)
+                {
+                    string workingDirectory = PathHelper.PathNormalize(link.WorkingDirectory);
+                    return CreateFromShortcutProperties(
+                        targetPath,
+                        link.Arguments,
+                        workingDirectory,
+                        PathHelper.EqualsPath(Path.GetDirectoryName(targetPath) ?? string.Empty, workingDirectory),
+                        link.DisplayMode);
+                }
             }
             catch (Exception ex) when (ex is IOException or System.Runtime.InteropServices.COMException)
             {
