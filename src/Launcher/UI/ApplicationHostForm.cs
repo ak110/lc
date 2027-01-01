@@ -344,10 +344,7 @@ public partial class ApplicationHostForm : Form
     public bool AddCommand(Command command)
     {
         CommandList.Add(command);
-        bool saved = CommandList.Save(ReportSaveFailure, ConfigurationBaseName);
-        RefreshCommandLauncherFormCommandList();
-        RequestEnvironmentReplacement();
-        return saved;
+        return SaveAndRefreshCommandList();
     }
 
     public bool SaveEditedCommand(Command command)
@@ -359,10 +356,7 @@ public partial class ApplicationHostForm : Form
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
-        bool saved = CommandList.Save(ReportSaveFailure, ConfigurationBaseName);
-        RefreshCommandLauncherFormCommandList();
-        RequestEnvironmentReplacement();
-        return saved;
+        return SaveAndRefreshCommandList();
     }
 
     public bool DeleteCommands(IEnumerable<Command> commands)
@@ -373,6 +367,11 @@ public partial class ApplicationHostForm : Form
             removed |= CommandList.Commands.Remove(command);
         }
         if (!removed) return false;
+        return SaveAndRefreshCommandList();
+    }
+
+    private bool SaveAndRefreshCommandList()
+    {
         bool saved = CommandList.Save(ReportSaveFailure, ConfigurationBaseName);
         RefreshCommandLauncherFormCommandList();
         RequestEnvironmentReplacement();
