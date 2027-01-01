@@ -14,6 +14,7 @@ public partial class CommandLauncherForm : AutoHideForm
     int lastFocus;
 
     bool recurseGuard;
+    int? completionStart;
 
     readonly CommandListIcons icons;
     bool? loadedLargeIcon;
@@ -24,6 +25,10 @@ public partial class CommandLauncherForm : AutoHideForm
         AsyncIconLoader? iconLoader = null)
     {
         InitializeComponent();
+        textBox1.MouseDown += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left) completionStart = null;
+        };
         listView1.SelectedIndexChanged += (_, _) => UpdateButtonText();
         ContextMenuStrip = mainMenu;
         Visible = false;
@@ -62,7 +67,7 @@ public partial class CommandLauncherForm : AutoHideForm
     public void PreInitialize()
     {
         _ = Handle;
-        textBox1_TextChanged(this, EventArgs.Empty);
+        RefreshCandidates();
         ApplyConfig();
         // 初回表示時にtextBox1へフォーカスを設定 (Alt+Spaceでシステムメニューが出る問題の対策)
         ActiveControl = textBox1;
@@ -74,7 +79,7 @@ public partial class CommandLauncherForm : AutoHideForm
     private void CommandLauncherForm_Load(object sender, EventArgs e)
     {
         if (initialized) return;
-        textBox1_TextChanged(this, EventArgs.Empty);
+        RefreshCandidates();
         ApplyConfig();
     }
 
@@ -139,7 +144,7 @@ public partial class CommandLauncherForm : AutoHideForm
 
     public void RefreshCommandList()
     {
-        textBox1_TextChanged(this, EventArgs.Empty);
+        RefreshCandidates();
         SyncIcons();
     }
 
@@ -229,6 +234,12 @@ public partial class CommandLauncherForm : AutoHideForm
 
     private void textBox1_TextChanged(object sender, EventArgs e)
     {
+        completionStart = null;
+        RefreshCandidates();
+    }
+
+    private void RefreshCandidates()
+    {
         if (recurseGuard) return;
         recurseGuard = true;
         SuspendLayout();
@@ -246,13 +257,13 @@ public partial class CommandLauncherForm : AutoHideForm
         UpdateButtonText();
     }
 
-    private bool HasSelectedSuffix() =>
-        textBox1.SelectionStart > 0 && textBox1.SelectionLength > 0 &&
+    private bool HasSelectedCompletion() =>
+        completionStart == textBox1.SelectionStart &&
         textBox1.SelectionStart + textBox1.SelectionLength == textBox1.TextLength;
 
     private void textBox1_KeyPress(object sender, KeyPressEventArgs e)
     {
-        if (e.KeyChar != '\b' || !HasSelectedSuffix()) return;
+        if (e.KeyChar != '\b' || !HasSelectedCompletion()) return;
 
         System.Diagnostics.Debug.Assert(!recurseGuard);
         recurseGuard = true;
@@ -268,6 +279,10 @@ public partial class CommandLauncherForm : AutoHideForm
 
     private void textBox1_KeyDown(object sender, KeyEventArgs e)
     {
+        if (e.KeyCode is Keys.Left or Keys.Right or Keys.Home or Keys.End || e.KeyData == (Keys.Control | Keys.A))
+        {
+            completionStart = null;
+        }
         if (e.KeyCode == Keys.Up)
         {
             if (0 < listView1.Items.Count)
@@ -304,7 +319,7 @@ public partial class CommandLauncherForm : AutoHideForm
     }
 
     string GetInputText() =>
-        HasSelectedSuffix() ? textBox1.Text[..textBox1.SelectionStart] : textBox1.Text;
+        HasSelectedCompletion() ? textBox1.Text[..textBox1.SelectionStart] : textBox1.Text;
 
     #endregion
 
@@ -467,11 +482,13 @@ public partial class CommandLauncherForm : AutoHideForm
     {
         var result = presenter.ProcessTextChange(GetInputText());
         state = result.State;
+        completionStart = null;
 
         if (result.CompletionText is not null)
         {
             textBox1.Text = result.CompletionText;
             textBox1.Select(result.SelectionStart, result.SelectionLength);
+            completionStart = result.SelectionStart;
         }
 
         listView1.Items.Clear();

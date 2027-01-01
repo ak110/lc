@@ -48,10 +48,15 @@ public sealed class MainFlowTests
             form => form.CancelButton!.PerformClick());
 
         input.Text = "new";
+        input.Select(2, 1);
         accept.Text.Should().Be("追加");
         cancel.Text.Should().Be("消去");
         UiAcceptance.OperateChild<EditCommandForm>(() => UiAcceptance.PreProcessShortcut(input, Keys.Enter),
-            form => form.CancelButton!.PerformClick());
+            form =>
+            {
+                Find<TextBox>(form, "textBox1").Text.Should().Be("new");
+                form.CancelButton!.PerformClick();
+            });
 
         UiAcceptance.PreProcessShortcut(input, Keys.Escape);
         input.Text.Should().BeEmpty();
@@ -63,7 +68,7 @@ public sealed class MainFlowTests
     [WindowsUiTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public void 全選択してBackspaceで消すと空欄の操作に戻る(bool registered) => Run(new Config(), async (host, _) =>
+    public void Backspaceで手動選択した部分だけを消し全選択なら空欄の操作に戻る(bool registered) => Run(new Config(), async (host, _) =>
     {
         var launcher = CommandLauncher(host);
         launcher.ShowWindow();
@@ -79,13 +84,32 @@ public sealed class MainFlowTests
             input.SelectedText.Should().Be("ample");
             window.SendMessage(WM_CHAR, '\b', 1);
             input.Text.Should().BeEmpty();
+
+            window.SendMessage(WM_CHAR, 's', 1);
+            const int WM_KEYDOWN = 0x0100;
+            window.SendMessage(WM_KEYDOWN, (int)Keys.End, 1);
+            input.SelectionLength.Should().Be(0);
+            input.Select(1, 5);
+            window.SendMessage(WM_CHAR, '\b', 1);
+            input.Text.Should().Be("sample");
+            input.SelectedText.Should().Be("ample");
         }
+
+        input.Text = "abcdef";
+        input.Select(1, 5);
+        window.SendMessage(WM_CHAR, '\b', 1);
+        input.Text.Should().Be("a");
+        var list = Find<ListView>(launcher, "listView1");
+        list.Items.Count.Should().Be(registered ? 1 : 0);
+        if (registered) list.Items[0].Text.Should().Be("sample");
+        Find<Button>(launcher, "button1").Text.Should().Be(registered ? "実行" : "追加");
+        Find<Button>(launcher, "button2").Text.Should().Be("消去");
 
         input.Text = "amp";
         input.SelectAll();
         window.SendMessage(WM_CHAR, '\b', 1);
         input.Text.Should().BeEmpty();
-        Find<ListView>(launcher, "listView1").Items.Count.Should().Be(registered ? 1 : 0);
+        list.Items.Count.Should().Be(registered ? 1 : 0);
         Find<Button>(launcher, "button1").Text.Should().Be("設定");
         Find<Button>(launcher, "button2").Text.Should().Be("隠す");
         UiAcceptance.OperateChild<ConfigForm>(() => UiAcceptance.PreProcessShortcut(input, Keys.Enter),
