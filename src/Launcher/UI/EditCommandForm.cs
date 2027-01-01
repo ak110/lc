@@ -7,6 +7,14 @@ public partial class EditCommandForm : Form
 {
     Command v;
 
+    internal static DialogResult EditRegistered(Form owner, ApplicationHostForm host, Command command)
+    {
+        using var form = new EditCommandForm(command, "保存", host.Drafts.Child(command));
+        var result = form.ShowDialogOver(owner);
+        if (result == DialogResult.OK) host.SaveEditedCommand(command);
+        return result;
+    }
+
     public EditCommandForm(Command vv, string acceptText, DraftNode draft)
     {
         InitializeComponent();

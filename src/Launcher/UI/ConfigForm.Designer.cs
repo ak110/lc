@@ -221,12 +221,8 @@ namespace Launcher.UI {
             //
             // radioButtonList1
             //
-            this.radioButtonList1.Items = new object[] {
-        ((object)("ウィンドウの表示")),
-        ((object)("設定"))};
             this.radioButtonList1.Location = new System.Drawing.Point(80, 48);
             this.radioButtonList1.Name = "radioButtonList1";
-            this.radioButtonList1.SelectedItem = "ウィンドウの表示";
             this.radioButtonList1.Size = new System.Drawing.Size(100, 32);
             this.radioButtonList1.StringItems = new string[] {
         "ウィンドウの表示",
@@ -265,14 +261,8 @@ namespace Launcher.UI {
             //
             // radioButtonList2
             //
-            this.radioButtonList2.Items = new object[] {
-        ((object)("実行")),
-        ((object)("フォルダを開く")),
-        ((object)("設定")),
-        ((object)("削除"))};
             this.radioButtonList2.Location = new System.Drawing.Point(80, 24);
             this.radioButtonList2.Name = "radioButtonList2";
-            this.radioButtonList2.SelectedItem = "実行";
             this.radioButtonList2.Size = new System.Drawing.Size(85, 64);
             this.radioButtonList2.StringItems = new string[] {
         "実行",

@@ -433,12 +433,7 @@ public partial class CommandLauncherForm : AutoHideForm
         {
             Command command = (Command)listView1.SelectedItems[0].Tag!;
             ActivateTextBox();
-            using var form = new EditCommandForm(command, "保存", ownerForm.Drafts.Child(command));
-            if (form.ShowDialogOver(this) == DialogResult.OK)
-            {
-                ownerForm.SaveEditedCommand(command);
-                textBox1.Clear();
-            }
+            EditCommand(command);
         }
     }
 
@@ -540,15 +535,7 @@ public partial class CommandLauncherForm : AutoHideForm
                 break;
 
             case MainAction.EditCommand:
-                {
-                    using EditCommandForm form = new EditCommandForm(result.TargetCommand!, "保存",
-                        ownerForm.Drafts.Child(result.TargetCommand!));
-                    if (form.ShowDialogOver(this) == DialogResult.OK)
-                    {
-                        ownerForm.SaveEditedCommand(result.TargetCommand!);
-                        textBox1.Clear();
-                    }
-                }
+                EditCommand(result.TargetCommand!);
                 break;
 
             case MainAction.OpenDirectory:
@@ -566,6 +553,14 @@ public partial class CommandLauncherForm : AutoHideForm
                     HideWindow();
                 }
                 break;
+        }
+    }
+
+    private void EditCommand(Command command)
+    {
+        if (EditCommandForm.EditRegistered(this, ownerForm, command) == DialogResult.OK)
+        {
+            textBox1.Clear();
         }
     }
 

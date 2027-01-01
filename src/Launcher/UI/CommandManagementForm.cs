@@ -98,14 +98,7 @@ public partial class CommandManagementForm : Form
     {
         if (listView1.SelectedItems.Count != 1) return;
 
-        var item = listView1.SelectedItems[0];
-        var cmd = (Command)item.Tag!;
-
-        using var form = new EditCommandForm(cmd, "保存", owner.Drafts.Child(cmd));
-        if (form.ShowDialogOver(this) == DialogResult.OK)
-        {
-            owner.SaveEditedCommand(cmd);
-        }
+        EditCommandForm.EditRegistered(this, owner, (Command)listView1.SelectedItems[0].Tag!);
     }
 
     private void buttonDelete_Click(object? sender, EventArgs e)

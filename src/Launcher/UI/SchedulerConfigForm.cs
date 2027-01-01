@@ -8,8 +8,7 @@ public partial class SchedulerConfigForm : Form
 
     SchedulerData data;
     readonly DraftNode draft;
-    readonly Action<string, string>? showBalloonTip;
-    readonly Action<string, string>? showMessageBox;
+    readonly SchedulerList<SchedulerItem> items;
 
     public SchedulerData Value => data;
 
@@ -22,8 +21,9 @@ public partial class SchedulerConfigForm : Form
         InitializeComponent();
         this.ScaleWithInitialFont();
         this.SetScheduleFont(listBoxItems);
-        this.showBalloonTip = showBalloonTip;
-        this.showMessageBox = showMessageBox;
+        items = new(this, listBoxItems, draft, NewItem,
+            item => item.Id, item => item.CloneAsNew(), item => $"「{item.Name}」",
+            (item, text, child) => new SchedulerItemForm(item, text, child, showBalloonTip, showMessageBox));
         this.draft = draft;
         data = original;
         DialogDraft.Attach(this, draft, buttonCancel, original,
@@ -39,29 +39,17 @@ public partial class SchedulerConfigForm : Form
 
     private void buttonAdd_Click(object? sender, EventArgs e)
     {
-        var item = new SchedulerItem { Id = SchedulerItem.NewId(), Name = "新規アイテム" };
-        using var form = new SchedulerItemForm(item, "登録", draft.Child(NewItem), showBalloonTip, showMessageBox);
-        if (form.ShowDialogOver(this) == DialogResult.OK)
-        {
-            draft.Move(NewItem, item.Id);
-            FormsHelper.Insert(listBoxItems, item);
-        }
+        items.Add(new SchedulerItem { Id = SchedulerItem.NewId(), Name = "新規アイテム" },
+            item => draft.Move(NewItem, item.Id));
     }
 
-    private void buttonClone_Click(object? sender, EventArgs e)
-    {
-        if (listBoxItems.SelectedItem is SchedulerItem selected)
-        {
-            if (!ConfirmDialog.Show(this, $"「{selected.Name}」を複製しますか？", Text,
-                "複製", MessageBoxIcon.Question)) return;
-            FormsHelper.Insert(listBoxItems, selected.CloneAsNew());
-        }
-    }
+    private void buttonClone_Click(object? sender, EventArgs e) => items.CloneSelected();
 
-    private void buttonEdit_Click(object? sender, EventArgs e)
-    {
-        EditSelectedItem();
-    }
+    private void buttonEdit_Click(object? sender, EventArgs e) => items.EditSelected();
+
+    private void listBoxItems_DoubleClick(object? sender, EventArgs e) => items.EditSelected();
+
+    private void buttonDelete_Click(object? sender, EventArgs e) => items.DeleteSelected();
 
     private void buttonUp_Click(object? sender, EventArgs e)
     {
@@ -71,33 +59,5 @@ public partial class SchedulerConfigForm : Form
     private void buttonDown_Click(object? sender, EventArgs e)
     {
         FormsHelper.DownSelected(listBoxItems);
-    }
-
-    private void buttonDelete_Click(object? sender, EventArgs e)
-    {
-        if (listBoxItems.SelectedItem is SchedulerItem selected)
-        {
-            if (!ConfirmDialog.ShowDelete(this, $"「{selected.Name}」")) return;
-        }
-        FormsHelper.RemoveSelected(listBoxItems);
-    }
-
-    private void listBoxItems_DoubleClick(object? sender, EventArgs e)
-    {
-        EditSelectedItem();
-    }
-
-    private void EditSelectedItem()
-    {
-        if (listBoxItems.SelectedItem is SchedulerItem selected)
-        {
-            using var form = new SchedulerItemForm(selected, "変更", draft.Child(selected.Id),
-                showBalloonTip, showMessageBox);
-            if (form.ShowDialogOver(this) == DialogResult.OK)
-            {
-                int index = listBoxItems.SelectedIndex;
-                listBoxItems.Items[index] = selected;
-            }
-        }
     }
 }

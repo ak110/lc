@@ -316,8 +316,8 @@ public partial class ButtonLauncherForm : AutoHideForm
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
         if (keyData == (Keys.Alt | Keys.Down) && !Data.IsLocked &&
-            ActiveControl is Button { Tag: ButtonPosition pos } button &&
-            GetCurrentTabData()?.GetButton(pos.Row, pos.Col) is { IsEmpty: false } entry)
+            ActiveControl is Button button &&
+            GetCurrentCell(button)?.Entry is { IsEmpty: false } entry)
         {
             if ((MouseButtons & MouseButtons.Left) != 0) return true;
             ResetLongPress();
@@ -396,8 +396,8 @@ public partial class ButtonLauncherForm : AutoHideForm
             UiThreadDispatcher.SafeBeginInvoke(this, () =>
             {
                 if (!Visible || Data.IsLocked ||
-                    button.IsDisposed || !button.Visible || button.Tag is not ButtonPosition position ||
-                    !ReferenceEquals(GetCurrentTabData()?.GetButton(position.Row, position.Col), entry) ||
+                    button.IsDisposed || !button.Visible ||
+                    !ReferenceEquals(GetCurrentCell(button)?.Entry, entry) ||
                     !string.Equals(entry.FileName, registeredPath, StringComparison.Ordinal)) return;
 
                 switch (longPressState.ResolveFileCheck(operationId, filePath is not null))
@@ -416,12 +416,7 @@ public partial class ButtonLauncherForm : AutoHideForm
     private void ExecuteGridButton(Button btn)
     {
         keyboardMenuTarget = null;
-        var pos = (ButtonPosition)btn.Tag!;
-        var tabData = GetCurrentTabData();
-        if (tabData is null) return;
-
-        var entry = tabData.GetButton(pos.Row, pos.Col);
-        if (entry is null || entry.IsEmpty) return;
+        if (GetCurrentCell(btn)?.Entry is not { IsEmpty: false } entry) return;
 
         Command command = entry.Clone();
         var config = owner.Config.Clone();
@@ -457,8 +452,8 @@ public partial class ButtonLauncherForm : AutoHideForm
             UiThreadDispatcher.SafeBeginInvoke(this, () =>
             {
                 if (!isDirectory || candidate.IsDisposed || !candidate.Visible || Data.IsLocked) return;
-                var pos = (ButtonPosition)candidate.Tag!;
-                if (!ReferenceEquals(GetCurrentTabData()?.GetButton(pos.Row, pos.Col), entry) ||
+                if (GetCurrentCell(candidate) is not { Position: var pos } cell ||
+                    !ReferenceEquals(cell.Entry, entry) ||
                     !string.Equals(entry.FileName, registeredPath, StringComparison.Ordinal)) return;
                 if (fromKeyboard)
                 {
@@ -502,11 +497,7 @@ public partial class ButtonLauncherForm : AutoHideForm
             return;
         }
 
-        var pos = (ButtonPosition)contextMenuTarget.Tag!;
-        var tabData = GetCurrentTabData();
-        var entry = tabData?.GetButton(pos.Row, pos.Col);
-
-        bool hasCommand = entry is not null && !entry.IsEmpty;
+        bool hasCommand = GetCurrentCell(contextMenuTarget)?.Entry is { IsEmpty: false };
         buttonContextMenu.Items[0].Enabled = hasCommand;
         buttonContextMenu.Items[1].Enabled = true;
         buttonContextMenu.Items[2].Enabled = hasCommand;
@@ -530,15 +521,12 @@ public partial class ButtonLauncherForm : AutoHideForm
         if (e.Button == MouseButtons.Right) return;
 
         var btn = (Button)sender!;
-        var pos = (ButtonPosition)btn.Tag!;
-        var tabData = GetCurrentTabData();
-        var entry = tabData?.GetButton(pos.Row, pos.Col);
-        if (entry is null || entry.IsEmpty) return;
+        if (GetCurrentCell(btn) is not { Entry: { IsEmpty: false } entry, Tab: var tabData }) return;
 
         if (Data.IsLocked)
         {
             dragSource = btn;
-            dragState.Start(entry, tabData!, e.Location);
+            dragState.Start(entry, tabData, e.Location);
         }
         else
         {
@@ -558,12 +546,10 @@ public partial class ButtonLauncherForm : AutoHideForm
 
     private void ButtonMenu_Edit(object? sender, EventArgs e)
     {
-        if (contextMenuTarget is null) return;
-        var pos = (ButtonPosition)contextMenuTarget.Tag!;
-        var tabData = GetCurrentTabData();
-        if (tabData is null) return;
+        if (contextMenuTarget is not { } button || GetCurrentCell(button) is not { } cell) return;
+        var (tabData, pos) = cell;
 
-        var entry = tabData.GetButton(pos.Row, pos.Col);
+        var entry = cell.Entry;
         bool isNew = entry is null || entry.IsEmpty;
 
         if (isNew)
@@ -582,7 +568,7 @@ public partial class ButtonLauncherForm : AutoHideForm
                     tabData.SetButton(pos.Row, pos.Col, entry);
                 }
             }
-            ShowEntry(contextMenuTarget!, entry);
+            ShowEntry(button, entry);
             DiagnosticLog.Info("Button.Edit", $"row={pos.Row} col={pos.Col} isNew={isNew}");
             SaveData();
         }
@@ -590,28 +576,22 @@ public partial class ButtonLauncherForm : AutoHideForm
 
     private void ButtonMenu_OpenFolder(object? sender, EventArgs e)
     {
-        if (contextMenuTarget is null) return;
-        var pos = (ButtonPosition)contextMenuTarget.Tag!;
-        var tabData = GetCurrentTabData();
-        var entry = tabData?.GetButton(pos.Row, pos.Col);
-        if (entry is null || entry.IsEmpty) return;
+        if (GetCurrentCell(contextMenuTarget)?.Entry is not { IsEmpty: false } entry) return;
 
         ShellLaunchService.OpenDirectory(this, entry, owner.Config);
     }
 
     private void ButtonMenu_AssignFromCommand(object? sender, EventArgs e)
     {
-        if (contextMenuTarget is null) return;
-        var pos = (ButtonPosition)contextMenuTarget.Tag!;
-        var tabData = GetCurrentTabData();
-        if (tabData is null) return;
+        if (contextMenuTarget is not { } button || GetCurrentCell(button) is not { } cell) return;
+        var (tabData, pos) = cell;
 
         using var dlg = new CommandSelectDialog(owner.CommandList);
         if (dlg.ShowDialogOver(this) == DialogResult.OK && dlg.SelectedCommand is not null)
         {
             var newEntry = ButtonEntry.FromCommand(dlg.SelectedCommand, pos.Row, pos.Col);
             tabData.SetButton(pos.Row, pos.Col, newEntry);
-            ShowEntry(contextMenuTarget, newEntry);
+            ShowEntry(button, newEntry);
             DiagnosticLog.Info("Button.AssignFromCommand", $"row={pos.Row} col={pos.Col}");
             SaveData();
         }
@@ -619,16 +599,14 @@ public partial class ButtonLauncherForm : AutoHideForm
 
     private void ButtonMenu_Delete(object? sender, EventArgs e)
     {
-        if (contextMenuTarget is null) return;
-        var pos = (ButtonPosition)contextMenuTarget.Tag!;
-        var tabData = GetCurrentTabData();
-        if (tabData is null) return;
+        if (contextMenuTarget is not { } button || GetCurrentCell(button) is not { } cell) return;
+        var (tabData, pos) = cell;
 
-        string? name = tabData.GetButton(pos.Row, pos.Col)?.Name;
+        string? name = cell.Entry?.Name;
         if (!ConfirmDialog.ShowDelete(this, string.IsNullOrEmpty(name) ? "このボタン" : $"「{name}」")) return;
 
         tabData.SetButton(pos.Row, pos.Col, null);
-        ShowEntry(contextMenuTarget, null);
+        ShowEntry(button, null);
         DiagnosticLog.Info("Button.Delete", $"row={pos.Row} col={pos.Col}");
         SaveData();
     }
@@ -696,9 +674,8 @@ public partial class ButtonLauncherForm : AutoHideForm
     private void GridButton_DragDrop(object? sender, DragEventArgs e)
     {
         var btn = (Button)sender!;
-        var pos = (ButtonPosition)btn.Tag!;
-        var destTabData = GetCurrentTabData();
-        if (destTabData is null) return;
+        if (GetCurrentCell(btn) is not { } cell) return;
+        var (destTabData, pos) = cell;
 
         if (e.Data!.GetDataPresent(DataFormats.FileDrop))
         {
@@ -874,10 +851,14 @@ public partial class ButtonLauncherForm : AutoHideForm
 
     int ScaledButtonHeight() => LogicalToDeviceUnits(ButtonHeight);
 
-    private ButtonTab? GetCurrentTabData()
+    private readonly record struct GridCell(ButtonTab Tab, ButtonPosition Position)
     {
-        return tabControl1.SelectedTab?.Tag as ButtonTab;
+        public ButtonEntry? Entry => Tab.GetButton(Position.Row, Position.Col);
     }
+
+    private GridCell? GetCurrentCell(Button? button) =>
+        button?.Tag is ButtonPosition pos && tabControl1.SelectedTab?.Tag is ButtonTab tab
+            ? new GridCell(tab, pos) : null;
 
     private TabPage? FindTabPage(ButtonTab tabData)
     {
