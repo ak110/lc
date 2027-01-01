@@ -224,21 +224,7 @@ public partial class MemoForm : Form
     {
         renameTabMenuItem.Enabled = tabControl1.SelectedTab is not null;
 
-        restoreClosedTabMenuItem.DropDownItems.Clear();
-        if (Data.ClosedTabs.Count == 0)
-        {
-            restoreClosedTabMenuItem.Enabled = false;
-        }
-        else
-        {
-            restoreClosedTabMenuItem.Enabled = true;
-            for (int i = 0; i < Data.ClosedTabs.Count; i++)
-            {
-                int index = i;
-                restoreClosedTabMenuItem.DropDownItems.Add(
-                    BuildRestoreLabel(Data.ClosedTabs[i]), null, (s, ev) => RestoreClosedTab(index));
-            }
-        }
+        UpdateRestoreClosedTabMenu(restoreClosedTabMenuItem);
     }
 
     void UpdateEditMenu()
@@ -515,22 +501,23 @@ public partial class MemoForm : Form
 
         tabContextMenu.Items.Add(new ToolStripSeparator());
         var restore = new ToolStripMenuItem("閉じたタブを戻す(&U)");
-        if (Data.ClosedTabs.Count == 0)
-        {
-            restore.Enabled = false;
-        }
-        else
-        {
-            for (int i = 0; i < Data.ClosedTabs.Count; i++)
-            {
-                int index = i;
-                restore.DropDownItems.Add(BuildRestoreLabel(Data.ClosedTabs[i]), null, (s, ev) => RestoreClosedTab(index));
-            }
-        }
+        UpdateRestoreClosedTabMenu(restore);
         tabContextMenu.Items.Add(restore);
 
         tabContextMenu.Items.Add(new ToolStripSeparator());
         tabContextMenu.Items.Add("フォント(&F)...", null, (s, ev) => ChangeFont());
+    }
+
+    void UpdateRestoreClosedTabMenu(ToolStripMenuItem restore)
+    {
+        var closedTabs = Data.ClosedTabs;
+        restore.DropDownItems.Clear();
+        restore.Enabled = closedTabs.Count > 0;
+        for (int i = 0; i < closedTabs.Count; i++)
+        {
+            int index = i;
+            restore.DropDownItems.Add(BuildRestoreLabel(closedTabs[i]), null, (s, ev) => RestoreClosedTab(index));
+        }
     }
 
     static string BuildRestoreLabel(MemoTab tab)

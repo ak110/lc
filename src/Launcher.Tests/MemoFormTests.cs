@@ -55,6 +55,54 @@ public sealed class MemoFormTests(ITestOutputHelper output)
     });
 
     [WindowsUiFact]
+    public void 閉じたタブを戻す_両メニューで新しい順に表示し復元したタブだけを候補から除く() => UiAcceptance.Run(() =>
+    {
+        using var data = CreateData();
+        data.Write(".memo.cfg", new MemoData
+        {
+            Tabs = [new MemoTab { Name = "元" }, new MemoTab { Name = "先" }, new MemoTab { Name = "後" }],
+        });
+        using var host = new ApplicationHostForm(data.BaseName);
+        using var form = new MemoForm(host);
+        form.ShowMemo();
+        var tabs = form.Controls.OfType<TabControl>().Single();
+        var file = form.MainMenuStrip!.Items.OfType<ToolStripMenuItem>().Single(item => item.Name == "fileMenu");
+        var context = tabs.ContextMenuStrip!;
+
+        ToolStripMenuItem CheckMenus(params string[] expected)
+        {
+            file.ShowDropDown();
+            var restore = file.DropDownItems.OfType<ToolStripMenuItem>().Single(item => item.Name == "restoreClosedTabMenuItem");
+            Check(restore);
+            file.HideDropDown();
+            context.Show(tabs, Point.Empty);
+            var tabRestore = context.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == restore.Text);
+            Check(tabRestore);
+            return tabRestore;
+
+            void Check(ToolStripMenuItem menu)
+            {
+                menu.Enabled.Should().Be(expected.Length > 0);
+                menu.DropDownItems.Cast<ToolStripItem>().Select(item => item.Text).Should().Equal(expected);
+            }
+        }
+
+        CheckMenus();
+        context.Close();
+        for (int i = 0; i < 2; i++)
+        {
+            tabs.SelectedIndex = 1;
+            UiAcceptance.PreProcessShortcut(tabs.SelectedTab!.Controls.OfType<PlainRichTextBox>().Single(), Keys.Control | Keys.F4);
+        }
+        var candidates = CheckMenus("後", "先");
+        candidates.ShowDropDown();
+        candidates.DropDownItems[1].PerformClick();
+        tabs.TabPages.Cast<TabPage>().Select(page => page.Text).Should().Equal("元", "先");
+        CheckMenus("後");
+        context.Close();
+    });
+
+    [WindowsUiFact]
     public void 連続入力の直後にタブを切り替えて保存しても両方の本文を保持する() => UiAcceptance.Run(() =>
     {
         using var data = CreateData();
