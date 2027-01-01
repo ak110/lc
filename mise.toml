@@ -50,7 +50,7 @@ run = [
 ]
 
 [tasks.setup-lane]
-description = "専用の作業ツリーのセットアップ（共有のGitフックと設定は変えない）"
+description = "`git worktree`で追加した作業ツリーへのツールと依存の導入（共有のGitフックと設定は変えない）"
 # 全体設定を読むと、`mise install`が無関係なツールを導入し、ホスト共通の`~/.config/mise/mise.lock`も書き換える。
 env = { MISE_IGNORED_CONFIG_PATHS = "~/.config/mise" }
 run = [

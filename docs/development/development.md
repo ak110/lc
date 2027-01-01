@@ -53,21 +53,20 @@ codex plugin add agent-basics@ak110-dotfiles
 ```
 
 agent-toolkitは任意であり、lcの開発に必須ではない。
-agent-toolkitの`atk lane create`は、`scripts/lane-commands.json`に従って`mise run setup-lane`を実行し、専用の作業ツリーで検証を始められるようにする。
 
 ## 開発コマンド
 
-| コマンド               | 説明                                                        |
-| ---------------------- | ----------------------------------------------------------- |
-| `mise run setup`       | 開発環境のセットアップ（Gitフックの登録を含む）             |
-| `mise run setup-linux` | Linuxの開発環境へのツール導入と`setup`の実行                |
-| `mise run setup-lane`  | 専用の作業ツリーのセットアップ（Gitのフックと設定は不変）   |
-| `mise run format`      | フォーマット + 軽量lint（開発時の手動実行用。自動修正あり） |
-| `mise run test`        | 全チェック実行（これを通過すればコミット可能）              |
-| `mise run build`       | リリースビルド                                              |
-| `mise run clean`       | ビルド成果物の削除                                          |
-| `mise run update`      | 依存パッケージの更新                                        |
-| `mise run docs`        | ドキュメントのローカルプレビュー                            |
+| コマンド               | 説明                                                                                          |
+| ---------------------- | --------------------------------------------------------------------------------------------- |
+| `mise run setup`       | 開発環境のセットアップ（Gitフックの登録を含む）                                               |
+| `mise run setup-linux` | Linuxの開発環境へのツール導入と`setup`の実行                                                  |
+| `mise run setup-lane`  | `git worktree`で追加した作業ツリーへのツールと依存の導入（共有のGitフックと設定は変更しない） |
+| `mise run format`      | フォーマット + 軽量lint（開発時の手動実行用。自動修正あり）                                   |
+| `mise run test`        | 全チェック実行（これを通過すればコミット可能）                                                |
+| `mise run build`       | リリースビルド                                                                                |
+| `mise run clean`       | ビルド成果物の削除                                                                            |
+| `mise run update`      | 依存パッケージの更新                                                                          |
+| `mise run docs`        | ドキュメントのローカルプレビュー                                                              |
 
 Linux環境の`mise run test`は`dotnet-test`を除く全チェック（ビルド、整形、アナライザー、文書lintなど）を実行し、`mise run build`で配布用exeを作成できる。
 テストはwin-x64の自己完結型で出力され、そのtesthostをLinuxで起動できないため、テスト実行（`dotnet-test`）はWindowsとWindows CIで行う。

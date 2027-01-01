@@ -50,7 +50,8 @@ UIスレッドはSTAアパートメントのためShell APIを呼び出せる。
 
 ## UIスレッドでの待機
 
-画面の応答停止とデッドロックを防ぐため、UIスレッドではほかのスレッドや非同期処理の完了を`Wait`・`.Result`・`WaitOne`で待たない。
+画面の応答停止とデッドロックを防ぐため、UIスレッドではほかのスレッドや非同期処理の完了を同期で待たない（`Wait`・`.Result`・`GetAwaiter().GetResult()`・`WaitOne`・`Thread.Join`など）。
+完了後の処理は`await`か`SafeBeginInvoke`で受け取る。
 相手がUIスレッドを待たずに短時間で終わる、設定ファイルの排他と`HookManager`のフックの登録・解除だけを例外とする。
 
 ## UIスレッドBeginInvoke内例外の回送
