@@ -9,10 +9,10 @@ onlyBuiltDependencies:
 # VitePress が vite 6 以上を直接要求するようになったら撤去できる。
 # micromark-extension-math 3.1.0 の要求範囲 katex ^0.16.0 では GHSA-238p-pmpm-9mq7 の修正済みバージョン 0.18.2 へ到達しないため、
 # 同パッケージ経由の katex だけを修正済みバージョンへ上書きする。micromark-extension-math が修正済みバージョンを要求するようになったら撤去できる。
-# textlint の glob ^13.0.6 では GHSA-ph72-6qx5-m2gq（修正済みは 15.0.5 以上）と、その依存 minimatch の GHSA-g3hv-75wg-m249 が残る。
-# 上書きなしで textlint の要求する glob が 15.0.5 以上に解決し、minimatch も修正済みバージョンに解決するようになったら撤去できる。
+# textlint の glob ^14.0.9 では GHSA-ph72-6qx5-m2gq（修正済みは 15.0.5 以上）と GHSA-w4g8-mp59-hhc3（修正済みは 15.0.14 以上）が残る。
+# 上書きなしで textlint の要求する glob が 15.0.14 以上に解決するようになったら撤去できる。
 overrides:
   vite: ^6.4.2
   esbuild: ^0.25.0
   "micromark-extension-math@3.1.0>katex": 0.18.2
-  "textlint@15.8.0>glob": ^15.0.5
+  "textlint>glob": ^15.0.14
