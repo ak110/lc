@@ -49,6 +49,13 @@ run = [
   "mise run setup",
 ]
 
+[tasks.setup-lane]
+description = "専用の作業ツリーのセットアップ（共有のGitフックと設定は変えない）"
+run = [
+  "mise install",
+  "pnpm install --frozen-lockfile",
+]
+
 [tasks.build]
 description = "リリースビルド"
 run = [
