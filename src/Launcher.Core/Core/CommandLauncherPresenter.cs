@@ -34,14 +34,14 @@ public sealed class CommandLauncherPresenter(Func<CommandList> getCommandList, F
         int selectionStart = 0;
         int selectionLength = 0;
 
-        if (commands.Count > 0)
+        if (string.IsNullOrEmpty(inputText))
+        {
+            state = InputState.Empty;
+        }
+        else if (commands.Count > 0)
         {
             var firstCommand = commands[0];
-            if (string.IsNullOrEmpty(inputText))
-            {
-                state = InputState.Empty;
-            }
-            else if (inputText.Length <= firstCommand.Name.Length &&
+            if (inputText.Length <= firstCommand.Name.Length &&
                 string.Compare(inputText, 0, firstCommand.Name, 0,
                 inputText.Length, config.CommandIgnoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal) == 0)
             {

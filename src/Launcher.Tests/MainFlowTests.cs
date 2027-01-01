@@ -27,6 +27,40 @@ public sealed class MainFlowTests
     });
 
     [WindowsUiFact]
+    public void 最後のコマンドを削除しても空欄で設定を開けて入力すると登録画面を開ける() => Run(new Config(), async (host, _) =>
+    {
+        var launcher = CommandLauncher(host);
+        launcher.ShowWindow();
+        var input = Find<TextBox>(launcher, "textBox1");
+        await WaitUntil(() => launcher.ActiveControl == input, "入力欄にフォーカスが移る");
+        var list = Find<ListView>(launcher, "listView1");
+        var accept = Find<Button>(launcher, "button1");
+        var cancel = Find<Button>(launcher, "button2");
+
+        var command = new Command { Name = "sample", FileName = "sample.exe" };
+        host.AddCommand(command).Should().BeTrue();
+        list.Items.Count.Should().Be(1);
+        host.DeleteCommands([command]).Should().BeTrue();
+        list.Items.Count.Should().Be(0);
+        accept.Text.Should().Be("設定");
+        cancel.Text.Should().Be("隠す");
+        UiAcceptance.OperateChild<ConfigForm>(() => UiAcceptance.PreProcessShortcut(input, Keys.Enter),
+            form => form.CancelButton!.PerformClick());
+
+        input.Text = "new";
+        accept.Text.Should().Be("追加");
+        cancel.Text.Should().Be("消去");
+        UiAcceptance.OperateChild<EditCommandForm>(() => UiAcceptance.PreProcessShortcut(input, Keys.Enter),
+            form => form.CancelButton!.PerformClick());
+
+        UiAcceptance.PreProcessShortcut(input, Keys.Escape);
+        input.Text.Should().BeEmpty();
+        launcher.Visible.Should().BeTrue();
+        UiAcceptance.PreProcessShortcut(input, Keys.Escape);
+        launcher.Visible.Should().BeFalse();
+    });
+
+    [WindowsUiFact]
     public void 修飾キーを押したままホットキーを続けて押すとコマンド型の表示と非表示が切り替わる() =>
         Run(new Config { HotKey = "Ctrl+Shift+F11" }, async (host, _) =>
         {
