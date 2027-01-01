@@ -24,6 +24,7 @@ public partial class CommandLauncherForm : AutoHideForm
         AsyncIconLoader? iconLoader = null)
     {
         InitializeComponent();
+        listView1.SelectedIndexChanged += (_, _) => UpdateButtonText();
         ContextMenuStrip = mainMenu;
         Visible = false;
 
@@ -223,6 +224,7 @@ public partial class CommandLauncherForm : AutoHideForm
     private void textBox1_Enter(object sender, EventArgs e)
     {
         lastFocus = 0;
+        UpdateButtonText();
     }
 
     private void textBox1_TextChanged(object sender, EventArgs e)
@@ -241,27 +243,26 @@ public partial class CommandLauncherForm : AutoHideForm
             ResumeLayout();
             recurseGuard = false;
         }
+        UpdateButtonText();
     }
+
+    private bool HasSelectedSuffix() =>
+        textBox1.SelectionStart > 0 && textBox1.SelectionLength > 0 &&
+        textBox1.SelectionStart + textBox1.SelectionLength == textBox1.TextLength;
 
     private void textBox1_KeyPress(object sender, KeyPressEventArgs e)
     {
-        if (e.KeyChar == '\b')
+        if (e.KeyChar != '\b' || !HasSelectedSuffix()) return;
+
+        System.Diagnostics.Debug.Assert(!recurseGuard);
+        recurseGuard = true;
+        try
         {
-            int n1 = textBox1.SelectionStart;
-            int n2 = n1 + textBox1.SelectionLength;
-            if (textBox1.Text.Length == n2)
-            {
-                System.Diagnostics.Debug.Assert(!recurseGuard);
-                recurseGuard = true;
-                try
-                {
-                    textBox1.SelectedText = "";
-                }
-                finally
-                {
-                    recurseGuard = false;
-                }
-            }
+            textBox1.SelectedText = "";
+        }
+        finally
+        {
+            recurseGuard = false;
         }
     }
 
@@ -302,17 +303,8 @@ public partial class CommandLauncherForm : AutoHideForm
         UpdateButtonText();
     }
 
-    string GetInputText()
-    {
-        int n1 = textBox1.SelectionStart;
-        int n2 = n1 + textBox1.SelectionLength;
-        string text = textBox1.Text;
-        if (n1 != n2 && n2 == text.Length)
-        {
-            return text.Substring(0, n1);
-        }
-        return text;
-    }
+    string GetInputText() =>
+        HasSelectedSuffix() ? textBox1.Text[..textBox1.SelectionStart] : textBox1.Text;
 
     #endregion
 
@@ -328,6 +320,7 @@ public partial class CommandLauncherForm : AutoHideForm
     private void listView1_Enter(object sender, EventArgs e)
     {
         lastFocus = 1;
+        UpdateButtonText();
     }
 
     private void listView1_MouseDoubleClick(object sender, MouseEventArgs e)
@@ -493,26 +486,29 @@ public partial class CommandLauncherForm : AutoHideForm
             items[idx++] = item;
         }
         listView1.Items.AddRange(items);
-
-        UpdateButtonText();
     }
 
     private void UpdateButtonText()
     {
-        var texts = CommandLauncherPresenter.GetButtonTexts(state, lastFocus, GetInputModifiers());
+        var texts = CommandLauncherPresenter.GetButtonTexts(state, GetMainAction().Action);
         button1.Text = texts.Button1Text;
         button2.Text = texts.Button2Text;
     }
 
-    private void button1_Click(object sender, EventArgs e)
+    private ButtonClickResult GetMainAction()
     {
         Command? firstCommand = listView1.Items.Count > 0
             ? (Command)listView1.Items[0].Tag! : null;
         Command? selectedCommand = listView1.SelectedItems.Count > 0
             ? (Command)listView1.SelectedItems[0].Tag! : null;
 
-        var result = CommandLauncherPresenter.DetermineAction(
+        return CommandLauncherPresenter.DetermineAction(
             state, lastFocus, firstCommand, selectedCommand, GetInputModifiers());
+    }
+
+    private void button1_Click(object sender, EventArgs e)
+    {
+        var result = GetMainAction();
 
         switch (result.Action)
         {

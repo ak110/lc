@@ -99,69 +99,25 @@ public sealed class CommandLauncherPresenterTests
 
     #endregion
 
-    #region GetButtonTexts
-
-    [Fact]
-    public void GetButtonTexts_Empty時に設定と隠す()
+    [Theory]
+    [InlineData(InputState.Empty, 0, false, InputModifiers.None, "設定", "隠す")]
+    [InlineData(InputState.NoMatch, 0, false, InputModifiers.None, "追加", "消去")]
+    [InlineData(InputState.PrefixMatch, 0, false, InputModifiers.Control, "ｺﾏﾝﾄﾞ", "消去")]
+    [InlineData(InputState.PrefixMatch, 0, false, InputModifiers.Shift, "ﾌｫﾙﾀﾞ", "消去")]
+    [InlineData(InputState.PrefixMatch, 0, false, InputModifiers.None, "実行", "消去")]
+    [InlineData(InputState.PartialMatch, 0, false, InputModifiers.None, "実行", "消去")]
+    [InlineData(InputState.Empty, 1, true, InputModifiers.None, "実行", "隠す")]
+    [InlineData(InputState.Empty, 1, false, InputModifiers.None, "追加", "隠す")]
+    public void ボタンは入力欄と一覧の操作に対応する(InputState state, int focus, bool selected,
+        InputModifiers modifiers, string accept, string cancel)
     {
-        var texts = CommandLauncherPresenter.GetButtonTexts(InputState.Empty, lastFocus: 0, InputModifiers.None);
-
-        texts.Button1Text.Should().Be("設定");
-        texts.Button2Text.Should().Be("隠す");
+        var command = new Command { Name = "test" };
+        var first = state == InputState.NoMatch ? null : command;
+        var result = CommandLauncherPresenter.DetermineAction(state, focus, first, selected ? command : null, modifiers);
+        var texts = CommandLauncherPresenter.GetButtonTexts(state, result.Action);
+        texts.Button1Text.Should().Be(accept);
+        texts.Button2Text.Should().Be(cancel);
     }
-
-    [Fact]
-    public void GetButtonTexts_NoMatch時に追加と削除()
-    {
-        var texts = CommandLauncherPresenter.GetButtonTexts(InputState.NoMatch, lastFocus: 0, InputModifiers.None);
-
-        texts.Button1Text.Should().Be("追加");
-        texts.Button2Text.Should().Be("消去");
-    }
-
-    [Fact]
-    public void GetButtonTexts_PrefixMatch_Ctrlでｺﾏﾝﾄﾞ()
-    {
-        var texts = CommandLauncherPresenter.GetButtonTexts(InputState.PrefixMatch, lastFocus: 0, InputModifiers.Control);
-
-        texts.Button1Text.Should().Be("ｺﾏﾝﾄﾞ");
-    }
-
-    [Fact]
-    public void GetButtonTexts_PrefixMatch_Shiftでﾌｫﾙﾀﾞ()
-    {
-        var texts = CommandLauncherPresenter.GetButtonTexts(InputState.PrefixMatch, lastFocus: 0, InputModifiers.Shift);
-
-        texts.Button1Text.Should().Be("ﾌｫﾙﾀﾞ");
-    }
-
-    [Fact]
-    public void GetButtonTexts_PrefixMatch_デフォルトで実行()
-    {
-        var texts = CommandLauncherPresenter.GetButtonTexts(InputState.PrefixMatch, lastFocus: 0, InputModifiers.None);
-
-        texts.Button1Text.Should().Be("実行");
-    }
-
-    [Fact]
-    public void GetButtonTexts_リストビューフォーカス時は常に実行系()
-    {
-        var texts = CommandLauncherPresenter.GetButtonTexts(InputState.Empty, lastFocus: 1, InputModifiers.None);
-
-        texts.Button1Text.Should().Be("実行");
-        texts.Button2Text.Should().Be("隠す");
-    }
-
-    [Fact]
-    public void GetButtonTexts_PartialMatch時は実行()
-    {
-        var texts = CommandLauncherPresenter.GetButtonTexts(InputState.PartialMatch, lastFocus: 0, InputModifiers.None);
-
-        texts.Button1Text.Should().Be("実行");
-        texts.Button2Text.Should().Be("消去");
-    }
-
-    #endregion
 
     #region DetermineAction
 

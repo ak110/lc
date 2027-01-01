@@ -66,20 +66,15 @@ public sealed class CommandLauncherPresenter(Func<CommandList> getCommandList, F
         return new TextChangeResult(state, commands, completionText, selectionStart, selectionLength);
     }
 
-    public static ButtonTexts GetButtonTexts(InputState state, int lastFocus, InputModifiers modifiers)
+    public static ButtonTexts GetButtonTexts(InputState state, MainAction action)
     {
-        InputState? effectiveState = lastFocus == 1 ? null : state;
-
-        string button1Text = effectiveState switch
+        string button1Text = action switch
         {
-            InputState.Empty => "設定",
-            InputState.NoMatch => "追加",
-            _ => modifiers switch
-            {
-                InputModifiers.Control => "ｺﾏﾝﾄﾞ",
-                InputModifiers.Shift => "ﾌｫﾙﾀﾞ",
-                _ => "実行",
-            },
+            MainAction.ShowConfig => "設定",
+            MainAction.AddCommand => "追加",
+            MainAction.EditCommand => "ｺﾏﾝﾄﾞ",
+            MainAction.OpenDirectory => "ﾌｫﾙﾀﾞ",
+            _ => "実行",
         };
 
         string button2Text = state == InputState.Empty ? "隠す" : "消去";

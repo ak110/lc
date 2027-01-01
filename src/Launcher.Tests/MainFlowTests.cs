@@ -60,6 +60,71 @@ public sealed class MainFlowTests
         launcher.Visible.Should().BeFalse();
     });
 
+    [WindowsUiTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void 全選択してBackspaceで消すと空欄の操作に戻る(bool registered) => Run(new Config(), async (host, _) =>
+    {
+        var launcher = CommandLauncher(host);
+        launcher.ShowWindow();
+        var input = Find<TextBox>(launcher, "textBox1");
+        await WaitUntil(() => launcher.ActiveControl == input, "入力欄にフォーカスが移る");
+        var window = new Launcher.Win32.WindowHelper(input.Handle);
+        const int WM_CHAR = 0x0102;
+        if (registered)
+        {
+            host.CommandList.Add(new Command { Name = "sample", FileName = "sample.exe" });
+            host.RefreshCommandLauncherFormCommandList();
+            window.SendMessage(WM_CHAR, 's', 1);
+            input.SelectedText.Should().Be("ample");
+            window.SendMessage(WM_CHAR, '\b', 1);
+            input.Text.Should().BeEmpty();
+        }
+
+        input.Text = "amp";
+        input.SelectAll();
+        window.SendMessage(WM_CHAR, '\b', 1);
+        input.Text.Should().BeEmpty();
+        Find<ListView>(launcher, "listView1").Items.Count.Should().Be(registered ? 1 : 0);
+        Find<Button>(launcher, "button1").Text.Should().Be("設定");
+        Find<Button>(launcher, "button2").Text.Should().Be("隠す");
+        UiAcceptance.OperateChild<ConfigForm>(() => UiAcceptance.PreProcessShortcut(input, Keys.Enter),
+            form => form.CancelButton!.PerformClick());
+        UiAcceptance.PreProcessShortcut(input, Keys.Escape);
+        launcher.Visible.Should().BeFalse();
+    });
+
+    [WindowsUiFact]
+    public void 空欄で一覧と入力欄を移ると実行と設定が切り替わる() => Run(new Config(), async (host, _) =>
+    {
+        using var probe = new LaunchProbe();
+        var launcher = CommandLauncher(host);
+        launcher.ShowWindow();
+        var input = Find<TextBox>(launcher, "textBox1");
+        var list = Find<ListView>(launcher, "listView1");
+        var accept = Find<Button>(launcher, "button1");
+        list.Select();
+        accept.Text.Should().Be("追加");
+        input.Select();
+        accept.Text.Should().Be("設定");
+
+        host.CommandList.Add(ProbeCommand(probe, "selected"));
+        host.RefreshCommandLauncherFormCommandList();
+        list.Select();
+        list.Items[0].Selected = true;
+        accept.Text.Should().Be("実行");
+        input.Select();
+        accept.Text.Should().Be("設定");
+        UiAcceptance.OperateChild<ConfigForm>(() => UiAcceptance.PreProcessShortcut(input, Keys.Enter),
+            form => form.CancelButton!.PerformClick());
+        list.Select();
+        list.Items[0].Selected = true;
+        accept.Text.Should().Be("実行");
+        UiAcceptance.PreProcessShortcut(list, Keys.Enter);
+        await WaitUntil(() => probe.ReadRuns().Length > 0, "選択したコマンドが起動する");
+        probe.ReadRuns().Should().Equal("selected");
+    });
+
     [WindowsUiFact]
     public void 修飾キーを押したままホットキーを続けて押すとコマンド型の表示と非表示が切り替わる() =>
         Run(new Config { HotKey = "Ctrl+Shift+F11" }, async (host, _) =>
