@@ -480,7 +480,8 @@ public partial class CommandLauncherForm : AutoHideForm
 
     private void InnerTextChanged()
     {
-        var result = presenter.ProcessTextChange(GetInputText());
+        string input = GetInputText();
+        var result = presenter.ProcessTextChange(input);
         state = result.State;
         completionStart = null;
 
@@ -489,6 +490,10 @@ public partial class CommandLauncherForm : AutoHideForm
             textBox1.Text = result.CompletionText;
             textBox1.Select(result.SelectionStart, result.SelectionLength);
             completionStart = result.SelectionStart;
+        }
+        else if (input.Length < textBox1.TextLength)
+        {
+            textBox1.SelectedText = "";
         }
 
         listView1.Items.Clear();

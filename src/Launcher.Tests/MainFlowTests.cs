@@ -40,8 +40,23 @@ public sealed class MainFlowTests
         var command = new Command { Name = "sample", FileName = "sample.exe" };
         host.AddCommand(command).Should().BeTrue();
         list.Items.Count.Should().Be(1);
+        var window = new Launcher.Win32.WindowHelper(input.Handle);
+        const int WM_CHAR = 0x0102;
+        window.SendMessage(WM_CHAR, 's', 1);
+        host.RefreshCommandLauncherFormCommandList();
+        input.SelectedText.Should().Be("ample");
         host.DeleteCommands([command]).Should().BeTrue();
         list.Items.Count.Should().Be(0);
+        input.Text.Should().Be("s");
+        accept.Text.Should().Be("追加");
+        UiAcceptance.OperateChild<EditCommandForm>(() => UiAcceptance.PreProcessShortcut(input, Keys.Enter),
+            form =>
+            {
+                Find<TextBox>(form, "textBox1").Text.Should().Be("s");
+                form.CancelButton!.PerformClick();
+            });
+        window.SendMessage(WM_CHAR, '\b', 1);
+        input.Text.Should().BeEmpty();
         accept.Text.Should().Be("設定");
         cancel.Text.Should().Be("隠す");
         UiAcceptance.OperateChild<ConfigForm>(() => UiAcceptance.PreProcessShortcut(input, Keys.Enter),
@@ -49,6 +64,8 @@ public sealed class MainFlowTests
 
         input.Text = "new";
         input.Select(2, 1);
+        host.RefreshCommandLauncherFormCommandList();
+        input.SelectedText.Should().Be("w");
         accept.Text.Should().Be("追加");
         cancel.Text.Should().Be("消去");
         UiAcceptance.OperateChild<EditCommandForm>(() => UiAcceptance.PreProcessShortcut(input, Keys.Enter),
