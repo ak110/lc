@@ -28,8 +28,8 @@ P/Invoke宣言は`Launcher.Win32`へ置き、同じAPIの宣言を呼び出し�
 
 ## 前面化の再入防止
 
-ウィンドウの前面化は`WindowHelper.ActivateForce`で行う。
-表示イベントからの再入は同メソッドの内部で防ぎ、呼び出し側に個別のフラグを置かない。
+`WindowHelper.ActivateForce`は、表示イベントからの再入を内部で防ぐ。
+呼び出し側には、再入を防ぐ個別のフラグを置かない。
 前面化の途中で別の入力やメッセージを処理しないよう、`Application.DoEvents`を呼ばない。
 
 ## モーダルダイアログのTopMost伝播
