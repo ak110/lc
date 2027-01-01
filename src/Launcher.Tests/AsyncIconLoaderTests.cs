@@ -141,21 +141,11 @@ public sealed class AsyncIconLoaderTests
     public void IconLoadedイベントに世代番号が含まれる()
     {
         using var loader = new AsyncIconLoader(workerCount: 1, extractIcon: (_, _) => null);
-        using var done = new ManualResetEventSlim();
-        List<IconLoadedEventArgs> events = [];
-        loader.IconLoaded += (s, e) =>
-        {
-            events.Add(e);
-            done.Set();
-        };
 
         int gen = loader.Generation;
-        loader.Load("test.exe", true, "test");
+        var loaded = LoadAndWaitForSingleEvent(loader, "test");
 
-        done.Wait(TimeSpan.FromSeconds(3)).Should().BeTrue("イベントが発火されるべき");
-
-        events.Should().ContainSingle();
-        events[0].Generation.Should().Be(gen);
+        loaded.Generation.Should().Be(gen);
     }
 
     [Fact]
@@ -198,19 +188,10 @@ public sealed class AsyncIconLoaderTests
                 Interlocked.Increment(ref callCount);
                 return null;
             });
-        using var done = new ManualResetEventSlim();
-        List<IconLoadedEventArgs> events = [];
-        loader.IconLoaded += (s, e) =>
-        {
-            events.Add(e);
-            done.Set();
-        };
 
-        loader.Load("test.exe", true, "arg");
-        done.Wait(TimeSpan.FromSeconds(3)).Should().BeTrue("イベントが発火されるべき");
+        LoadAndWaitForSingleEvent(loader, "arg");
 
         callCount.Should().Be(1);
-        events.Should().ContainSingle();
     }
 
     [Fact]
@@ -225,19 +206,10 @@ public sealed class AsyncIconLoaderTests
                 if (count == 1) throw new FileLoadException("1回目失敗");
                 return null;
             });
-        using var done = new ManualResetEventSlim();
-        List<IconLoadedEventArgs> events = [];
-        loader.IconLoaded += (s, e) =>
-        {
-            events.Add(e);
-            done.Set();
-        };
 
-        loader.Load("test.exe", true, "arg");
-        done.Wait(TimeSpan.FromSeconds(3)).Should().BeTrue("イベントが発火されるべき");
+        LoadAndWaitForSingleEvent(loader, "arg");
 
         callCount.Should().Be(2);
-        events.Should().ContainSingle();
     }
 
     [Fact]
@@ -251,20 +223,34 @@ public sealed class AsyncIconLoaderTests
                 Interlocked.Increment(ref callCount);
                 throw new FileLoadException("常に失敗");
             });
-        using var done = new ManualResetEventSlim();
-        List<IconLoadedEventArgs> events = [];
-        loader.IconLoaded += (s, e) =>
-        {
-            events.Add(e);
-            done.Set();
-        };
 
-        loader.Load("test.exe", true, "arg");
-        done.Wait(TimeSpan.FromSeconds(3)).Should().BeTrue("リトライ上限後にイベントが発火されるべき");
+        var loaded = LoadAndWaitForSingleEvent(loader, "arg");
 
         callCount.Should().Be(3);
-        events.Should().ContainSingle();
-        events[0].Icon.Should().BeNull();
+        loaded.Icon.Should().BeNull();
+    }
+
+    private static IconLoadedEventArgs LoadAndWaitForSingleEvent(AsyncIconLoader loader, string arg)
+    {
+        List<IconLoadedEventArgs> events = [];
+        loader.IconLoaded += (_, e) =>
+        {
+            lock (events)
+            {
+                events.Add(e);
+                Monitor.Pulse(events);
+            }
+        };
+
+        loader.Load("test.exe", true, arg);
+        lock (events)
+        {
+            if (events.Count == 0)
+            {
+                Monitor.Wait(events, TimeSpan.FromSeconds(3)).Should().BeTrue("イベントが発火されるべき");
+            }
+            return events.Should().ContainSingle().Which;
+        }
     }
 
     [Fact]
