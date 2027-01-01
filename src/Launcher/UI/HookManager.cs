@@ -316,26 +316,31 @@ sealed class HookManager
     /// </summary>
     static void InjectHotkeyModifierKeyUps(KeyTable.Modifiers modifiers)
     {
-        var marker = (IntPtr)HookManagerInjectionMarker;
+        static void InjectKeyUpIfPressed(byte key)
+        {
+            if (NativeMethods.GetAsyncKeyState(key) < 0)
+                NativeMethods.keybd_event(key, 0, KEYEVENTF_KEYUP, HookManagerInjectionMarker);
+        }
+
         if ((modifiers & KeyTable.Modifiers.Ctrl) != 0)
         {
-            if (NativeMethods.GetAsyncKeyState(VK_LCONTROL) < 0) NativeMethods.keybd_event(VK_LCONTROL, 0, KEYEVENTF_KEYUP, marker);
-            if (NativeMethods.GetAsyncKeyState(VK_RCONTROL) < 0) NativeMethods.keybd_event(VK_RCONTROL, 0, KEYEVENTF_KEYUP, marker);
+            InjectKeyUpIfPressed(VK_LCONTROL);
+            InjectKeyUpIfPressed(VK_RCONTROL);
         }
         if ((modifiers & KeyTable.Modifiers.Alt) != 0)
         {
-            if (NativeMethods.GetAsyncKeyState(VK_LMENU) < 0) NativeMethods.keybd_event(VK_LMENU, 0, KEYEVENTF_KEYUP, marker);
-            if (NativeMethods.GetAsyncKeyState(VK_RMENU) < 0) NativeMethods.keybd_event(VK_RMENU, 0, KEYEVENTF_KEYUP, marker);
+            InjectKeyUpIfPressed(VK_LMENU);
+            InjectKeyUpIfPressed(VK_RMENU);
         }
         if ((modifiers & KeyTable.Modifiers.Shift) != 0)
         {
-            if (NativeMethods.GetAsyncKeyState(VK_LSHIFT) < 0) NativeMethods.keybd_event(VK_LSHIFT, 0, KEYEVENTF_KEYUP, marker);
-            if (NativeMethods.GetAsyncKeyState(VK_RSHIFT) < 0) NativeMethods.keybd_event(VK_RSHIFT, 0, KEYEVENTF_KEYUP, marker);
+            InjectKeyUpIfPressed(VK_LSHIFT);
+            InjectKeyUpIfPressed(VK_RSHIFT);
         }
         if ((modifiers & KeyTable.Modifiers.Win) != 0)
         {
-            if (NativeMethods.GetAsyncKeyState(VK_LWIN) < 0) NativeMethods.keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, marker);
-            if (NativeMethods.GetAsyncKeyState(VK_RWIN) < 0) NativeMethods.keybd_event(VK_RWIN, 0, KEYEVENTF_KEYUP, marker);
+            InjectKeyUpIfPressed(VK_LWIN);
+            InjectKeyUpIfPressed(VK_RWIN);
         }
     }
 
