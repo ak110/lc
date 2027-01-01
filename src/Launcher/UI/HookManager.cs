@@ -239,8 +239,6 @@ sealed class HookManager
                             // ホットキー修飾キーを前景アプリ向けに解放する
                             // (フォーカス移行前に注入することで前景アプリにKEYUPが届く)
                             InjectHotkeyModifierKeyUps(hk.Modifiers);
-                            // フック内からSendMessageを呼ぶとWndProc→ActivateForce→DoEventsの連鎖で
-                            // フックコールバックが再入するため、マウスフックと同様にPostMessageを使う
                             var message = hk.Message;
                             beginInvoke(() => ResidentMessages.Post(getHandle(), message));
                         }
