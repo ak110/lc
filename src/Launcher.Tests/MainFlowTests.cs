@@ -57,6 +57,11 @@ public sealed class MainFlowTests
             });
         window.SendMessage(WM_CHAR, '\b', 1);
         input.Text.Should().BeEmpty();
+
+        host.AddCommand(command).Should().BeTrue();
+        list.Items.Count.Should().Be(1);
+        host.DeleteCommands([command]).Should().BeTrue();
+        list.Items.Count.Should().Be(0);
         accept.Text.Should().Be("設定");
         cancel.Text.Should().Be("隠す");
         UiAcceptance.OperateChild<ConfigForm>(() => UiAcceptance.PreProcessShortcut(input, Keys.Enter),
