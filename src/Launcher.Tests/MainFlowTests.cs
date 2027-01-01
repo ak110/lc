@@ -206,6 +206,51 @@ public sealed class MainFlowTests
         });
     });
 
+    [WindowsUiFact]
+    public void スケジューラーのテスト実行中に編集しても各回が押した時の通知を使う() =>
+        Run(new Config(), async (_, _) =>
+        {
+            var item = new SchedulerItem
+            {
+                SleepTimeMs = 0,
+                Tasks = [
+                    new SchedulerTask { Type = SchedulerTaskType.BalloonTip, Message = "開始" },
+                    new SchedulerTask { Type = SchedulerTaskType.MessageBox, Message = "編集前" },
+                ],
+            };
+            var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var resume = new ManualResetEventSlim();
+            var messages = new System.Collections.Concurrent.ConcurrentQueue<string>();
+            using var form = new SchedulerItemForm(item, "変更", new DraftNode(),
+                showBalloonTip: (_, _) =>
+                {
+                    if (started.TrySetResult() && !resume.Wait(TimeSpan.FromSeconds(40)))
+                        messages.Enqueue("再開待ちが時間切れ");
+                },
+                showMessageBox: (_, message) => messages.Enqueue(message));
+            form.Show();
+            var run = Find<Button>(form, "buttonTaskTest");
+            run.PerformClick();
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            try
+            {
+                Find<ListBox>(form, "listBoxTasks").SelectedIndex = 1;
+                UiAcceptance.OperateChild<SchedulerTaskForm>(Find<Button>(form, "buttonTaskEdit").PerformClick, editor =>
+                {
+                    Find<TextBox>(editor, "textBoxMessage").Text = "編集後";
+                    editor.AcceptButton!.PerformClick();
+                });
+                run.PerformClick();
+                await WaitUntil(() => !messages.IsEmpty, "先の実行を待たずに次の通知が届く");
+            }
+            finally
+            {
+                resume.Set();
+            }
+            await WaitUntil(() => messages.Count >= 2, "先の実行の通知も届く");
+            messages.Should().Equal("編集後", "編集前");
+        });
+
     [WindowsUiTheory]
     [InlineData(ScheduleTimeType.SpecificTimes)]
     [InlineData(ScheduleTimeType.Interval)]

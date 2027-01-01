@@ -102,7 +102,7 @@ public partial class SchedulerItemForm : Form
         {
             Enable = true,
             SleepTimeMs = (int)numSleepTime.Value,
-            Tasks = FormsHelper.GetArray<SchedulerTask>(listBoxTasks),
+            Tasks = listBoxTasks.Items.Cast<SchedulerTask>().Select(task => task.Clone()).ToList(),
         };
         SchedulerTaskRunner.ExecuteItemTasks(this, item, showBalloonTip, showMessageBox);
     }
