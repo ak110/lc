@@ -1,4 +1,4 @@
 {
-  "prepare": ["mise", "-C", "{worktree}", "run", "setup-lane"],
+  "prepare": ["mise", "-C", "{worktree}", "run", "--skip-tools", "setup-lane"],
   "prepare_outputs": ["node_modules"]
 }
