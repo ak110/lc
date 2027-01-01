@@ -23,7 +23,7 @@ lcの開発担当は、単一ユーザー向けのWindowsランチャー（C#/.N
 
 `src/**/*.cs`の編集時はスレッド制約・Win32相互運用・ログへの個人情報混入防止のため、`.claude/rules/`の`threading.md`・`win32-interop.md`・`logging.md`を適用する。
 自動ロードされない環境では直接読む。
-STAスレッド・Shell API・Win32フック・ConfigStore派生クラスを変更した場合は、`.claude/agents/winforms-sta-reviewer.md`の専用エージェントの呼び出しを検討する。
+`src/**/*.cs`の変更をレビューする時も、この3ファイルと「CoreとUIの境界」、差分が当たる`persistence`・`notification-dialog`を読み、差分と呼び出し元がその規約を守ることを確かめる。
 
 ## UIの選好
 

@@ -26,6 +26,12 @@ UI操作は`UiThreadDispatcher.SafeBeginInvoke`（非同期）でUIスレッド�
 P/Invoke宣言は`Launcher.Win32`へ置き、同じAPIの宣言を呼び出し側へ複製しない。
 複数の呼び出し側が使う宣言は`NativeMethods`へ集約する。
 
+## 前面化の再入防止
+
+ウィンドウの前面化は`WindowHelper.ActivateForce`で行う。
+表示イベントからの再入は同メソッドの内部で防ぎ、呼び出し側に個別のフラグを置かない。
+前面化の途中で別の入力やメッセージを処理しないよう、`Application.DoEvents`を呼ばない。
+
 ## モーダルダイアログのTopMost伝播
 
 親フォームが`TopMost=true`の場合、子モーダルダイアログも`TopMost`に揃えないと、Zオーダーの再評価時に親の裏に回る。

@@ -31,6 +31,7 @@ UIスレッドで文字列のスナップショットを取得し、背景スレ
 Shell API（`ShellExecuteEx`・`SHGetFileInfo`等）はCOMのSTA（Single-Threaded Apartment）を前提とするため、
 専用STAスレッド経由で呼ぶ。
 `Task.Run`（ThreadPool/MTA）からの呼び出しは禁止する。
+`ConfigureAwait(false)`を付けた`await`の後もThreadPoolで続くことがあるため、そこからShell APIを呼ばない。
 新規`Thread`を生成する場合は、生成直後に`SetApartmentState(ApartmentState.STA)`を呼ぶ。
 コマンド実行・ディレクトリ展開・アイコン読込・スケジューラータスク実行はすべて専用STAスレッドで動かす。
 起動要求は`LaunchRequestBuilder`で作成し、`ShellLaunchService`から`ProcessLauncher`へ渡す。
@@ -46,6 +47,11 @@ UIスレッドはSTAアパートメントのためShell APIを呼び出せる。
 本例外の適用範囲は単一メニュー1回の表示処理に限定し、それ以外は専用STAスレッド経由とする。
 `AsyncIconLoader`が担うグリッド全体・フォルダポップアップメニューのアイコン取得は
 引き続き専用STAワーカー経由で行う。
+
+## UIスレッドでの待機
+
+画面の応答停止とデッドロックを防ぐため、UIスレッドではほかのスレッドや非同期処理の完了を`Wait`・`.Result`・`WaitOne`で待たない。
+相手がUIスレッドを待たずに短時間で終わる、設定ファイルの排他と`HookManager`のフックの登録・解除だけを例外とする。
 
 ## UIスレッドBeginInvoke内例外の回送
 
